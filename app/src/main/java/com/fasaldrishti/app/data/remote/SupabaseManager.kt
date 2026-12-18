@@ -413,18 +413,20 @@ class SupabaseManager(private val context: Context) {
                 .post(jpegBytes.toRequestBody("image/jpeg".toMediaType()))
                 .build()
 
+            var uploadedUrl: String? = null
             client.newCall(request).execute().use { response ->
                 val bodyStr = response.body?.string() ?: ""
                 if (response.isSuccessful) {
                     val url = JSONObject(bodyStr).optString("url", "")
                     if (url.isNotBlank()) {
-                        return@withContext Result.success(url)
+                        uploadedUrl = url
                     }
                 } else {
                     android.util.Log.w("SupabaseManager", "B2 upload failed (${response.code}): $bodyStr")
                 }
+                Unit
             }
-            Result.success(imageFile.absolutePath)
+            Result.success(uploadedUrl ?: imageFile.absolutePath)
         } catch (e: Exception) {
             android.util.Log.w("SupabaseManager", "B2 upload error, using local fallback", e)
             Result.success(imageFile.absolutePath)
