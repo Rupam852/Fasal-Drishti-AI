@@ -143,7 +143,7 @@
           </h1>
 
           <p class="hero-sub">
-            Fasal Drishti equips Indian farmers with an on-device MobileNetV2 pathology scanner that works without internet, paired with Gemini 2.5 &amp; NVIDIA cloud reasoning, 10-language voice guidance, and ICAR dosage prescriptions.
+            Fasal Drishti equips Indian farmers with an on-device MobileNetV2 pathology scanner that works without internet, paired with a 4-engine cloud AI cascade (Gemini, Groq, Cloudflare &amp; NVIDIA), 10-language voice guidance, and ICAR dosage prescriptions.
           </p>
 
           <div class="hero-cta">
@@ -195,8 +195,8 @@
             <div class="card-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M21.18 8.02A10 10 0 0 0 15.98 2.82"/></svg>
             </div>
-            <h3 class="card-title">Dual-Tier Edge + Cloud AI</h3>
-            <p class="card-text">Tier 1 executes a 2.74 MB INT8 MobileNetV2 model completely offline in under 40ms. Ambiguous cases escalate to Google Gemini 2.5 Flash &amp; NVIDIA NIM.</p>
+            <h3 class="card-title">Edge + 4-Engine Cloud AI</h3>
+            <p class="card-text">Tier 1 executes a 2.74 MB INT8 MobileNetV2 model completely offline in under 40ms. Ambiguous cases escalate through Gemini, Groq, Cloudflare Workers AI &amp; NVIDIA NIM.</p>
           </article>
 
           <article class="card reveal">
@@ -267,7 +267,7 @@
           <div class="card reveal">
             <div class="step-num">STEP 03</div>
             <h3 class="card-title">ICAR Rx &amp; Cloud Check</h3>
-            <p class="card-text">Outputs localized treatment dosages immediately or cross-verifies uncertain scans with Gemini 2.5 &amp; NVIDIA NIM.</p>
+            <p class="card-text">Outputs localized treatment dosages immediately or cross-verifies uncertain scans across Gemini, Groq, Cloudflare &amp; NVIDIA NIM.</p>
           </div>
         </div>
       </div>
@@ -288,8 +288,10 @@
             <div class="tech-tags">
               <span class="tech-tag">MobileNetV2 INT8</span>
               <span class="tech-tag">TensorFlow Lite</span>
-              <span class="tech-tag">Gemini 2.5 Flash</span>
-              <span class="tech-tag">NVIDIA Llama-3-Vision</span>
+              <span class="tech-tag">Google Gemini</span>
+              <span class="tech-tag">Groq LPU</span>
+              <span class="tech-tag">Cloudflare AI</span>
+              <span class="tech-tag">NVIDIA NIM</span>
               <span class="tech-tag">SQLite Room</span>
               <span class="tech-tag">Jetpack Compose</span>
             </div>
@@ -331,7 +333,7 @@
                 <div class="team-role">Lead AI &amp; Full-Stack Architect</div>
               </div>
             </div>
-            <p class="card-text">Engineered the Jetpack Compose architecture, TFLite on-device inference pipeline, dual Gemini &amp; NVIDIA cascade, and 10-language voice engine.</p>
+            <p class="card-text">Engineered the Jetpack Compose architecture, TFLite on-device inference pipeline, 4-engine Gemini, Groq, Cloudflare &amp; NVIDIA cascade, and 10-language voice engine.</p>
             <a href="https://github.com/Rupam852" target="_blank" rel="noopener noreferrer" class="gh-link">@Rupam852 &rarr;</a>
           </article>
 
@@ -412,7 +414,7 @@
           <details open>
             <summary>Does Fasal Drishti work completely offline?</summary>
             <div class="faq-body">
-              Yes. The embedded 2.74 MB INT8 quantized MobileNetV2 TFLite model runs locally on your smartphone via Android NNAPI without internet for 38+ trained crop disease classes. Cloud verification with Gemini 2.5 and NVIDIA NIM is optional when online.
+              Yes. The embedded 2.74 MB INT8 quantized MobileNetV2 TFLite model runs locally on your smartphone via Android NNAPI without internet for 38+ trained crop disease classes. Cloud verification with Gemini, Groq, Cloudflare Workers AI, and NVIDIA NIM is optional when online.
             </div>
           </details>
 
@@ -424,9 +426,9 @@
           </details>
 
           <details>
-            <summary>Can I use my own custom Gemini or NVIDIA API key?</summary>
+            <summary>Can I use my own custom AI API keys?</summary>
             <div class="faq-body">
-              Yes. Developers and evaluators can configure custom Gemini or NVIDIA developer keys inside the app's AI Engine Settings menu.
+              Yes. Developers and evaluators can configure custom Gemini, Groq, Cloudflare Workers AI, or NVIDIA developer keys inside the app's AI Engine Settings menu.
             </div>
           </details>
 
@@ -520,7 +522,7 @@
 
       <div class="footer-bottom">
         <span>&copy; 2026 Fasal Drishti AI. Open-source under Apache 2.0.</span>
-        <span>Built with Edge TFLite, Gemini 2.5 &amp; NVIDIA NIM</span>
+        <span>Built with Edge TFLite, Gemini, Groq, Cloudflare &amp; NVIDIA NIM</span>
       </div>
     </div>
   </footer>
@@ -573,7 +575,7 @@
           <strong>Offline Mode Notice:</strong> Offline TFLite diagnosis can only identify diseases present in the embedded 38-class dataset and does not guarantee 100% accuracy under poor lighting, occlusion, or novel field pathogens.
         </div>
         <div class="info-box">
-          <strong>Online Verification Advisory:</strong> Even when using Gemini 2.5 or NVIDIA NIM cloud verification, always consult a certified agricultural officer or Krishi Vigyan Kendra (KVK) before applying chemical pesticides.
+          <strong>Online Verification Advisory:</strong> Even when using Gemini, Groq, Cloudflare, or NVIDIA NIM cloud verification, always consult a certified agricultural officer or Krishi Vigyan Kendra (KVK) before applying chemical pesticides.
         </div>
       </div>
     </div>

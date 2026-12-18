@@ -6,10 +6,12 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-1.9.22-purple.svg)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose%20%26%20M3-brightgreen.svg)](https://developer.android.com/jetpack/compose)
 [![TensorFlow Lite](https://img.shields.io/badge/AI-On--Device%20MobileNetV2-orange.svg)](https://www.tensorflow.org/lite)
-[![Google Gemini AI](https://img.shields.io/badge/AI-Google%20Gemini%202.5%20Flash-blue.svg)](https://deepmind.google/technologies/gemini/)
+[![Google Gemini AI](https://img.shields.io/badge/AI-Google%20Gemini-blue.svg)](https://deepmind.google/technologies/gemini/)
+[![Groq LPU](https://img.shields.io/badge/AI-Groq%20LPU-f55036.svg)](https://groq.com/)
+[![Cloudflare Workers AI](https://img.shields.io/badge/AI-Cloudflare%20Workers%20AI-F38020.svg)](https://developers.cloudflare.com/workers-ai/)
 [![NVIDIA NIM](https://img.shields.io/badge/AI-NVIDIA%20NIM%20Vision--LLM-76B900.svg)](https://www.nvidia.com/)
 
-**Fasal Drishti** (फसल दृष्टि) is a production-grade, state-of-the-art **Crop Disease Detection System with AI** engineered for Indian farmers and agronomists. It features **sub-100ms offline on-device leaf pathology classification** (quantized MobileNetV2 across 38+ crop disease classes), **dual-engine cloud AI** (Google Gemini 2.5 Flash & NVIDIA NIM), **10-language voice assistance**, **ICAR-standard NPK fertilizer calculators**, **Live APMC Mandi Bhav with GPS detection**, **Soil Health Advisor**, **1-Tap PDF Prescriptions**, and **Sarkari Krishi Yojanaen**.
+**Fasal Drishti** (फसल दृष्टि) is a production-grade, state-of-the-art **Crop Disease Detection System with AI** engineered for Indian farmers and agronomists. It features **sub-100ms offline on-device leaf pathology classification** (quantized MobileNetV2 across 38+ crop disease classes), **4-engine cloud AI cascade** (Google Gemini, Groq LPU, Cloudflare Workers AI & NVIDIA NIM), **10-language voice assistance**, **ICAR-standard NPK fertilizer calculators**, **Live APMC Mandi Bhav with GPS detection**, **Soil Health Advisor**, **1-Tap PDF Prescriptions**, and **Sarkari Krishi Yojanaen**.
 
 🌐 **Official Live Web Portal:** [https://fasaldrishti-ai.vercel.app](https://fasaldrishti-ai.vercel.app)  
 📱 **Direct APK Download:** [Latest Universal Release APK](https://github.com/Rupam852/Fasal-Drishti-AI/releases/latest)
@@ -31,7 +33,7 @@
 
 ### 1. 🧠 Dual-Tier Crop Disease Diagnosis
 - **Tier 1 (On-Device Edge AI)**: Fine-tuned MobileNetV2 (`224x224x3 RGB`, 38 PlantVillage classes + domain cohorts) executing locally via TensorFlow Lite & NNAPI hardware acceleration for instantaneous, sub-40ms offline diagnosis without internet connectivity.
-- **Tier 2 (Cloud Multimodal Reasoning)**: High-resolution foliar examination using **Google Gemini 2.5 Flash** and **NVIDIA NIM Agronomy Vision** with multi-key failover and localized treatment prescriptions for complex pathological edge cases.
+- **Tier 2 (Cloud Multimodal Reasoning)**: High-resolution foliar examination using a **4-engine Round-Robin AI cascade** (**Google Gemini**, **Groq LPU**, **Cloudflare Workers AI**, and **NVIDIA NIM**) with automatic failover and localized treatment prescriptions for complex pathological edge cases.
 
 ### 2. 🧪 Fertilizer & NPK Dosage Calculator
 - Formulates exact **Urea (46% N)**, **DAP (18:46:0)**, **MOP / Potash (60% K₂O)**, **Zinc Sulphate**, and **Organic FYM** requirements based on ICAR standards.
@@ -141,7 +143,7 @@ The compiled release APK will be located at:
 - **User Privacy First**: All preliminary leaf diagnostics, prescription histories, and conversations with AI Salah are stored securely in local encrypted SQLite database.
 - **Secure Supabase Integration**: Row-Level Security (RLS) guarantees user scan histories and chat records remain strictly private.
 - **Zero Third-Party Ads**: No tracking pixels, zero analytics leaks, and no monetization of farmer records.
-- **Dynamic AI Key Resolution**: Secure credential handling for Google Gemini and NVIDIA NIM vision backends.
+- **Dynamic AI Key Resolution**: Secure credential handling for Google Gemini, Groq LPU, Cloudflare Workers AI, and NVIDIA NIM backends.
 
 ---
 
