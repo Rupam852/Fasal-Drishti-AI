@@ -1,5 +1,10 @@
 package com.fasaldrishti.app.ui.screens.chat
 
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.rememberLottieComposition
+import com.fasaldrishti.app.R
 import com.fasaldrishti.app.ui.theme.glassAwareShadow
 
 import android.Manifest
@@ -909,32 +914,26 @@ fun ChatScreen(
                 )
             }
 
-            // Typing Indicator
+            // Typing Indicator with Lottie Animation
             if (uiState.isAiTyping) {
                 item {
+                    val loadingComposition by rememberLottieComposition(
+                        LottieCompositionSpec.RawRes(R.raw.chat_loading)
+                    )
                     Row(
-                        modifier = Modifier.padding(start = 8.dp),
+                        modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(EmeraldPrimary.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Psychology,
-                                contentDescription = null,
-                                tint = EmeraldPrimary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        LottieAnimation(
+                            composition = loadingComposition,
+                            iterations = LottieConstants.IterateForever,
+                            modifier = Modifier.size(44.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "AI Salahkar is thinking...",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
                                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
                             )
                         )
