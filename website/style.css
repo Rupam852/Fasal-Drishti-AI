@@ -406,16 +406,17 @@ button {
 .hero-grid {
   position: relative;
   z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 48px;
-  align-items: center;
+  max-width: 780px;
+  margin-inline: auto;
+  text-align: center;
 }
 
-@media (min-width: 960px) {
-  .hero-grid {
-    grid-template-columns: 1.15fr 0.85fr;
-  }
+.hero-sub {
+  margin-inline: auto;
+}
+
+.hero-cta {
+  justify-content: center;
 }
 
 .hero-title {
