@@ -115,6 +115,7 @@ export default async function handler(req, res) {
       url: publicUrl,
       fileId: uploaded.fileId,
       fileName: uploaded.fileName,
+      sizeBytes: Number(uploaded.contentLength || buffer.length),
     });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Upload failed' });

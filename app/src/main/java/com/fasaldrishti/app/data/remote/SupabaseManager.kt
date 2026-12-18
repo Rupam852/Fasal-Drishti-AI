@@ -25,6 +25,26 @@ import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
+data class UploadedImageInfo(
+    val url: String,
+    val fileId: String,
+    val fileName: String,
+    val sizeBytes: Long
+)
+
+data class CloudScanItem(
+    val id: String,
+    val imageUrl: String,
+    val cropName: String,
+    val diseaseName: String,
+    val confidence: Float,
+    val severity: String,
+    val timestamp: Long,
+    val imageSizeBytes: Long,
+    val b2FileId: String,
+    val b2FileName: String
+)
+
 /**
  * Manages Supabase Auth (Google & GitHub OAuth + Deep Linking), Persistent Session, Remote Configs & Storage.
  */
@@ -249,14 +269,18 @@ class SupabaseManager(private val context: Context) {
         } catch (_: Exception) {}
     }
 
-    suspend fun syncScanRecordToCloud(scan: com.fasaldrishti.app.domain.model.ScanRecord) = withContext(Dispatchers.IO) {
+    suspend fun syncScanRecordToCloud(scan: com.fasaldrishti.app.domain.model.ScanRecord): Boolean = withContext(Dispatchers.IO) {
         try {
             _syncStatus.value = SyncStatus.UPLOADING
-            val userId = _currentUser.value?.id ?: prefs.getString("user_id", "guest") ?: "guest"
+            val userId = _currentUser.value?.id ?: prefs.getString("user_id", null) ?: return@withContext false
+            if (userId.isBlank() || userId == "guest") return@withContext false
             val json = JSONObject().apply {
                 put("id", scan.id)
                 put("user_id", userId)
                 put("image_url", scan.imageUrl)
+                put("image_size_bytes", scan.imageSizeBytes)
+                put("b2_file_id", scan.b2FileId)
+                put("b2_file_name", scan.b2FileName)
                 put("crop_name", scan.cropName)
                 put("disease_name", scan.diseaseName)
                 put("predicted_class", scan.predictedClass)
@@ -278,20 +302,26 @@ class SupabaseManager(private val context: Context) {
             client.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) {
                     android.util.Log.e("SupabaseManager", "syncScanRecordToCloud failed (${resp.code}): ${resp.body?.string()}")
+                    return@withContext false
                 }
+                true
             }
         } catch (_: Exception) {
+            false
         } finally {
-            delay(1200) // Keep indicator smoothly visible
+            delay(800)
             _syncStatus.value = SyncStatus.IDLE
         }
     }
 
     /**
      * Downloads and restores past crop scans from Supabase into local Room DB seamlessly on sign-in / reinstall.
+     * Returns the count of restored scans (0 if user is new or has no cloud data).
      */
-    suspend fun fetchAndRestoreScansFromCloud(scanDao: ScanDao) = withContext(Dispatchers.IO) {
-        val userId = _currentUser.value?.id ?: prefs.getString("user_id", null) ?: return@withContext
+    suspend fun fetchAndRestoreScansFromCloud(scanDao: ScanDao): Int = withContext(Dispatchers.IO) {
+        val userId = _currentUser.value?.id ?: prefs.getString("user_id", null) ?: return@withContext 0
+        if (userId.isBlank() || userId == "guest") return@withContext 0
+        var restoredCount = 0
         try {
             _syncStatus.value = SyncStatus.DOWNLOADING
             val url = "$supabaseUrl/rest/v1/scans?user_id=eq.$userId&order=created_at.desc"
@@ -302,23 +332,114 @@ class SupabaseManager(private val context: Context) {
                 .get()
                 .build()
 
-            val response = client.newCall(request).execute()
-            if (response.isSuccessful) {
-                val body = response.body?.string() ?: "[]"
-                val jsonArray = JSONArray(body)
-                for (i in 0 until jsonArray.length()) {
-                    val item = jsonArray.getJSONObject(i)
-                    val id = item.optString("id", UUID.randomUUID().toString())
-                    val imageUrl = item.optString("image_url", "")
-                    val cropName = item.optString("crop_name", "Crop")
-                    val diseaseName = item.optString("disease_name", "Disease")
-                    val predictedClass = item.optString("predicted_class", "Class")
-                    val confidence = item.optDouble("confidence", 0.95).toFloat()
-                    val severity = item.optString("severity", "Moderate")
-                    val symptoms = item.optString("symptoms", "")
-                    val treatment = item.optString("treatment", "")
-                    val createdAtStr = item.optString("created_at", "")
+            client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    val body = response.body?.string() ?: "[]"
+                    val jsonArray = JSONArray(body)
+                    for (i in 0 until jsonArray.length()) {
+                        val item = jsonArray.getJSONObject(i)
+                        val id = item.optString("id", UUID.randomUUID().toString())
+                        val existing = scanDao.getScanById(id)
+                        if (existing?.cloudDeleted == true) continue
 
+                        val imageUrl = item.optString("image_url", "")
+                        val imageSizeBytes = item.optLong("image_size_bytes", 0L)
+                        val b2FileId = item.optString("b2_file_id", "")
+                        val b2FileName = item.optString("b2_file_name", "")
+                        val cropName = item.optString("crop_name", "Crop")
+                        val diseaseName = item.optString("disease_name", "Disease")
+                        val predictedClass = item.optString("predicted_class", "Class")
+                        val confidence = item.optDouble("confidence", 0.95).toFloat()
+                        val severity = item.optString("severity", "Moderate")
+                        val symptoms = item.optString("symptoms", "")
+                        val treatment = item.optString("treatment", "")
+                        val createdAtStr = item.optString("created_at", "")
+
+                        var timestamp = System.currentTimeMillis()
+                        if (createdAtStr.isNotBlank()) {
+                            try {
+                                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US)
+                                val date = sdf.parse(createdAtStr.substringBefore("."))
+                                if (date != null) timestamp = date.time
+                            } catch (_: Exception) {}
+                        }
+
+                        val entity = ScanEntity(
+                            id = id,
+                            imageUrl = imageUrl,
+                            predictedClass = predictedClass,
+                            confidence = confidence,
+                            cropName = cropName,
+                            diseaseName = diseaseName,
+                            severity = severity,
+                            symptoms = symptoms,
+                            treatment = treatment,
+                            timestamp = timestamp,
+                            isSynced = true,
+                            cloudDeleted = false,
+                            imageSizeBytes = imageSizeBytes,
+                            b2FileId = b2FileId,
+                            b2FileName = b2FileName
+                        )
+                        scanDao.insertScan(entity)
+                        if (existing == null) restoredCount++
+                        delay(30)
+                    }
+                }
+                Unit
+            }
+        } catch (_: Exception) {
+            // Safe execution
+        } finally {
+            delay(800)
+            _syncStatus.value = SyncStatus.IDLE
+        }
+        restoredCount
+    }
+
+    suspend fun getCloudUsedBytes(): Long = withContext(Dispatchers.IO) {
+        val userId = _currentUser.value?.id ?: prefs.getString("user_id", null) ?: return@withContext 0L
+        if (userId.isBlank() || userId == "guest") return@withContext 0L
+        try {
+            val url = "$supabaseUrl/rest/v1/scans?user_id=eq.$userId&select=image_size_bytes"
+            val request = Request.Builder()
+                .url(url)
+                .addHeader("apikey", anonKey)
+                .addHeader("Authorization", "Bearer $anonKey")
+                .get()
+                .build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext 0L
+                val arr = JSONArray(response.body?.string() ?: "[]")
+                var total = 0L
+                for (i in 0 until arr.length()) {
+                    total += arr.getJSONObject(i).optLong("image_size_bytes", 0L)
+                }
+                total
+            }
+        } catch (_: Exception) {
+            0L
+        }
+    }
+
+    suspend fun fetchCloudScansList(): List<CloudScanItem> = withContext(Dispatchers.IO) {
+        val userId = _currentUser.value?.id ?: prefs.getString("user_id", null) ?: return@withContext emptyList()
+        if (userId.isBlank() || userId == "guest") return@withContext emptyList()
+        try {
+            val url = "$supabaseUrl/rest/v1/scans?user_id=eq.$userId&order=created_at.desc"
+            val request = Request.Builder()
+                .url(url)
+                .addHeader("apikey", anonKey)
+                .addHeader("Authorization", "Bearer $anonKey")
+                .get()
+                .build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext emptyList()
+                val arr = JSONArray(response.body?.string() ?: "[]")
+                val list = mutableListOf<CloudScanItem>()
+                for (i in 0 until arr.length()) {
+                    val item = arr.getJSONObject(i)
+                    val createdAtStr = item.optString("created_at", "")
                     var timestamp = System.currentTimeMillis()
                     if (createdAtStr.isNotBlank()) {
                         try {
@@ -327,29 +448,59 @@ class SupabaseManager(private val context: Context) {
                             if (date != null) timestamp = date.time
                         } catch (_: Exception) {}
                     }
-
-                    val entity = ScanEntity(
-                        id = id,
-                        imageUrl = imageUrl,
-                        predictedClass = predictedClass,
-                        confidence = confidence,
-                        cropName = cropName,
-                        diseaseName = diseaseName,
-                        severity = severity,
-                        symptoms = symptoms,
-                        treatment = treatment,
-                        timestamp = timestamp
+                    list.add(
+                        CloudScanItem(
+                            id = item.optString("id", ""),
+                            imageUrl = item.optString("image_url", ""),
+                            cropName = item.optString("crop_name", "Crop"),
+                            diseaseName = item.optString("disease_name", "Disease"),
+                            confidence = item.optDouble("confidence", 0.95).toFloat(),
+                            severity = item.optString("severity", "Moderate"),
+                            timestamp = timestamp,
+                            imageSizeBytes = item.optLong("image_size_bytes", 0L),
+                            b2FileId = item.optString("b2_file_id", ""),
+                            b2FileName = item.optString("b2_file_name", "")
+                        )
                     )
-                    scanDao.insertScan(entity)
-                    delay(50) // Smooth asynchronous ingestion pacing
                 }
+                list
             }
-            response.close()
         } catch (_: Exception) {
-            // Safe execution
-        } finally {
-            delay(1200) // Smooth completion transition
-            _syncStatus.value = SyncStatus.IDLE
+            emptyList()
+        }
+    }
+
+    suspend fun deleteImageFromB2(fileId: String, fileName: String): Boolean = withContext(Dispatchers.IO) {
+        if (fileId.isBlank() || fileName.isBlank()) return@withContext true
+        try {
+            val payload = JSONObject().apply {
+                put("fileId", fileId)
+                put("fileName", fileName)
+            }
+            val request = Request.Builder()
+                .url("https://fasaldrishti-ai.vercel.app/api/delete-image")
+                .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(request).execute().use { it.isSuccessful }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    suspend fun deleteCloudScanOnly(scanId: String, fileId: String, fileName: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            if (fileId.isNotBlank() && fileName.isNotBlank()) {
+                deleteImageFromB2(fileId, fileName)
+            }
+            val request = Request.Builder()
+                .url("$supabaseUrl/rest/v1/scans?id=eq.$scanId")
+                .addHeader("apikey", anonKey)
+                .addHeader("Authorization", "Bearer $anonKey")
+                .delete()
+                .build()
+            client.newCall(request).execute().use { it.isSuccessful }
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -379,7 +530,11 @@ class SupabaseManager(private val context: Context) {
         } catch (_: Exception) {}
     }
 
-    suspend fun uploadCropImage(imageFile: File): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun uploadCropImage(imageFile: File): Result<String> {
+        return uploadCropImageDetailed(imageFile).map { it.url }
+    }
+
+    suspend fun uploadCropImageDetailed(imageFile: File): Result<UploadedImageInfo> = withContext(Dispatchers.IO) {
         try {
             if (!imageFile.exists()) {
                 return@withContext Result.failure(Exception("Image file does not exist"))
@@ -413,23 +568,33 @@ class SupabaseManager(private val context: Context) {
                 .post(jpegBytes.toRequestBody("image/jpeg".toMediaType()))
                 .build()
 
-            var uploadedUrl: String? = null
+            var uploadedInfo: UploadedImageInfo? = null
             client.newCall(request).execute().use { response ->
                 val bodyStr = response.body?.string() ?: ""
                 if (response.isSuccessful) {
-                    val url = JSONObject(bodyStr).optString("url", "")
+                    val obj = JSONObject(bodyStr)
+                    val url = obj.optString("url", "")
                     if (url.isNotBlank()) {
-                        uploadedUrl = url
+                        uploadedInfo = UploadedImageInfo(
+                            url = url,
+                            fileId = obj.optString("fileId", ""),
+                            fileName = obj.optString("fileName", fileName),
+                            sizeBytes = obj.optLong("sizeBytes", jpegBytes.size.toLong())
+                        )
                     }
                 } else {
                     android.util.Log.w("SupabaseManager", "B2 upload failed (${response.code}): $bodyStr")
                 }
                 Unit
             }
-            Result.success(uploadedUrl ?: imageFile.absolutePath)
+            if (uploadedInfo != null) {
+                Result.success(uploadedInfo!!)
+            } else {
+                Result.failure(Exception("Upload to Backblaze B2 failed"))
+            }
         } catch (e: Exception) {
-            android.util.Log.w("SupabaseManager", "B2 upload error, using local fallback", e)
-            Result.success(imageFile.absolutePath)
+            android.util.Log.w("SupabaseManager", "B2 upload error", e)
+            Result.failure(e)
         }
     }
 

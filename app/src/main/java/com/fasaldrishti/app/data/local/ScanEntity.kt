@@ -17,7 +17,12 @@ data class ScanEntity(
     val symptoms: String,
     val treatment: String,
     val timestamp: Long,
-    val isVerified: Boolean = false
+    val isVerified: Boolean = false,
+    val isSynced: Boolean = false,
+    val cloudDeleted: Boolean = false,
+    val imageSizeBytes: Long = 0L,
+    val b2FileId: String = "",
+    val b2FileName: String = ""
 ) {
     fun toDomain(): ScanRecord = ScanRecord(
         id = id,
@@ -30,7 +35,12 @@ data class ScanEntity(
         symptoms = symptoms,
         treatment = treatment,
         timestamp = timestamp,
-        isVerified = isVerified
+        isVerified = isVerified,
+        isSynced = isSynced,
+        cloudDeleted = cloudDeleted,
+        imageSizeBytes = imageSizeBytes,
+        b2FileId = b2FileId,
+        b2FileName = b2FileName
     )
 
     companion object {
@@ -45,7 +55,12 @@ data class ScanEntity(
             symptoms = record.symptoms,
             treatment = record.treatment,
             timestamp = record.timestamp,
-            isVerified = record.isVerified
+            isVerified = record.isVerified,
+            isSynced = record.isSynced,
+            cloudDeleted = record.cloudDeleted,
+            imageSizeBytes = record.imageSizeBytes,
+            b2FileId = record.b2FileId,
+            b2FileName = record.b2FileName
         )
     }
 }

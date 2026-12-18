@@ -1,8 +1,10 @@
 package com.fasaldrishti.app.data.repository
 
+import com.fasaldrishti.app.data.local.CloudBackupPreferences
 import com.fasaldrishti.app.data.local.ScanDao
 import com.fasaldrishti.app.data.local.ScanEntity
 import com.fasaldrishti.app.data.ml.TFLiteDiseaseClassifier
+import com.fasaldrishti.app.data.remote.CloudScanItem
 import com.fasaldrishti.app.data.remote.GeminiClient
 import com.fasaldrishti.app.data.remote.NvidiaClient
 import com.fasaldrishti.app.data.remote.PredictApi
@@ -15,8 +17,13 @@ import com.fasaldrishti.app.domain.repository.ScanRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -30,24 +37,42 @@ class ScanRepositoryImpl(
     private val geminiClient: GeminiClient? = null,
     private val nvidiaClient: NvidiaClient? = null,
     private val aiConfigManager: com.fasaldrishti.app.data.local.AiConfigManager? = null,
-    private val scanSettingsManager: com.fasaldrishti.app.data.local.ScanSettingsManager? = null
+    private val scanSettingsManager: com.fasaldrishti.app.data.local.ScanSettingsManager? = null,
+    private val cloudBackupPreferences: CloudBackupPreferences? = null
 ) : ScanRepository {
 
     override val syncStatus: Flow<SyncStatus> = supabaseManager.syncStatus
 
+    private val _restoredCloudCount = MutableStateFlow(0)
+    override val restoredCloudCount: StateFlow<Int> = _restoredCloudCount.asStateFlow()
+    private val syncMutex = Mutex()
+
+    override fun clearRestoredCloudCount() {
+        _restoredCloudCount.value = 0
+    }
+
     init {
-        // Automatically restore scans from Supabase whenever authenticated user connects or app launches
+        // Restore cloud scans for signed-in users, and sync pending local scans if backup is enabled
         CoroutineScope(Dispatchers.IO).launch {
             supabaseManager.currentUser.collect { user ->
-                if (user != null) {
-                    restoreScansFromCloud()
+                if (user != null && !user.isGuest) {
+                    val restored = supabaseManager.fetchAndRestoreScansFromCloud(scanDao)
+                    if (restored > 0) {
+                        _restoredCloudCount.value = restored
+                    }
+                    if (cloudBackupPreferences?.isBackupEnabled?.value == true) {
+                        syncPendingScansToCloud()
+                    }
                 }
             }
         }
     }
 
     override suspend fun restoreScansFromCloud() {
-        supabaseManager.fetchAndRestoreScansFromCloud(scanDao)
+        val restored = supabaseManager.fetchAndRestoreScansFromCloud(scanDao)
+        if (restored > 0) {
+            _restoredCloudCount.value = restored
+        }
     }
 
     override fun getAllScans(): Flow<List<ScanRecord>> {
@@ -191,9 +216,35 @@ class ScanRepositoryImpl(
                 }
             }
 
-            // 4. Upload image to Supabase Storage in background or save local path
-            val uploadResult = supabaseManager.uploadCropImage(imageFile)
-            val storedImageUrl = uploadResult.getOrDefault(imageFile.absolutePath)
+            // 4. Upload image & sync to cloud ONLY if Cloud Backup is ON and user is signed in (and within 100 MB quota)
+            val user = supabaseManager.currentUser.value
+            val backupAllowed = cloudBackupPreferences?.isBackupEnabled?.value == true &&
+                user != null && !user.isGuest
+
+            var storedImageUrl = imageFile.absolutePath
+            var imageSizeBytes = 0L
+            var b2FileId = ""
+            var b2FileName = ""
+            var syncedToCloud = false
+
+            if (backupAllowed) {
+                val usedBytes = supabaseManager.getCloudUsedBytes()
+                if (usedBytes < CloudBackupPreferences.MAX_QUOTA_BYTES) {
+                    val uploadResult = supabaseManager.uploadCropImageDetailed(imageFile)
+                    val info = uploadResult.getOrNull()
+                    if (info != null) {
+                        if (usedBytes + info.sizeBytes <= CloudBackupPreferences.MAX_QUOTA_BYTES) {
+                            storedImageUrl = info.url
+                            imageSizeBytes = info.sizeBytes
+                            b2FileId = info.fileId
+                            b2FileName = info.fileName
+                        } else {
+                            // Exceeded 100 MB quota; clean up B2 upload and keep scan local
+                            supabaseManager.deleteImageFromB2(info.fileId, info.fileName)
+                        }
+                    }
+                }
+            }
 
             // 5. Save to Room database for instant offline history access
             val scanRecord = ScanRecord(
@@ -207,14 +258,24 @@ class ScanRepositoryImpl(
                 symptoms = symptoms,
                 treatment = treatment,
                 timestamp = System.currentTimeMillis(),
-                isVerified = verificationSuccess
+                isVerified = verificationSuccess,
+                isSynced = syncedToCloud,
+                cloudDeleted = false,
+                imageSizeBytes = imageSizeBytes,
+                b2FileId = b2FileId,
+                b2FileName = b2FileName
             )
 
             scanDao.insertScan(ScanEntity.fromDomain(scanRecord))
 
-            // 6. Automatic background sync with Supabase Cloud
-            CoroutineScope(Dispatchers.IO).launch {
-                supabaseManager.syncScanRecordToCloud(scanRecord)
+            // 6. Sync metadata to Supabase only if backup is enabled and image was uploaded
+            if (backupAllowed && b2FileName.isNotBlank()) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    val ok = supabaseManager.syncScanRecordToCloud(scanRecord)
+                    if (ok) {
+                        scanDao.insertScan(ScanEntity.fromDomain(scanRecord.copy(isSynced = true)))
+                    }
+                }
             }
 
             Result.success(scanRecord)
@@ -334,16 +395,91 @@ class ScanRepositoryImpl(
     }
 
     override suspend fun deleteScan(scanId: String) {
+        val existing = scanDao.getScanById(scanId)
         scanDao.deleteScan(scanId)
-        CoroutineScope(Dispatchers.IO).launch {
-            supabaseManager.deleteScanFromCloud(scanId)
+        if (existing?.isSynced == true || existing?.b2FileId?.isNotBlank() == true) {
+            CoroutineScope(Dispatchers.IO).launch {
+                supabaseManager.deleteCloudScanOnly(
+                    scanId = scanId,
+                    fileId = existing.b2FileId,
+                    fileName = existing.b2FileName
+                )
+            }
         }
     }
 
     override suspend fun clearAllScans() {
         scanDao.clearAll()
-        CoroutineScope(Dispatchers.IO).launch {
-            supabaseManager.clearAllScansFromCloud()
+        if (cloudBackupPreferences?.isBackupEnabled?.value == true) {
+            CoroutineScope(Dispatchers.IO).launch {
+                supabaseManager.clearAllScansFromCloud()
+            }
         }
+    }
+
+    override suspend fun syncPendingScansToCloud(): Pair<Int, Boolean> = withContext(Dispatchers.IO) {
+        syncMutex.withLock {
+            val user = supabaseManager.currentUser.value
+            if (cloudBackupPreferences?.isBackupEnabled?.value != true || user == null || user.isGuest) {
+                return@withLock Pair(0, false)
+            }
+            val pending = scanDao.getPendingBackupScans()
+            if (pending.isEmpty()) return@withLock Pair(0, false)
+
+            var usedBytes = supabaseManager.getCloudUsedBytes()
+            var uploadedCount = 0
+            var quotaExceeded = false
+
+            for (entity in pending) {
+                if (usedBytes >= CloudBackupPreferences.MAX_QUOTA_BYTES) {
+                    quotaExceeded = true
+                    break
+                }
+                var updated = entity.toDomain()
+                if (!updated.imageUrl.startsWith("http")) {
+                    val file = File(updated.imageUrl)
+                    if (!file.exists()) continue
+                    val info = supabaseManager.uploadCropImageDetailed(file).getOrNull() ?: continue
+                    if (usedBytes + info.sizeBytes > CloudBackupPreferences.MAX_QUOTA_BYTES) {
+                        supabaseManager.deleteImageFromB2(info.fileId, info.fileName)
+                        quotaExceeded = true
+                        break
+                    }
+                    usedBytes += info.sizeBytes
+                    updated = updated.copy(
+                        imageUrl = info.url,
+                        imageSizeBytes = info.sizeBytes,
+                        b2FileId = info.fileId,
+                        b2FileName = info.fileName
+                    )
+                }
+                val synced = supabaseManager.syncScanRecordToCloud(updated)
+                if (synced) {
+                    scanDao.insertScan(ScanEntity.fromDomain(updated.copy(isSynced = true)))
+                    uploadedCount++
+                }
+            }
+            Pair(uploadedCount, quotaExceeded)
+        }
+    }
+
+    override suspend fun getCloudUsedBytes(): Long = supabaseManager.getCloudUsedBytes()
+
+    override suspend fun fetchCloudScansList(): List<CloudScanItem> = supabaseManager.fetchCloudScansList()
+
+    override suspend fun deleteFromCloudOnly(scanId: String, fileId: String, fileName: String): Boolean {
+        val ok = supabaseManager.deleteCloudScanOnly(scanId, fileId, fileName)
+        if (ok) {
+            scanDao.markCloudDeleted(scanId)
+        }
+        return ok
+    }
+
+    override suspend fun deleteFromCloudAndLocal(scanId: String, fileId: String, fileName: String): Boolean {
+        val ok = supabaseManager.deleteCloudScanOnly(scanId, fileId, fileName)
+        if (ok) {
+            scanDao.deleteScan(scanId)
+        }
+        return ok
     }
 }

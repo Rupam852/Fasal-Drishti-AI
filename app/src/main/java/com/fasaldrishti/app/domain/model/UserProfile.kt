@@ -8,7 +8,10 @@ data class UserProfile(
     val totalScans: Int = 0,
     val healthyCount: Int = 0,
     val diseasedCount: Int = 0
-)
+) {
+    val isGuest: Boolean
+        get() = id.isBlank() || id == "guest" || id.startsWith("guest_")
+}
 
 data class ChatMessage(
     val id: String,

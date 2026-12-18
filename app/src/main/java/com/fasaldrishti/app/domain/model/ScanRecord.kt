@@ -11,5 +11,10 @@ data class ScanRecord(
     val symptoms: String,
     val treatment: String,
     val timestamp: Long = System.currentTimeMillis(),
-    val isVerified: Boolean = false
+    val isVerified: Boolean = false,
+    val isSynced: Boolean = false,
+    val cloudDeleted: Boolean = false,
+    val imageSizeBytes: Long = 0L,
+    val b2FileId: String = "",
+    val b2FileName: String = ""
 )

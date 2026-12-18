@@ -56,6 +56,8 @@ class FasalDrishtiApp : Application() {
         private set
     lateinit var scanTranslationManager: com.fasaldrishti.app.data.local.ScanTranslationManager
         private set
+    lateinit var cloudBackupPreferences: com.fasaldrishti.app.data.local.CloudBackupPreferences
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -69,6 +71,7 @@ class FasalDrishtiApp : Application() {
         languageManager = com.fasaldrishti.app.data.local.LanguageManager(this)
         scanTranslationManager = com.fasaldrishti.app.data.local.ScanTranslationManager(this)
         scanSettingsManager = com.fasaldrishti.app.data.local.ScanSettingsManager(this)
+        cloudBackupPreferences = com.fasaldrishti.app.data.local.CloudBackupPreferences(this)
 
         // 2. Initialize Networking (Retrofit)
         val logging = HttpLoggingInterceptor().apply {
@@ -132,7 +135,8 @@ class FasalDrishtiApp : Application() {
             geminiClient = geminiClient,
             nvidiaClient = nvidiaClient,
             aiConfigManager = aiConfigManager,
-            scanSettingsManager = scanSettingsManager
+            scanSettingsManager = scanSettingsManager,
+            cloudBackupPreferences = cloudBackupPreferences
         )
 
         authRepository = AuthRepositoryImpl(supabaseManager = supabaseManager)

@@ -28,6 +28,7 @@ sealed class Screen(val route: String) {
     object SoilHealth : Screen("soil_health")
     object AiConfig : Screen("ai_config")
     object ScanSettings : Screen("scan_settings")
+    object CloudBackupSettings : Screen("cloud_backup_settings")
     object OfflineModelInfo : Screen("offline_model_info")
     object Reminders : Screen("reminders")
 }

@@ -17,6 +17,12 @@ interface ScanDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertScan(scan: ScanEntity)
 
+    @Query("SELECT * FROM scans WHERE isSynced = 0 AND cloudDeleted = 0 ORDER BY timestamp ASC")
+    suspend fun getPendingBackupScans(): List<ScanEntity>
+
+    @Query("UPDATE scans SET isSynced = 0, cloudDeleted = 1, b2FileId = '', b2FileName = '' WHERE id = :id")
+    suspend fun markCloudDeleted(id: String)
+
     @Query("DELETE FROM scans WHERE id = :id")
     suspend fun deleteScan(id: String)
 

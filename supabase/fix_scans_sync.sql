@@ -15,5 +15,10 @@ alter table public.scans
 alter table public.scans
   alter column image_url set default '';
 
+alter table public.scans
+  add column if not exists image_size_bytes bigint not null default 0,
+  add column if not exists b2_file_id text not null default '',
+  add column if not exists b2_file_name text not null default '';
+
 create index if not exists idx_scans_user_id_created
   on public.scans (user_id, created_at desc);

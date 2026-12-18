@@ -7,7 +7,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -188,6 +190,15 @@ fun AppNavHost(
             }
 
             composable(Screen.Home.route) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
+                val backupPrefs = remember { app?.cloudBackupPreferences ?: com.fasaldrishti.app.data.local.CloudBackupPreferences(context) }
+                val backupEnabled by backupPrefs.isBackupEnabled.collectAsState()
+                val restoredCount by scanRepository.restoredCloudCount.collectAsState()
+                var showOneTimeBackupPrompt by remember {
+                    mutableStateOf(!backupEnabled && !backupPrefs.hasSeenBackupPrompt())
+                }
+
                 val homeViewModel = remember { HomeViewModel(scanRepository, authRepository, weatherManager) }
                 val authViewModel = remember { AuthViewModel(authRepository) }
                 HomeScreen(
@@ -212,6 +223,59 @@ fun AppNavHost(
                     hasUntranslatedReminders = hasUntranslated,
                     networkMonitor = networkMonitor
                 )
+
+                if (showOneTimeBackupPrompt) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = {
+                            backupPrefs.markBackupPromptSeen()
+                            showOneTimeBackupPrompt = false
+                        },
+                        title = { androidx.compose.material3.Text("Back Up Your Crop Scans?") },
+                        text = {
+                            androidx.compose.material3.Text(
+                                "You get 100 MB of free private cloud storage so your crop scans and photos stay safe even if you uninstall the app. You can turn this on or off anytime in Settings."
+                            )
+                        },
+                        confirmButton = {
+                            androidx.compose.material3.Button(
+                                onClick = {
+                                    backupPrefs.markBackupPromptSeen()
+                                    showOneTimeBackupPrompt = false
+                                    navController.navigate(Screen.CloudBackupSettings.route)
+                                }
+                            ) {
+                                androidx.compose.material3.Text("Turn On Backup")
+                            }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(
+                                onClick = {
+                                    backupPrefs.markBackupPromptSeen()
+                                    showOneTimeBackupPrompt = false
+                                }
+                            ) {
+                                androidx.compose.material3.Text("Not Now")
+                            }
+                        }
+                    )
+                } else if (restoredCount > 0) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { scanRepository.clearRestoredCloudCount() },
+                        title = { androidx.compose.material3.Text("Cloud Backup Restored") },
+                        text = {
+                            androidx.compose.material3.Text(
+                                "Found your previous cloud backup and restored $restoredCount scan(s) to this device."
+                            )
+                        },
+                        confirmButton = {
+                            androidx.compose.material3.Button(
+                                onClick = { scanRepository.clearRestoredCloudCount() }
+                            ) {
+                                androidx.compose.material3.Text("OK")
+                            }
+                        }
+                    )
+                }
             }
 
             composable(Screen.Scan.route) {
@@ -400,6 +464,7 @@ fun AppNavHost(
                     onNavigateToUpdater = { navController.navigate(Screen.Updater.route) },
                     onNavigateToAiConfig = { navController.navigate(Screen.AiConfig.route) },
                     onNavigateToScanSettings = { navController.navigate(Screen.ScanSettings.route) },
+                    onNavigateToCloudBackup = { navController.navigate(Screen.CloudBackupSettings.route) },
                     onNavigateToReminders = { navController.navigate(Screen.Reminders.route) },
                     hasUntranslatedReminders = hasUntranslated,
                     reminderRepository = reminderRepository
@@ -427,6 +492,20 @@ fun AppNavHost(
                     scanSettingsManager = manager,
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToOfflineModelInfo = { navController.navigate(Screen.OfflineModelInfo.route) }
+                )
+            }
+
+            composable(Screen.CloudBackupSettings.route) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
+                val backupPrefs = remember { app?.cloudBackupPreferences ?: com.fasaldrishti.app.data.local.CloudBackupPreferences(context) }
+                val supa = app?.supabaseManager ?: remember { com.fasaldrishti.app.data.remote.SupabaseManager(context) }
+                com.fasaldrishti.app.ui.screens.settings.CloudBackupSettingsScreen(
+                    cloudBackupPreferences = backupPrefs,
+                    scanRepository = scanRepository,
+                    supabaseManager = supa,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToLogin = { navController.navigate(Screen.Login.route) }
                 )
             }
 
