@@ -271,8 +271,8 @@ class CloudflareAiClient(
             val symptoms = obj.optString("symptoms", "")
             val treatment = obj.optString("treatment", "")
             val prevention = obj.optString("prevention", "")
-            val combinedTreatment = if (prevention.isNotBlank() && !treatment.contains("Organic Remedy")) {
-                "$treatment\n\n$prevention".trim()
+            val combinedTreatment = if (prevention.isNotBlank() && !treatment.contains("[ORGANIC]")) {
+                "$treatment\n\n[ORGANIC]\n$prevention".trim()
             } else {
                 treatment
             }

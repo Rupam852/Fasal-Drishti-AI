@@ -1129,6 +1129,42 @@ fun ResultScreen(
                                 .padding(horizontal = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (scan.isVerified) EmeraldPrimary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (scan.isVerified) EmeraldPrimary.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (scan.isVerified) Icons.Default.Verified else Icons.Default.OfflineBolt,
+                                        contentDescription = null,
+                                        tint = if (scan.isVerified) EmeraldPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = if (scan.isVerified) {
+                                            "Verified 4-Engine AI • Full Chemical Rx & Organic Bio-Care Guide"
+                                        } else {
+                                            "Offline On-Device Result • Enable online check for full AI Rx guide"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.5.sp,
+                                            color = if (scan.isVerified) EmeraldPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
+                                        )
+                                    )
+                                }
+                            }
+
                             AccordionCard(
                                 title = strings.resultSymptoms,
                                 icon = Icons.Default.Coronavirus,

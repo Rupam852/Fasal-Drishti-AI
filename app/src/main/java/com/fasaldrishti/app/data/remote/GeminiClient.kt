@@ -307,32 +307,32 @@ class GeminiClient(
                      • IF SPECIFIC PLANT CONSULTATION (Current Context is '$primaryClass'): The farmer has already scanned this crop and is now uploading additional multi-angle photos (e.g. leaf underside, stem, fruit lesion, field view). Cross-examine these new photos against the diagnosed condition '$primaryClass', check for infection progression/severity, and give an advanced, refined treatment advisory.
                      • IF GENERAL CHAT (Context is 'General Crop Query'): Treat this as a fresh detection from scratch, identify the crop species, and perform full disease/pest diagnosis.
 
-                   - You MUST provide a comprehensive, fully structured advisory in $language with these 5 clear sections:
+                   - You MUST provide a comprehensive, fully structured advisory strictly in $language (do NOT mix Hindi/Hinglish words when English is selected) with these 5 clear sections:
 
-                   🌾 1. Fasal & Bimari ki Pehchan (Crop & Condition Identification):
+                   1. Crop & Condition Identification:
                       • Crop Name & Exact Disease / Pest / Nutrient Deficiency (or Healthy foliage).
                       • Detailed foliar symptoms seen in the photo (spots, halos, fungal mycelium, wilting, curling, discoloration, etc.).
                       • Severity Level: Low / Moderate / Severe.
 
-                   🔍 2. Karan aur Phailav (Causes & Favorable Factors):
+                   2. Root Cause & Weather Factors:
                       • Root cause (Fungal pathogen / Bacteria / Virus / Sucking pest / Weather stress / Deficiency).
                       • What conditions trigger this (high humidity, rain splashes, temperature, lack of aeration, infected seeds).
 
-                   🧪 3. Chemical Spray Upchar (Exact Chemical Fungicide/Insecticide & Dosages):
+                   3. Chemical Spray Prescription & Dosages:
                       • Recommend 1 or 2 standard proven agricultural chemicals (e.g. Mancozeb 75 WP, Copper Oxychloride 50 WP, Azoxystrobin, Propiconazole, Carbendazim, Thiamethoxam, etc.).
                       • EXACT DOSAGE per 1 Litre of water (e.g. 2.0 - 2.5 g/L).
-                      • EXACT DOSAGE per 15-Litre Standard Farmer Spray Tank / Dholki (e.g. 30 - 40 grams per 15L pump).
-                      • Mixing instructions and sticker/spreader guidance.
+                      • EXACT DOSAGE per 15-Litre Standard Knapsack Spray Tank (e.g. 30 - 40 g per 15L pump).
+                      • Mixing instructions, sticker/spreader guidance, and chemical group rotation after 8-10 days.
 
-                   🌿 4. Jaivik & Desi Upchar (Organic & Bio-Remedies):
+                   4. Organic & Bio-Care Remedies:
                       • Pure Neem Oil (10,000 PPM / Azadirachtin) dosage (4-5 ml/L).
                       • Beneficial bio-agents (Trichoderma viride @ 5g/L or Pseudomonas fluorescens).
                       • Cultural practices: Pruning/plucking infected lower leaves, field sanitation, crop rotation.
 
-                   🛡️ 5. Theek Hone ka Samay & Mausam Savdhani (Recovery Timeline & Spray Precautions):
+                   5. Recovery Timeline & Spray Safety:
                       • Expected recovery duration (7 - 14 days) and interval for 2nd repeat spray if needed.
                       • Best spray timing (early morning 6-9 AM or late evening 4-6 PM).
-                      • Weather safety (do not spray before rain, avoid heavy windy days, wear safety mask & gloves).
+                      • Weather safety (do not spray before rain, avoid windy hours, wear safety mask & gloves, follow Pre-Harvest Interval).
 
                 CASE B: IF TEXT-ONLY QUERY (NO PHOTOS ATTACHED)
                 - Provide full, detailed, actionable agronomic advice answering the farmer's question in $language covering chemical dosage, organic remedies, soil nutrition, and prevention tips.
