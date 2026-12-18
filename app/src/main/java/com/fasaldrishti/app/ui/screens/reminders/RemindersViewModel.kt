@@ -22,10 +22,11 @@ import java.util.UUID
 class RemindersViewModel(
     private val reminderRepository: ReminderRepository,
     private val authRepository: AuthRepository,
-    private val context: Context
+    context: Context
 ) : ViewModel() {
 
-    private val prefs = context.getSharedPreferences("fasal_settings_prefs", Context.MODE_PRIVATE)
+    private val appContext: Context = context.applicationContext
+    private val prefs = appContext.getSharedPreferences("fasal_settings_prefs", Context.MODE_PRIVATE)
 
     private val _currentUserId = MutableStateFlow("")
     val currentUserId: StateFlow<String> = _currentUserId.asStateFlow()
@@ -36,7 +37,7 @@ class RemindersViewModel(
     private val _isTranslating = MutableStateFlow(false)
     val isTranslating: StateFlow<Boolean> = _isTranslating.asStateFlow()
 
-    private val ttsHelper = TextToSpeechHelper(context)
+    private val ttsHelper = TextToSpeechHelper(appContext)
 
     init {
         viewModelScope.launch {
@@ -59,8 +60,8 @@ class RemindersViewModel(
     fun markCompleted(id: String) {
         viewModelScope.launch {
             reminderRepository.markCompleted(id)
-            CropReminderWorker.dismissNotification(context, id)
-            com.fasaldrishti.app.worker.FarmAlarmScheduler.cancelReminder(context, id)
+            CropReminderWorker.dismissNotification(appContext, id)
+            com.fasaldrishti.app.worker.FarmAlarmScheduler.cancelReminder(appContext, id)
         }
     }
 
@@ -68,8 +69,8 @@ class RemindersViewModel(
         viewModelScope.launch {
             val pauseUntil = System.currentTimeMillis() + (days * 24L * 3600L * 1000L)
             reminderRepository.setPaused(id, true, pauseUntil)
-            CropReminderWorker.dismissNotification(context, id)
-            com.fasaldrishti.app.worker.FarmAlarmScheduler.cancelReminder(context, id)
+            CropReminderWorker.dismissNotification(appContext, id)
+            com.fasaldrishti.app.worker.FarmAlarmScheduler.cancelReminder(appContext, id)
         }
     }
 
@@ -78,7 +79,7 @@ class RemindersViewModel(
             reminderRepository.setPaused(id, false, 0L)
             val reminder = reminderRepository.getReminderById(id)
             if (reminder != null && !reminder.isCompleted) {
-                com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(context, reminder)
+                com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(appContext, reminder)
             }
         }
     }
@@ -86,8 +87,8 @@ class RemindersViewModel(
     fun deleteReminder(id: String) {
         viewModelScope.launch {
             reminderRepository.deleteReminder(id)
-            CropReminderWorker.dismissNotification(context, id)
-            com.fasaldrishti.app.worker.FarmAlarmScheduler.cancelReminder(context, id)
+            CropReminderWorker.dismissNotification(appContext, id)
+            com.fasaldrishti.app.worker.FarmAlarmScheduler.cancelReminder(appContext, id)
         }
     }
 
@@ -170,7 +171,7 @@ class RemindersViewModel(
                 needsTranslation = false
             )
             reminderRepository.saveReminder(readyReminder)
-            com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(context, readyReminder)
+            com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(appContext, readyReminder)
         }
     }
 
@@ -200,7 +201,7 @@ class RemindersViewModel(
                 needsTranslation = false
             )
             reminderRepository.saveReminder(readyReminder)
-            com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(context, readyReminder)
+            com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(appContext, readyReminder)
         }
     }
 
@@ -213,19 +214,19 @@ class RemindersViewModel(
             else -> Pair("🌾 Fasal Drishti Live Test 💧", "[LIVE TEST] Notification system is working perfectly on this phone! (Tap to open)")
         }
 
-        CropReminderWorker.createNotificationChannel(context)
-        val intent = android.content.Intent(context, com.fasaldrishti.app.MainActivity::class.java).apply {
+        CropReminderWorker.createNotificationChannel(appContext)
+        val intent = android.content.Intent(appContext, com.fasaldrishti.app.MainActivity::class.java).apply {
             flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("destination", "reminders")
         }
         val pendingIntent = android.app.PendingIntent.getActivity(
-            context,
+            appContext,
             77777,
             intent,
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = androidx.core.app.NotificationCompat.Builder(context, CropReminderWorker.CHANNEL_ID)
+        val notification = androidx.core.app.NotificationCompat.Builder(appContext, CropReminderWorker.CHANNEL_ID)
             .setSmallIcon(com.fasaldrishti.app.R.drawable.app_logo)
             .setContentTitle(title)
             .setContentText(msg)
@@ -236,10 +237,10 @@ class RemindersViewModel(
             .build()
 
         try {
-            androidx.core.app.NotificationManagerCompat.from(context).notify(77777, notification)
-            android.widget.Toast.makeText(context, "⚡ Notification sent! Check status bar.", android.widget.Toast.LENGTH_SHORT).show()
+            androidx.core.app.NotificationManagerCompat.from(appContext).notify(77777, notification)
+            android.widget.Toast.makeText(appContext, "⚡ Notification sent! Check status bar.", android.widget.Toast.LENGTH_SHORT).show()
         } catch (e: SecurityException) {
-            android.widget.Toast.makeText(context, "Permission error: Please allow notifications", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(appContext, "Permission error: Please allow notifications", android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
@@ -252,8 +253,8 @@ class RemindersViewModel(
             else -> Pair("🌾 Fasal Drishti Background Test ✅", "[10-SEC TEST] Success! Notification arrived while app was closed or in background.")
         }
 
-        com.fasaldrishti.app.worker.FarmAlarmScheduler.schedule10SecondTest(context, title, msg)
-        android.widget.Toast.makeText(context, "⏰ 10-Second Countdown Started! Close/minimize app now to test.", android.widget.Toast.LENGTH_LONG).show()
+        com.fasaldrishti.app.worker.FarmAlarmScheduler.schedule10SecondTest(appContext, title, msg)
+        android.widget.Toast.makeText(appContext, "⏰ 10-Second Countdown Started! Close/minimize app now to test.", android.widget.Toast.LENGTH_LONG).show()
     }
 
     override fun onCleared() {

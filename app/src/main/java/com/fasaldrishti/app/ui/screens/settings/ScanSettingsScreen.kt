@@ -189,10 +189,15 @@ fun ScanSettingsScreen(
 
                 val step5Result = withContext(Dispatchers.Default) {
                     val classifier = step3Result.first
+                    val safeBitmap = checkNotNull(testBitmap) { "Failed to decode diagnostic test bitmap" }
                     val t0 = System.currentTimeMillis()
-                    val prediction = classifier.classifyBitmap(testBitmap!!)
+                    val prediction = try {
+                        classifier.classifyBitmap(safeBitmap)
+                    } finally {
+                        safeBitmap.recycle()
+                        classifier.close()
+                    }
                     val lat = System.currentTimeMillis() - t0
-                    classifier.close()
 
                     lat to "Fleet Inference: ${lat}ms (${prediction.predictedClass.substringAfter("___").replace("_", " ")}, ${prediction.modelOrigin})"
                 }

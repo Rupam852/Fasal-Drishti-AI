@@ -108,39 +108,31 @@ fun ResultScreen(
         strings.unrecognizedDiseaseTitle
     } else {
         uiState.translatedDossier?.diseaseName ?: (
-            if (isHindi && !diseaseInfo?.diseaseHindi.isNullOrBlank()) {
-                diseaseInfo?.diseaseHindi!!
-            } else {
-                scan?.diseaseName ?: ""
-            }
+            diseaseInfo?.diseaseHindi?.takeIf { isHindi && it.isNotBlank() } ?: scan?.diseaseName ?: ""
         )
     }
     val effectiveSymptoms = if (isUnrecognized) {
         strings.unrecognizedSymptoms
     } else {
         uiState.translatedDossier?.symptoms ?: (
-            if (isHindi && !diseaseInfo?.symptomsHindi.isNullOrBlank()) {
-                diseaseInfo?.symptomsHindi!!
-            } else {
-                scan?.symptoms?.ifBlank {
+            diseaseInfo?.symptomsHindi?.takeIf { isHindi && it.isNotBlank() }
+                ?: scan?.symptoms?.ifBlank {
                     diseaseInfo?.symptoms ?: "Discolored lesions, leaf necrosis, or mold patches observed on leaf surfaces."
                 } ?: "Discolored lesions, leaf necrosis, or mold patches observed on leaf surfaces."
-            }
         )
     }
     val rawTreatment = if (isUnrecognized) {
         strings.unrecognizedTreatment
     } else {
         uiState.translatedDossier?.treatment ?: (
-            if (isHindi && !diseaseInfo?.treatmentHindi.isNullOrBlank()) {
-                diseaseInfo?.treatmentHindi!!
-            } else if (scan?.isVerified == true) {
-                scan.treatment.ifBlank { diseaseInfo?.treatment ?: "Spray recommended copper-based or systemic fungicide (e.g. Mancozeb 75% WP @ 2.5g/L water)." }
-            } else {
-                diseaseInfo?.treatment ?: scan?.treatment?.ifBlank {
-                    "Spray recommended copper-based or systemic fungicide (e.g. Mancozeb 75% WP @ 2.5g/L water)."
-                } ?: "Spray recommended copper-based or systemic fungicide (e.g. Mancozeb 75% WP @ 2.5g/L water)."
-            }
+            diseaseInfo?.treatmentHindi?.takeIf { isHindi && it.isNotBlank() }
+                ?: if (scan?.isVerified == true) {
+                    scan.treatment.ifBlank { diseaseInfo?.treatment ?: "Spray recommended copper-based or systemic fungicide (e.g. Mancozeb 75% WP @ 2.5g/L water)." }
+                } else {
+                    diseaseInfo?.treatment ?: scan?.treatment?.ifBlank {
+                        "Spray recommended copper-based or systemic fungicide (e.g. Mancozeb 75% WP @ 2.5g/L water)."
+                    } ?: "Spray recommended copper-based or systemic fungicide (e.g. Mancozeb 75% WP @ 2.5g/L water)."
+                }
         )
     }
 

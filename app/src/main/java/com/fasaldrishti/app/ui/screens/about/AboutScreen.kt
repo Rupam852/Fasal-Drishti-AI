@@ -450,8 +450,7 @@ fun AboutScreen(
     }
 
     // 5. FULL IMAGE ZOOM / PREVIEW POPUP DIALOG
-    if (selectedPhotoMember != null) {
-        val member = selectedPhotoMember!!
+    selectedPhotoMember?.let { member ->
         Dialog(
             onDismissRequest = { selectedPhotoMember = null },
             properties = DialogProperties(

@@ -540,14 +540,13 @@ fun CropLibraryScreen(
         }
 
         // Bottom Sheet Detailed Diagnostic Dossier (100% Instant Offline)
-        if (selectedDiseaseForSheet != null) {
+        selectedDiseaseForSheet?.let { d ->
             ModalBottomSheet(
                 onDismissRequest = { selectedDiseaseForSheet = null },
                 sheetState = sheetState,
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 containerColor = MaterialTheme.colorScheme.surface
             ) {
-                val d = selectedDiseaseForSheet!!
                 val dossier = CropLibraryLocalization.getLocalizedDossier(d, localLangCode)
 
                 val sheetCrop = dossier.cropName.uppercase()

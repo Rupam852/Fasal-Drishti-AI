@@ -1,13 +1,16 @@
 package com.fasaldrishti.app.worker
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.fasaldrishti.app.MainActivity
 import com.fasaldrishti.app.R
 
@@ -58,7 +61,11 @@ class FarmReminderReceiver : BroadcastReceiver() {
                 .setContentIntent(pendingIntent)
                 .build()
 
-            NotificationManagerCompat.from(context).notify(notificationId, notification)
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                NotificationManagerCompat.from(context).notify(notificationId, notification)
+            } else {
+                Log.w("FarmReminderReceiver", "POST_NOTIFICATIONS permission not granted; skipping notification.")
+            }
         } catch (e: Exception) {
             Log.e("FarmReminderReceiver", "Error delivering reminder notification", e)
         } finally {

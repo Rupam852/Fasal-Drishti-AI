@@ -1,13 +1,16 @@
 package com.fasaldrishti.app.worker
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.fasaldrishti.app.MainActivity
 import com.fasaldrishti.app.R
 
@@ -55,7 +58,11 @@ class TestReminderReceiver : BroadcastReceiver() {
                 .setContentIntent(pendingIntent)
                 .build()
 
-            NotificationManagerCompat.from(context).notify(TEST_NOTIFICATION_ID, notification)
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                NotificationManagerCompat.from(context).notify(TEST_NOTIFICATION_ID, notification)
+            } else {
+                Log.w("TestReminderReceiver", "POST_NOTIFICATIONS permission not granted; skipping test notification.")
+            }
         } catch (e: Exception) {
             Log.e("TestReminderReceiver", "Error delivering test notification", e)
         } finally {
