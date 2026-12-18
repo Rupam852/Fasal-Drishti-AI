@@ -18,8 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 
 data class AppUpdateInfo(
-    val currentVersion: String = "1.3.0",
-    val latestVersion: String = "1.3.0",
+    val currentVersion: String = "1.4.0",
+    val latestVersion: String = "1.4.0",
     val hasUpdate: Boolean = false,
     val downloadUrl: String? = null,
     val releaseNotes: String = "",
@@ -34,11 +34,12 @@ class UpdateManager(private val context: Context) {
 
     private val _updateInfo = MutableStateFlow(
         AppUpdateInfo(
-            currentVersion = "v1.3.0",
-            latestVersion = "v1.3.0",
+            currentVersion = "v1.4.0",
+            latestVersion = "v1.4.0",
             hasUpdate = false,
             releaseNotes = """
-1. 🌾 Instant Offline Crop Library: 100% fast native translation for 8 Indian languages (বাংলা, हिन्दी, मराठी, etc.) with zero AI loading delays.
+1. 🎯 New Radar Sprout App Icon: Structural SVG adaptive icon with full Android 13+ Material You monochrome phone theme support.
+2. 🌾 Instant Offline Crop Library: 100% fast native translation for 8 Indian languages (বাংলা, हिन्दी, मराठी, etc.) with zero AI loading delays.
 2. ⏰ Precision Hardware Reminders: AlarmManager with WakeLock ensures spray and inspection alerts ring on time on Android 14 & 15 even when app is closed.
 3. 🔄 Background Update Checker: WorkManager checks for new app releases every 1 hour in background and sends direct notification to the update screen.
 4. ✨ Modern Floating Dropdowns: Redesigned dropdowns across all screens with smooth 180° animated chevrons, floating rounded corners, and emerald checkmarks.
