@@ -238,17 +238,30 @@ button {
 }
 
 /* ==========================================================================
-   Slim Sticky Header (56px)
+   Floating SyncDoc-Style Sticky Header
    ========================================================================== */
 .site-header {
   position: sticky;
-  top: 0;
+  top: 14px;
   z-index: 40;
-  height: 64px;
-  background: var(--bg-glass);
+  padding-inline: 16px;
+  pointer-events: none;
+}
+
+.site-header .container {
+  max-width: 1148px;
+  height: 62px;
+  padding-inline: 18px;
+  border-radius: 18px;
+  background: light-dark(rgba(252, 253, 249, 0.90), rgba(20, 29, 24, 0.88));
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-subtle);
+  box-shadow: light-dark(
+    0 10px 30px -10px rgba(21, 36, 27, 0.10),
+    0 14px 36px -10px rgba(0, 0, 0, 0.50)
+  );
+  pointer-events: auto;
 }
 
 .nav-row {
@@ -286,13 +299,8 @@ button {
 .nav-links {
   display: none;
   align-items: center;
-  gap: 4px;
+  gap: 26px;
   list-style: none;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
 }
 
 @media (min-width: 900px) {
@@ -302,17 +310,14 @@ button {
 .nav-link {
   display: inline-flex;
   align-items: center;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text-secondary);
-  transition: color 0.18s ease, background-color 0.18s ease;
+  transition: color 0.18s ease;
 }
 
 .nav-link:hover {
   color: var(--text-primary);
-  background: var(--bg-subtle);
 }
 
 .nav-actions {
