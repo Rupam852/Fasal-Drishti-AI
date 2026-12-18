@@ -39,6 +39,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.rememberLottieComposition
+import com.fasaldrishti.app.R
 import com.fasaldrishti.app.domain.model.AiApiKeyException
 import com.fasaldrishti.app.domain.model.ScanRecord
 import com.fasaldrishti.app.domain.repository.ScanRepository
@@ -285,14 +290,17 @@ fun AnalyzingScreen(
                     }
                 }
             } else {
-                // 1. Futuristic Dot Grid Wave Animation
-                DotGridWaveAnimation(
-                    modifier = Modifier.size(220.dp),
-                    gridSize = 7,
-                    dotColor = EmeraldPrimary
+                // 1. Walking Pothos Plant Analysis Lottie Animation
+                val composition by rememberLottieComposition(
+                    LottieCompositionSpec.RawRes(R.raw.walking_pothos)
+                )
+                LottieAnimation(
+                    composition = composition,
+                    iterations = LottieConstants.IterateForever,
+                    modifier = Modifier.size(240.dp)
                 )
 
-                Spacer(modifier = Modifier.height(36.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 // 2. Stationary "Analyzing..." text with fixed position and pulsing dots
                 Row(
