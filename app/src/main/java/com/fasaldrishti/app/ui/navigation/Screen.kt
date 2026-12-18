@@ -26,6 +26,7 @@ sealed class Screen(val route: String) {
     object FertilizerCalculator : Screen("fertilizer_calculator")
     object GovtSchemes : Screen("govt_schemes")
     object SoilHealth : Screen("soil_health")
+    object MedicineScanner : Screen("medicine_scanner")
     object AiConfig : Screen("ai_config")
     object ScanSettings : Screen("scan_settings")
     object CloudBackupSettings : Screen("cloud_backup_settings")

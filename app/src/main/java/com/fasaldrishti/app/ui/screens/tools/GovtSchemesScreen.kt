@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.screens.tools
 
+import kotlinx.coroutines.launch
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
@@ -212,6 +214,91 @@ fun GovtSchemesScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // 1. BANNER CARD
+            item {
+                val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
+                val itemScope = rememberCoroutineScope()
+                var stateInput by remember { mutableStateOf("") }
+                var acresInput by remember { mutableStateOf("2") }
+                var cropInput by remember { mutableStateOf("") }
+                var matchedText by remember { mutableStateOf<String?>(null) }
+                var isMatching by remember { mutableStateOf(false) }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "AI Govt Scheme Eligibility Matcher",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = EmeraldPrimary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = stateInput,
+                                onValueChange = { stateInput = it },
+                                label = { Text("State", fontSize = 11.sp) },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            OutlinedTextField(
+                                value = acresInput,
+                                onValueChange = { acresInput = it.filter { c -> c.isDigit() || c == '.' } },
+                                label = { Text("Acres", fontSize = 11.sp) },
+                                singleLine = true,
+                                modifier = Modifier.width(86.dp),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = cropInput,
+                                onValueChange = { cropInput = it },
+                                label = { Text("Main Crop (e.g. Paddy, Wheat)", fontSize = 11.sp) },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            Button(
+                                onClick = {
+                                    if (app != null && !isMatching) {
+                                        isMatching = true
+                                        itemScope.launch {
+                                            val prompt = "Farmer profile — State: ${stateInput.ifBlank { "India" }}, Land: ${acresInput.ifBlank { "2" }} acres, Crop: ${cropInput.ifBlank { "Mixed crops" }}. List the top 4 Indian government schemes they are eligible for (e.g. PM-KISAN, PMFBY, KCC, state subsidies) with benefit amount, key documents, and short apply steps."
+                                            val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
+                                                app = app,
+                                                contextTitle = "Govt Scheme Matcher",
+                                                prompt = prompt,
+                                                language = app.languageManager.currentLanguage.value.englishName
+                                            )
+                                            matchedText = res.getOrNull() ?: "Unable to match schemes right now. Check internet and retry."
+                                            isMatching = false
+                                        }
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                            ) {
+                                Text(if (isMatching) "Finding..." else "Match", fontSize = 12.sp)
+                            }
+                        }
+                        matchedText?.let { txt ->
+                            Text(txt, style = MaterialTheme.typography.bodySmall, lineHeight = 18.sp)
+                        }
+                    }
+                }
+            }
+
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),

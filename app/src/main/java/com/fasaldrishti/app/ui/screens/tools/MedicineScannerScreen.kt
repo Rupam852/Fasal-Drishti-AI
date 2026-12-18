@@ -1,0 +1,237 @@
+package com.fasaldrishti.app.ui.screens.tools
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.fasaldrishti.app.FasalDrishtiApp
+import com.fasaldrishti.app.data.remote.SmartAiHelper
+import com.fasaldrishti.app.ui.theme.EmeraldPrimary
+import com.fasaldrishti.app.ui.theme.SolarGold
+import com.fasaldrishti.app.ui.theme.glassBorder
+import com.fasaldrishti.app.ui.theme.glassCardColors
+import com.fasaldrishti.app.ui.theme.glassTopBarContainerColor
+import kotlinx.coroutines.launch
+import java.io.File
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MedicineScannerScreen(
+    onNavigateBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val app = context.applicationContext as? FasalDrishtiApp
+    val scope = rememberCoroutineScope()
+
+    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    var isScanning by remember { mutableStateOf(false) }
+    var resultText by remember { mutableStateOf<String?>(null) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    fun analyzeUri(uri: Uri) {
+        selectedUri = uri
+        errorText = null
+        resultText = null
+        if (app == null) {
+            errorText = "App context unavailable."
+            return
+        }
+        isScanning = true
+        scope.launch {
+            try {
+                val tempFile = File.createTempFile("med_label_", ".jpg", context.cacheDir)
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    tempFile.outputStream().use { output -> input.copyTo(output) }
+                }
+                val prompt = """
+                    Examine this agricultural pesticide/fungicide/fertilizer bottle or packet photo.
+                    Identify the product label carefully and give a clear, farmer-friendly summary in bullet points:
+                    • Product & Active Salt Name
+                    • Category (Fungicide / Insecticide / Herbicide / Micronutrient)
+                    • Target Crops & Diseases
+                    • 15-Liter Knapsack Tank Dose & Per-Acre Dose
+                    • Safety Warning & Pre-Harvest Interval (PHI)
+                    If the photo is NOT a medicine/pesticide/fertilizer label, say so clearly and ask the user to retake the label photo.
+                """.trimIndent()
+                val lang = app.languageManager.currentLanguage.value.englishName
+                val res = SmartAiHelper.ask(
+                    app = app,
+                    contextTitle = "Agricultural Medicine Label Scanner",
+                    prompt = prompt,
+                    language = lang,
+                    imageFile = tempFile
+                )
+                if (res.isSuccess) {
+                    resultText = res.getOrNull()
+                } else {
+                    errorText = "Could not analyze label right now. Please check your internet and try again."
+                }
+                tempFile.delete()
+            } catch (e: Exception) {
+                errorText = e.localizedMessage ?: "Failed to read image"
+            } finally {
+                isScanning = false
+            }
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) analyzeUri(uri)
+    }
+
+    val cameraPreviewLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap != null) {
+            val tempFile = File.createTempFile("med_cam_", ".jpg", context.cacheDir)
+            tempFile.outputStream().use { out ->
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out)
+            }
+            analyzeUri(Uri.fromFile(tempFile))
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Medicine Bottle Scanner", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = glassTopBarContainerColor())
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                colors = glassCardColors(),
+                border = glassBorder(BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f)))
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Medication, contentDescription = null, tint = EmeraldPrimary)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Scan Any Pesticide / Fertilizer Label", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+                    Text(
+                        text = "Take a clear photo of the bottle or packet front label. AI identifies the salt name, 15L tank dosage, safe crops, and safety precautions in your language.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = { cameraPreviewLauncher.launch(null) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                        ) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Camera")
+                        }
+                        OutlinedButton(
+                            onClick = { galleryLauncher.launch("image/*") },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Gallery")
+                        }
+                    }
+                }
+            }
+
+            selectedUri?.let { uri ->
+                AsyncImage(
+                    model = uri,
+                    contentDescription = "Medicine label",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(210.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                )
+            }
+
+            if (isScanning) {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = glassCardColors()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(color = EmeraldPrimary, modifier = Modifier.size(26.dp), strokeWidth = 3.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text("Reading label & checking safe dosage...", fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+
+            errorText?.let { err ->
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0x22EF4444)),
+                    border = BorderStroke(1.dp, Color(0x66EF4444))
+                ) {
+                    Text(err, modifier = Modifier.padding(14.dp), color = Color(0xFFEF4444), fontSize = 13.sp)
+                }
+            }
+
+            resultText?.let { text ->
+                Card(
+                    shape = RoundedCornerShape(22.dp),
+                    colors = glassCardColors(),
+                    border = glassBorder(BorderStroke(1.dp, SolarGold.copy(alpha = 0.4f)))
+                ) {
+                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Label Analysis & Dosage", fontWeight = FontWeight.Bold, color = EmeraldPrimary, fontSize = 15.sp)
+                        Text(text, style = MaterialTheme.typography.bodyMedium, lineHeight = 22.sp)
+                    }
+                }
+            }
+        }
+    }
+}

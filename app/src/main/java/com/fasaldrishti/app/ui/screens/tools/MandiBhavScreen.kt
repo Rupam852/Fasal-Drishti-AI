@@ -501,6 +501,76 @@ fun MandiBhavScreen(
             ) {
                 // 1. STATE SELECTOR BANNER
                 item {
+                    val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
+                    var qtyInput by remember { mutableStateOf("10") }
+                    var advisorReply by remember { mutableStateOf<String?>(null) }
+                    var isAdvising by remember { mutableStateOf(false) }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "AI Mandi Profit Advisor",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = EmeraldPrimary
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    OutlinedTextField(
+                                        value = qtyInput,
+                                        onValueChange = { qtyInput = it.filter { c -> c.isDigit() || c == '.' } },
+                                        label = { Text("Qty (Quintals)", fontSize = 11.sp) },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    Button(
+                                        onClick = {
+                                            if (app != null && !isAdvising) {
+                                                isAdvising = true
+                                                coroutineScope.launch {
+                                                    val topSample = filteredRecords.take(8).joinToString("; ") {
+                                                        "${it.commodity} @ ${it.market} (${it.district}): ₹${it.modalPrice}/Qtl"
+                                                    }
+                                                    val prompt = "State: ${selectedState ?: "India"}. Farmer has ${qtyInput.ifBlank { "10" }} quintals. Live APMC rates: $topSample. Tell briefly (3-4 bullets): which mandi gives the best estimated revenue, expected gross total, and whether to sell now or hold 3-5 days."
+                                                    val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
+                                                        app = app,
+                                                        contextTitle = "Mandi Profit Advisor",
+                                                        prompt = prompt,
+                                                        language = app.languageManager.currentLanguage.value.englishName
+                                                    )
+                                                    advisorReply = res.getOrNull() ?: "Unable to get live profit advice right now."
+                                                    isAdvising = false
+                                                }
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                                    ) {
+                                        Text(if (isAdvising) "Checking..." else "Advise", fontSize = 12.sp)
+                                    }
+                                }
+                                advisorReply?.let { reply ->
+                                    Text(reply, style = MaterialTheme.typography.bodySmall, lineHeight = 18.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()

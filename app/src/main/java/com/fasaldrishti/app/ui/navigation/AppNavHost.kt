@@ -210,6 +210,7 @@ fun AppNavHost(
                     onNavigateToFertilizer = { navController.navigate(Screen.FertilizerCalculator.route) },
                     onNavigateToSchemes = { navController.navigate(Screen.GovtSchemes.route) },
                     onNavigateToSoilHealth = { navController.navigate(Screen.SoilHealth.route) },
+                    onNavigateToMedicineScanner = { navController.navigate(Screen.MedicineScanner.route) },
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
                     onNavigateToUpdater = { navController.navigate(Screen.Updater.route) },
                     onSignOut = {
@@ -590,6 +591,12 @@ fun AppNavHost(
                     onNavigateToChat = { cropName ->
                         navController.navigate(Screen.Chat.createRoute("I want to know complete farming guide and fertilizer schedule for $cropName in my soil type."))
                     }
+                )
+            }
+
+            composable(Screen.MedicineScanner.route) {
+                com.fasaldrishti.app.ui.screens.tools.MedicineScannerScreen(
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
         }

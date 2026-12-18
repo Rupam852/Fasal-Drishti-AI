@@ -52,6 +52,7 @@ fun HomeScreen(
     onNavigateToFertilizer: () -> Unit = {},
     onNavigateToSchemes: () -> Unit = {},
     onNavigateToSoilHealth: () -> Unit = {},
+    onNavigateToMedicineScanner: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     onNavigateToUpdater: () -> Unit = {},
     onSignOut: () -> Unit = {},
@@ -435,6 +436,7 @@ fun HomeScreen(
                             }
                         }
                     }
+
                 }
             }
 
@@ -693,6 +695,7 @@ fun HomeScreen(
                             }
                         }
                     }
+
                 }
             }
 
@@ -1030,6 +1033,60 @@ fun HomeScreen(
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Card 5: AI Medicine / Pesticide Bottle Scanner
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassAwareShadow(4.dp, RoundedCornerShape(20.dp))
+                            .clickable { onNavigateToMedicineScanner() },
+                        shape = RoundedCornerShape(20.dp),
+                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(EmeraldPrimary.copy(alpha = 0.16f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(text = "💊", fontSize = 18.sp)
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = "AI Medicine Bottle Scanner",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    )
+                                    Text(
+                                        text = "Scan pesticide/fungicide label for salt, dose & safety",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                        )
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = EmeraldPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
                 }
             }
 

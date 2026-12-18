@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.screens.result
 
+import kotlinx.coroutines.launch
+
 import com.fasaldrishti.app.ui.theme.glassAwareShadow
 
 import android.content.Intent
@@ -706,6 +708,133 @@ fun ResultScreen(
                                         ),
                                         modifier = Modifier.weight(1f)
                                     )
+                                }
+                            }
+                        }
+                    }
+
+                    // 2.9 AI SPREAD RISK PREDICTOR & AUTO SPRAY PLANNER
+                    if (!scan.severity.equals("None", ignoreCase = true) && !scan.severity.equals("Invalid", ignoreCase = true)) {
+                        item {
+                            val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
+                            val itemScope = rememberCoroutineScope()
+                            val weather by (app?.weatherManager?.weatherData ?: remember { kotlinx.coroutines.flow.MutableStateFlow(com.fasaldrishti.app.domain.model.WeatherData()) }).collectAsState()
+                            val riskLevel = remember(weather.humidity, weather.rainProbability, scan.severity) {
+                                when {
+                                    weather.humidity >= 75 || weather.rainProbability >= 50 || scan.severity.equals("Severe", ignoreCase = true) -> "HIGH"
+                                    weather.humidity >= 55 || weather.rainProbability >= 25 || scan.severity.equals("Moderate", ignoreCase = true) -> "MEDIUM"
+                                    else -> "LOW"
+                                }
+                            }
+                            val riskColor = when (riskLevel) {
+                                "HIGH" -> Color(0xFFEF4444)
+                                "MEDIUM" -> SolarGold
+                                else -> EmeraldPrimary
+                            }
+                            var spreadAdvice by remember(scan.id) { mutableStateOf<String?>(null) }
+                            var isPredictingRisk by remember { mutableStateOf(false) }
+                            var sprayScheduled by remember(scan.id) { mutableStateOf(false) }
+
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp),
+                                shape = RoundedCornerShape(22.dp),
+                                colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                                border = BorderStroke(1.dp, riskColor.copy(alpha = 0.4f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "AI Spread Risk Predictor",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = riskColor.copy(alpha = 0.16f)
+                                        ) {
+                                            Text(
+                                                text = "$riskLevel RISK",
+                                                color = riskColor,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 11.sp,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = "Humidity ${weather.humidity}% • Rain ${weather.rainProbability}% • Wind ${weather.windSpeed} km/h — ${weather.sprayAdvisory}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
+                                    )
+                                    spreadAdvice?.let { adv ->
+                                        Text(
+                                            text = adv,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            lineHeight = 18.sp
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (app != null && !isPredictingRisk) {
+                                                    isPredictingRisk = true
+                                                    itemScope.launch {
+                                                        val prompt = "For ${scan.cropName} with $effectiveDiseaseName (severity ${scan.severity}), current humidity ${weather.humidity}%, rain chance ${weather.rainProbability}%, wind ${weather.windSpeed} km/h: give a 3-bullet spread risk forecast and immediate preventive steps for the next 5 days."
+                                                        val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
+                                                            app = app,
+                                                            contextTitle = "Spread Risk: $effectiveDiseaseName",
+                                                            prompt = prompt,
+                                                            language = app.languageManager.currentLanguage.value.englishName
+                                                        )
+                                                        spreadAdvice = res.getOrNull() ?: "Unable to fetch live AI forecast right now."
+                                                        isPredictingRisk = false
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Text(if (isPredictingRisk) "Analyzing..." else "5-Day Risk", fontSize = 12.sp)
+                                        }
+                                        Button(
+                                            onClick = {
+                                                if (app != null && !sprayScheduled) {
+                                                    itemScope.launch {
+                                                        val offsetHours = if (weather.sprayStatus == com.fasaldrishti.app.domain.model.SprayStatus.SAFE) 2L else 24L
+                                                        val due = System.currentTimeMillis() + offsetHours * 3600_000L
+                                                        val reminder = com.fasaldrishti.app.domain.model.FarmReminder(
+                                                            id = java.util.UUID.randomUUID().toString(),
+                                                            cropName = scan.cropName,
+                                                            diseaseName = effectiveDiseaseName,
+                                                            reminderType = com.fasaldrishti.app.domain.model.ReminderType.SPRAY,
+                                                            titleEn = "Smart Spray: ${scan.cropName}",
+                                                            messageEn = "Treat $effectiveDiseaseName. Weather: Humidity ${weather.humidity}%, Wind ${weather.windSpeed} km/h, Rain ${weather.rainProbability}%.",
+                                                            dueDate = due
+                                                        )
+                                                        app.reminderRepository.saveReminder(reminder)
+                                                        sprayScheduled = true
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                                        ) {
+                                            Text(if (sprayScheduled) "Scheduled ✓" else "Auto Spray Plan", fontSize = 12.sp)
+                                        }
+                                    }
                                 }
                             }
                         }
