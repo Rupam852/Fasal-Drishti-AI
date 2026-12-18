@@ -246,16 +246,19 @@ class ScanRepositoryImpl(
             val isOfflineEnabled = scanSettingsManager?.isOfflineModelEnabled?.value ?: true
             val isOnlineEnabled = scanSettingsManager?.isOnlineVerificationEnabled?.value ?: true
 
-            // Execute in 4-provider priority order (Default: Gemini -> Groq -> Cloudflare -> NVIDIA) if online verification is enabled
+            // Execute in Round-Robin balanced order (Default) or Custom primary order with automatic 4-provider fallback
             if (isOnlineEnabled) {
-                val order = when (primaryEngine) {
-                    com.fasaldrishti.app.data.local.AiProvider.GEMINI -> listOf(verifyWithGemini, verifyWithGroq, verifyWithCloudflare, verifyWithNvidia)
-                    com.fasaldrishti.app.data.local.AiProvider.GROQ -> listOf(verifyWithGroq, verifyWithGemini, verifyWithCloudflare, verifyWithNvidia)
-                    com.fasaldrishti.app.data.local.AiProvider.CLOUDFLARE -> listOf(verifyWithCloudflare, verifyWithGemini, verifyWithGroq, verifyWithNvidia)
-                    com.fasaldrishti.app.data.local.AiProvider.NVIDIA -> listOf(verifyWithNvidia, verifyWithGemini, verifyWithGroq, verifyWithCloudflare)
-                }
-                for (verifier in order) {
-                    if (verifier()) {
+                val cfg = aiConfigManager?.configState?.value
+                val customPrimary = if (cfg?.isCustomMode == true) cfg.primaryProvider else null
+                val providerOrder = com.fasaldrishti.app.data.local.AiLoadBalancer.nextOrder(customPrimary)
+                for (provider in providerOrder) {
+                    val ok = when (provider) {
+                        com.fasaldrishti.app.data.local.AiProvider.GEMINI -> verifyWithGemini()
+                        com.fasaldrishti.app.data.local.AiProvider.GROQ -> verifyWithGroq()
+                        com.fasaldrishti.app.data.local.AiProvider.CLOUDFLARE -> verifyWithCloudflare()
+                        com.fasaldrishti.app.data.local.AiProvider.NVIDIA -> verifyWithNvidia()
+                    }
+                    if (ok) {
                         verificationSuccess = true
                         break
                     }
@@ -465,14 +468,17 @@ class ScanRepositoryImpl(
                 } else false
             }
 
-            val order = when (primaryEngine) {
-                com.fasaldrishti.app.data.local.AiProvider.GEMINI -> listOf(runGemini, runGroq, runCloudflare, runNvidia)
-                com.fasaldrishti.app.data.local.AiProvider.GROQ -> listOf(runGroq, runGemini, runCloudflare, runNvidia)
-                com.fasaldrishti.app.data.local.AiProvider.CLOUDFLARE -> listOf(runCloudflare, runGemini, runGroq, runNvidia)
-                com.fasaldrishti.app.data.local.AiProvider.NVIDIA -> listOf(runNvidia, runGemini, runGroq, runCloudflare)
-            }
-            for (verifier in order) {
-                if (verifier()) {
+            val cfg = aiConfigManager?.configState?.value
+            val customPrimary = if (cfg?.isCustomMode == true) cfg.primaryProvider else null
+            val providerOrder = com.fasaldrishti.app.data.local.AiLoadBalancer.nextOrder(customPrimary)
+            for (provider in providerOrder) {
+                val ok = when (provider) {
+                    com.fasaldrishti.app.data.local.AiProvider.GEMINI -> runGemini()
+                    com.fasaldrishti.app.data.local.AiProvider.GROQ -> runGroq()
+                    com.fasaldrishti.app.data.local.AiProvider.CLOUDFLARE -> runCloudflare()
+                    com.fasaldrishti.app.data.local.AiProvider.NVIDIA -> runNvidia()
+                }
+                if (ok) {
                     success = true
                     break
                 }

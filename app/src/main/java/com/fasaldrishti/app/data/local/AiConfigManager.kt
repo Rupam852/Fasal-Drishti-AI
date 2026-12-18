@@ -22,6 +22,24 @@ enum class AiProvider(val displayName: String) {
     NVIDIA("NVIDIA NIM")
 }
 
+object AiLoadBalancer {
+    private val counter = java.util.concurrent.atomic.AtomicInteger(0)
+    private val baseOrder = listOf(
+        AiProvider.GEMINI,
+        AiProvider.GROQ,
+        AiProvider.CLOUDFLARE,
+        AiProvider.NVIDIA
+    )
+
+    fun nextOrder(customPrimary: AiProvider? = null): List<AiProvider> {
+        if (customPrimary != null) {
+            return listOf(customPrimary) + baseOrder.filter { it != customPrimary }
+        }
+        val idx = (counter.getAndIncrement() and Int.MAX_VALUE) % baseOrder.size
+        return List(baseOrder.size) { offset -> baseOrder[(idx + offset) % baseOrder.size] }
+    }
+}
+
 data class AiModelOption(
     val id: String,
     val name: String,
