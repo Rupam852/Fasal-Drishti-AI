@@ -287,7 +287,7 @@ private fun HistoryGridCard(
             .clip(RoundedCornerShape(22.dp))
             .clickable { onClick() },
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
     ) {
         Column {
@@ -374,7 +374,7 @@ private fun HistoryListCard(
             .clip(RoundedCornerShape(22.dp))
             .clickable { onClick() },
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
     ) {
         Row(

@@ -60,6 +60,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 val LocalGlassDesign = compositionLocalOf { false }
+val LocalIsDarkTheme = compositionLocalOf { true }
 
 private val GlassDarkColorScheme = darkColorScheme(
     primary = EmeraldPrimary,
@@ -73,11 +74,11 @@ private val GlassDarkColorScheme = darkColorScheme(
     tertiary = NeonLime,
     background = Color.Transparent,
     onBackground = TextPrimaryDark,
-    surface = Color(0xBA101D16),
+    surface = Color(0x96102018),
     onSurface = TextPrimaryDark,
-    surfaceVariant = Color(0x991A2E23),
+    surfaceVariant = Color(0x80183024),
     onSurfaceVariant = TextSecondaryDark,
-    outline = Color(0x524ADE9E),
+    outline = Color(0x4DFFFFFF),
     error = CrimsonCoral,
     errorContainer = CrimsonContainerDark.copy(alpha = 0.75f),
     onError = Color.White
@@ -95,11 +96,11 @@ private val GlassLightColorScheme = lightColorScheme(
     tertiary = NeonLime,
     background = Color.Transparent,
     onBackground = TextPrimaryLight,
-    surface = Color(0xCCFFFFFF),
+    surface = Color(0xB3FFFFFF),
     onSurface = TextPrimaryLight,
-    surfaceVariant = Color(0xA6E4F1EA),
+    surfaceVariant = Color(0x99E0F2E8),
     onSurfaceVariant = TextSecondaryLight,
-    outline = Color(0x4D059669),
+    outline = Color(0x99FFFFFF),
     error = CrimsonCoral,
     errorContainer = CrimsonContainerLight.copy(alpha = 0.80f),
     onError = Color.White
@@ -130,7 +131,10 @@ fun FasalDrishtiTheme(
         }
     }
 
-    CompositionLocalProvider(LocalGlassDesign provides glassDesign) {
+    CompositionLocalProvider(
+        LocalGlassDesign provides glassDesign,
+        LocalIsDarkTheme provides darkTheme
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

@@ -37,6 +37,9 @@ import com.fasaldrishti.app.BuildConfig
 import com.fasaldrishti.app.R
 import com.fasaldrishti.app.ui.components.AppLogo
 import com.fasaldrishti.app.ui.theme.EmeraldPrimary
+import com.fasaldrishti.app.ui.theme.glassBorder
+import com.fasaldrishti.app.ui.theme.glassCardColors
+import com.fasaldrishti.app.ui.theme.glassTopBarContainerColor
 
 data class TeamMember(
     val name: String,
@@ -124,7 +127,7 @@ fun AboutScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = glassTopBarContainerColor()
                 )
             )
         }
@@ -141,8 +144,8 @@ fun AboutScreen(
             item {
                 Card(
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.25f))
+                    colors = glassCardColors(),
+                    border = glassBorder(BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.25f)))
                 ) {
                     Row(
                         modifier = Modifier
@@ -265,8 +268,8 @@ fun AboutScreen(
             item {
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                    colors = glassCardColors(),
+                    border = glassBorder(BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)))
                 ) {
                     Column(
                         modifier = Modifier
@@ -312,8 +315,8 @@ fun AboutScreen(
             items(teamMembers) { member ->
                 Card(
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+                    colors = glassCardColors(),
+                    border = glassBorder(BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)))
                 ) {
                     Row(
                         modifier = Modifier

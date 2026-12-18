@@ -35,6 +35,9 @@ import com.fasaldrishti.app.data.remote.CloudScanItem
 import com.fasaldrishti.app.data.remote.SupabaseManager
 import com.fasaldrishti.app.domain.repository.ScanRepository
 import com.fasaldrishti.app.ui.theme.EmeraldPrimary
+import com.fasaldrishti.app.ui.theme.glassBorder
+import com.fasaldrishti.app.ui.theme.glassCardColors
+import com.fasaldrishti.app.ui.theme.glassTopBarContainerColor
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -112,7 +115,7 @@ fun CloudBackupSettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = glassTopBarContainerColor()
                 )
             )
         }
@@ -129,8 +132,8 @@ fun CloudBackupSettingsScreen(
             item {
                 Card(
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                    colors = glassCardColors(),
+                    border = glassBorder(BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)))
                 ) {
                     Column(
                         modifier = Modifier
@@ -182,8 +185,8 @@ fun CloudBackupSettingsScreen(
             item {
                 Card(
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
+                    colors = glassCardColors(),
+                    border = glassBorder(BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f)))
                 ) {
                     Column(
                         modifier = Modifier

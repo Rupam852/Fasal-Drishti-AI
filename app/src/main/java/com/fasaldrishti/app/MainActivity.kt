@@ -87,24 +87,36 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.ui.platform.LocalDensity provides normalizedDensity,
                     com.fasaldrishti.app.ui.localization.LocalAppStrings provides com.fasaldrishti.app.ui.localization.getAppStrings(currentLanguage)
                 ) {
-                    val baseBg = if (isDarkTheme) Color(0xFF070D0A) else Color(0xFFF0F6F2)
+                    val baseBg = if (isDarkTheme) Color(0xFF060E0A) else Color(0xFFE7F3EC)
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(baseBg)
                             .then(
                                 if (isGlassDesign) {
-                                    Modifier.background(
-                                        brush = Brush.radialGradient(
-                                            colors = if (isDarkTheme) {
-                                                listOf(Color(0x3310B981), Color(0x18F59E0B), Color.Transparent)
-                                            } else {
-                                                listOf(Color(0x2E10B981), Color(0x20F59E0B), Color.Transparent)
-                                            },
-                                            center = Offset(220f, 260f),
-                                            radius = 950f
+                                    Modifier
+                                        .background(
+                                            brush = Brush.radialGradient(
+                                                colors = if (isDarkTheme) {
+                                                    listOf(Color(0x4D10B981), Color(0x14059669), Color.Transparent)
+                                                } else {
+                                                    listOf(Color(0x4510B981), Color(0x1A34D399), Color.Transparent)
+                                                },
+                                                center = Offset(180f, 220f),
+                                                radius = 880f
+                                            )
                                         )
-                                    )
+                                        .background(
+                                            brush = Brush.radialGradient(
+                                                colors = if (isDarkTheme) {
+                                                    listOf(Color(0x30F59E0B), Color(0x1010B981), Color.Transparent)
+                                                } else {
+                                                    listOf(Color(0x38F59E0B), Color(0x1A6EE7B7), Color.Transparent)
+                                                },
+                                                center = Offset(920f, 1550f),
+                                                radius = 950f
+                                            )
+                                        )
                                 } else {
                                     Modifier
                                 }

@@ -41,6 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fasaldrishti.app.ui.theme.EmeraldPrimary
 import com.fasaldrishti.app.ui.theme.SolarGold
+import com.fasaldrishti.app.ui.theme.glassBorder
+import com.fasaldrishti.app.ui.theme.glassCardColors
+import com.fasaldrishti.app.ui.theme.glassTopBarContainerColor
 import kotlinx.coroutines.delay
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -118,7 +121,7 @@ fun WorkflowsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = glassTopBarContainerColor()
                 )
             )
         }
@@ -149,8 +152,8 @@ fun WorkflowsScreen(
                             .clip(RoundedCornerShape(20.dp))
                             .clickable { selectedWorkflow = wf },
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
+                        colors = glassCardColors(),
+                        border = glassBorder(BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)))
                     ) {
                         Row(
                             modifier = Modifier

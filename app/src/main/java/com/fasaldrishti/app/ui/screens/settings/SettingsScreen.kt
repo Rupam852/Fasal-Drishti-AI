@@ -112,7 +112,7 @@ fun SettingsScreen(
                         .clip(RoundedCornerShape(24.dp))
                         .clickable { showLanguageDialog = true },
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
                 ) {
                     Row(
@@ -198,7 +198,7 @@ fun SettingsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
@@ -326,7 +326,7 @@ fun SettingsScreen(
                         .clip(RoundedCornerShape(24.dp))
                         .clickable { onNavigateToAiConfig() },
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
                 ) {
                     Row(
@@ -408,7 +408,7 @@ fun SettingsScreen(
                         .clip(RoundedCornerShape(24.dp))
                         .clickable { onNavigateToScanSettings() },
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
                 ) {
                     Row(
@@ -490,7 +490,7 @@ fun SettingsScreen(
                         .clip(RoundedCornerShape(24.dp))
                         .clickable { onNavigateToCloudBackup() },
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
                 ) {
                     Row(
@@ -552,7 +552,7 @@ fun SettingsScreen(
                         .clip(RoundedCornerShape(24.dp))
                         .clickable { onNavigateToUpdater() },
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(
                         1.dp,
                         if (updateInfo.hasUpdate) SolarGold.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
@@ -615,7 +615,7 @@ fun SettingsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
@@ -651,7 +651,7 @@ fun SettingsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
@@ -759,7 +759,7 @@ fun SettingsScreen(
                         .clip(RoundedCornerShape(24.dp))
                         .clickable { onNavigateToAbout() },
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
                     Row(
@@ -830,7 +830,7 @@ fun SettingsScreen(
                     .fillMaxWidth(0.92f)
                     .fillMaxHeight(0.78f),
                 shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                 border = BorderStroke(1.5.dp, EmeraldPrimary.copy(alpha = 0.5f))
             ) {
                 Column(

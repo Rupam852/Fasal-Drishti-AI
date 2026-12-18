@@ -442,7 +442,7 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .shadow(8.dp, RoundedCornerShape(24.dp), spotColor = EmeraldPrimary.copy(alpha = 0.2f)),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = androidx.compose.foundation.BorderStroke(1.2.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                 ) {
                     Column(
@@ -700,7 +700,7 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .shadow(4.dp, RoundedCornerShape(22.dp)),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                 ) {
                     Row(
@@ -797,7 +797,7 @@ fun HomeScreen(
                                 .shadow(4.dp, RoundedCornerShape(20.dp))
                                 .clickable { onNavigateToMandi() },
                             shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                             border = androidx.compose.foundation.BorderStroke(1.dp, SolarGold.copy(alpha = 0.35f))
                         ) {
                             Column(
@@ -855,7 +855,7 @@ fun HomeScreen(
                                 .shadow(4.dp, RoundedCornerShape(20.dp))
                                 .clickable { onNavigateToFertilizer() },
                             shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                             border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.35f))
                         ) {
                             Column(
@@ -919,7 +919,7 @@ fun HomeScreen(
                                 .shadow(4.dp, RoundedCornerShape(20.dp))
                                 .clickable { onNavigateToSchemes() },
                             shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                             border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.35f))
                         ) {
                             Column(
@@ -977,7 +977,7 @@ fun HomeScreen(
                                 .shadow(4.dp, RoundedCornerShape(20.dp))
                                 .clickable { onNavigateToSoilHealth() },
                             shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                             border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
                         ) {
                             Column(
@@ -1141,7 +1141,7 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(26.dp))
                         .clickable(enabled = false) {}, // Prevent dismiss when tapping dialog card
                     shape = RoundedCornerShape(26.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                 ) {
@@ -1424,7 +1424,7 @@ private fun RecentScanCard(
             .clip(RoundedCornerShape(22.dp))
             .clickable { onClick() },
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
     ) {
         Column {

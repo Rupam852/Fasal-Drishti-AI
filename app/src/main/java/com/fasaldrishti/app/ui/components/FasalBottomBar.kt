@@ -48,21 +48,32 @@ fun FasalBottomBar(
         contentAlignment = Alignment.BottomCenter
     ) {
         val isGlass = com.fasaldrishti.app.ui.theme.LocalGlassDesign.current
+        val isDark = com.fasaldrishti.app.ui.theme.LocalIsDarkTheme.current
         // Floating Frosted Glass Capsule
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(68.dp)
                 .border(
-                    width = if (isGlass) 1.25.dp else 1.dp,
+                    width = if (isGlass) 1.3.dp else 1.dp,
                     brush = if (isGlass) {
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.45f),
-                                EmeraldPrimary.copy(alpha = 0.35f),
-                                Color.White.copy(alpha = 0.15f)
+                        if (isDark) {
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.34f),
+                                    EmeraldPrimary.copy(alpha = 0.42f),
+                                    Color.White.copy(alpha = 0.10f)
+                                )
                             )
-                        )
+                        } else {
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.95f),
+                                    EmeraldPrimary.copy(alpha = 0.32f),
+                                    Color.White.copy(alpha = 0.55f)
+                                )
+                            )
+                        }
                     } else {
                         Brush.linearGradient(
                             colors = listOf(
@@ -74,7 +85,11 @@ fun FasalBottomBar(
                     shape = RoundedCornerShape(34.dp)
                 ),
             shape = RoundedCornerShape(34.dp),
-            color = if (isGlass) MaterialTheme.colorScheme.surface.copy(alpha = 0.74f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+            color = if (isGlass) {
+                if (isDark) Color(0xB30E1E16) else Color(0xC2FFFFFF)
+            } else {
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+            },
             shadowElevation = if (isGlass) 22.dp else 18.dp,
             tonalElevation = if (isGlass) 10.dp else 6.dp
         ) {
