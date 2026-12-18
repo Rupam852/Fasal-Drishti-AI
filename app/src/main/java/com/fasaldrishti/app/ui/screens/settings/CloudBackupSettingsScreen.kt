@@ -383,13 +383,37 @@ fun CloudBackupSettingsScreen(
                                     Spacer(modifier = Modifier.height(10.dp))
 
                                     if (isLoadingCloudList) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(20.dp),
-                                            contentAlignment = Alignment.Center
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            CircularProgressIndicator(color = EmeraldPrimary, modifier = Modifier.size(28.dp))
+                                            repeat(3) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    com.fasaldrishti.app.ui.components.ShimmerBox(
+                                                        modifier = Modifier.size(52.dp),
+                                                        shape = RoundedCornerShape(12.dp)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(12.dp))
+                                                    Column(
+                                                        modifier = Modifier.weight(1f),
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        com.fasaldrishti.app.ui.components.ShimmerBox(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth(0.7f)
+                                                                .height(14.dp)
+                                                        )
+                                                        com.fasaldrishti.app.ui.components.ShimmerBox(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth(0.45f)
+                                                                .height(11.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
                                     } else if (cloudScans.isEmpty()) {
                                         Text(

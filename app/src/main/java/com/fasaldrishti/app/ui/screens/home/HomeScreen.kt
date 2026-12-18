@@ -1036,54 +1036,121 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Card 5: AI Medicine / Pesticide Bottle Scanner
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .glassAwareShadow(4.dp, RoundedCornerShape(20.dp))
-                            .clickable { onNavigateToMedicineScanner() },
-                        shape = RoundedCornerShape(20.dp),
-                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
+                    // Row 3: AI Medicine Scanner & Crop Library (Clean 2x3 Grid)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
+                        // Card 5: AI Medicine / Pesticide Bottle Scanner
+                        Card(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .weight(1f)
+                                .height(115.dp)
+                                .glassAwareShadow(4.dp, RoundedCornerShape(20.dp))
+                                .clickable { onNavigateToMedicineScanner() },
+                            shape = RoundedCornerShape(20.dp),
+                            colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(EmeraldPrimary.copy(alpha = 0.16f)),
-                                    contentAlignment = Alignment.Center
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top
                                 ) {
-                                    Text(text = "💊", fontSize = 18.sp)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .background(EmeraldPrimary.copy(alpha = 0.16f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(text = "💊", fontSize = 18.sp)
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        tint = EmeraldPrimary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
                                 }
-                                Spacer(modifier = Modifier.width(12.dp))
                                 Column {
                                     Text(
-                                        text = "AI Medicine Bottle Scanner",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        text = "Medicine Scanner",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                                        maxLines = 1
                                     )
                                     Text(
-                                        text = "Scan pesticide/fungicide label for salt, dose & safety",
+                                        text = "Label Salt & Dose AI",
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontSize = 11.sp,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                                        )
+                                            fontSize = 10.sp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                        ),
+                                        maxLines = 1
                                     )
                                 }
                             }
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = null,
-                                tint = EmeraldPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
+                        }
+
+                        // Card 6: Crop Pathology Library
+                        Card(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(115.dp)
+                                .glassAwareShadow(4.dp, RoundedCornerShape(20.dp))
+                                .clickable { onNavigateToLibrary() },
+                            shape = RoundedCornerShape(20.dp),
+                            colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, SolarGold.copy(alpha = 0.35f))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .background(SolarGold.copy(alpha = 0.16f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(text = "📚", fontSize = 18.sp)
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        tint = SolarGold,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = "Disease Library",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = "Offline Crop Guide",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = 10.sp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
 

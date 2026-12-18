@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.fasaldrishti.app.FasalDrishtiApp
 import com.fasaldrishti.app.data.remote.SmartAiHelper
@@ -46,17 +47,19 @@ fun MedicineScannerScreen(
     val scope = rememberCoroutineScope()
 
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var isScanning by remember { mutableStateOf(false) }
     var activeRequestId by remember { mutableIntStateOf(0) }
     var resultText by remember { mutableStateOf<String?>(null) }
     var errorText by remember { mutableStateOf<String?>(null) }
 
-    fun analyzeUri(uri: Uri) {
+    fun analyzeUri(uri: Uri, cleanupFile: File? = null) {
         val reqId = ++activeRequestId
         selectedUri = uri
         errorText = null
         resultText = null
         if (app == null) {
+            cleanupFile?.delete()
             errorText = "App context unavailable."
             return
         }
@@ -100,9 +103,7 @@ fun MedicineScannerScreen(
                 }
             } finally {
                 tempFile?.delete()
-                if (uri.scheme == "file") {
-                    uri.path?.let { p -> File(p).takeIf { it.name.startsWith("med_cam_") }?.delete() }
-                }
+                cleanupFile?.delete()
                 if (reqId == activeRequestId) {
                     isScanning = false
                 }
@@ -116,20 +117,38 @@ fun MedicineScannerScreen(
         if (uri != null) analyzeUri(uri)
     }
 
-    val cameraPreviewLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicturePreview()
-    ) { bitmap ->
-        if (bitmap != null) {
-            try {
-                val tempFile = File.createTempFile("med_cam_", ".jpg", context.cacheDir)
-                tempFile.outputStream().use { out ->
-                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out)
-                }
-                analyzeUri(Uri.fromFile(tempFile))
-            } catch (e: Exception) {
-                errorText = e.localizedMessage ?: "Failed to save camera image"
-                isScanning = false
-            }
+    // Full-resolution camera capture using FileProvider URI so small label text stays sharp
+    val fullResCameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val file = pendingCameraFile
+        pendingCameraFile = null
+        if (success && file != null && file.exists()) {
+            val contentUri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file
+            )
+            analyzeUri(contentUri, cleanupFile = file)
+        } else {
+            file?.delete()
+        }
+    }
+
+    fun launchFullResCamera() {
+        try {
+            val file = File.createTempFile("med_cam_", ".jpg", context.cacheDir)
+            pendingCameraFile = file
+            val contentUri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file
+            )
+            fullResCameraLauncher.launch(contentUri)
+        } catch (e: Exception) {
+            pendingCameraFile?.delete()
+            pendingCameraFile = null
+            errorText = e.localizedMessage ?: "Unable to launch camera"
         }
     }
 
@@ -169,15 +188,17 @@ fun MedicineScannerScreen(
                         Text("Scan Any Pesticide / Fertilizer Label", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                     Text(
-                        text = "Take a clear photo of the bottle or packet front label. AI identifies the salt name, 15L tank dosage, safe crops, and safety precautions in your language.",
+                        text = "Capture a crisp full-resolution photo of the bottle or packet front label. AI identifies the salt name, 15L tank dosage, safe crops, and safety precautions.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         Button(
-                            onClick = { cameraPreviewLauncher.launch(null) },
+                            onClick = { launchFullResCamera() },
                             enabled = !isScanning,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                         ) {
@@ -188,7 +209,9 @@ fun MedicineScannerScreen(
                         OutlinedButton(
                             onClick = { galleryLauncher.launch("image/*") },
                             enabled = !isScanning,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -217,15 +240,20 @@ fun MedicineScannerScreen(
                     shape = RoundedCornerShape(20.dp),
                     colors = glassCardColors()
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        CircularProgressIndicator(color = EmeraldPrimary, modifier = Modifier.size(26.dp), strokeWidth = 3.dp)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text("Reading label & checking safe dosage...", fontWeight = FontWeight.Medium)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(color = EmeraldPrimary, modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text("Reading label & checking safe dosage...", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                        }
+                        com.fasaldrishti.app.ui.components.ShimmerBox(modifier = Modifier.fillMaxWidth(0.9f).height(14.dp))
+                        com.fasaldrishti.app.ui.components.ShimmerBox(modifier = Modifier.fillMaxWidth(0.75f).height(14.dp))
+                        com.fasaldrishti.app.ui.components.ShimmerBox(modifier = Modifier.fillMaxWidth(0.6f).height(14.dp))
                     }
                 }
             }
@@ -241,14 +269,33 @@ fun MedicineScannerScreen(
             }
 
             resultText?.let { text ->
-                Card(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = glassCardColors(),
-                    border = glassBorder(BorderStroke(1.dp, SolarGold.copy(alpha = 0.4f)))
-                ) {
-                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Label Analysis & Dosage", fontWeight = FontWeight.Bold, color = EmeraldPrimary, fontSize = 15.sp)
-                        Text(text, style = MaterialTheme.typography.bodyMedium, lineHeight = 22.sp)
+                val bullets = remember(text) {
+                    text.lines()
+                        .map { it.trim() }
+                        .filter { it.isNotBlank() }
+                }
+                Text(
+                    text = "Label Analysis & Dosage",
+                    fontWeight = FontWeight.Bold,
+                    color = EmeraldPrimary,
+                    fontSize = 16.sp,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+                bullets.forEach { line ->
+                    val cleaned = line.removePrefix("•").removePrefix("-").removePrefix("*").trim()
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = glassCardColors(),
+                        border = glassBorder(BorderStroke(1.dp, SolarGold.copy(alpha = 0.32f)))
+                    ) {
+                        Text(
+                            text = cleaned,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            lineHeight = 21.sp
+                        )
                     }
                 }
             }

@@ -256,6 +256,18 @@ fun HistoryScreen(
                 }
             }
         } else {
+            val now = remember { System.currentTimeMillis() }
+            val dayMs = 24L * 3600L * 1000L
+            val grouped = remember(scans) {
+                scans.groupBy { scan ->
+                    val diff = now - scan.timestamp
+                    when {
+                        diff < dayMs -> "Today"
+                        diff < 7 * dayMs -> "This Week"
+                        else -> "Earlier"
+                    }
+                }
+            }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -264,12 +276,28 @@ fun HistoryScreen(
                 contentPadding = PaddingValues(top = 10.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(scans) { scan ->
-                    HistoryListCard(
-                        scan = scan,
-                        onClick = { onNavigateToResult(scan.id) },
-                        onDelete = { scanToDelete = scan }
-                    )
+                listOf("Today", "This Week", "Earlier").forEach { label ->
+                    val groupItems = grouped[label].orEmpty()
+                    if (groupItems.isNotEmpty()) {
+                        item(key = "hdr_$label") {
+                            Text(
+                                text = label.uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                ),
+                                modifier = Modifier.padding(top = 6.dp, start = 4.dp)
+                            )
+                        }
+                        items(groupItems, key = { it.id }) { scan ->
+                            HistoryListCard(
+                                scan = scan,
+                                onClick = { onNavigateToResult(scan.id) },
+                                onDelete = { scanToDelete = scan }
+                            )
+                        }
+                    }
                 }
             }
         }
