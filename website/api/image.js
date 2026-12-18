@@ -10,9 +10,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const keyId = process.env.B2_KEY_ID;
-  const appKey = process.env.B2_APP_KEY;
-  const bucketName = process.env.B2_BUCKET_NAME;
+  const keyId = (process.env.B2_KEY_ID || '').trim();
+  const appKey = (process.env.B2_APP_KEY || '').trim();
+  const bucketName = (process.env.B2_BUCKET_NAME || '').trim();
 
   if (!keyId || !appKey || !bucketName) {
     return res.status(500).json({ error: 'Backblaze B2 environment variables not configured' });

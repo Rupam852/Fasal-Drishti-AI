@@ -249,11 +249,13 @@ fun CloudBackupSettingsScreen(
                                         scope.launch {
                                             isSyncingNow = true
                                             statusMessage = "Backing up local scans to cloud..."
-                                            val (uploaded, quotaFull) = scanRepository.syncPendingScansToCloud()
+                                            val res = scanRepository.syncPendingScansToCloud()
                                             isSyncingNow = false
                                             statusMessage = when {
-                                                quotaFull -> "100 MB limit reached. Uploaded $uploaded scan(s). Delete old cloud scans to free space."
-                                                uploaded > 0 -> "Backed up $uploaded local scan(s) to cloud."
+                                                res.quotaExceeded -> "100 MB limit reached. Uploaded ${res.uploaded} scan(s). Delete old cloud scans to free space."
+                                                res.failed > 0 && res.uploaded > 0 -> "Backed up ${res.uploaded} scan(s); ${res.failed} failed to upload."
+                                                res.failed > 0 -> "Upload failed for ${res.failed} scan(s). Please check your internet or server configuration."
+                                                res.uploaded > 0 -> "Backed up ${res.uploaded} local scan(s) to cloud."
                                                 else -> "All local scans are already backed up."
                                             }
                                             refreshQuotaAndList(showCloudData)

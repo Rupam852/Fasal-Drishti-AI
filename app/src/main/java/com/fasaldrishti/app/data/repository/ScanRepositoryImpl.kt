@@ -14,6 +14,7 @@ import com.fasaldrishti.app.domain.model.ScanRecord
 import com.fasaldrishti.app.domain.model.SyncStatus
 import com.fasaldrishti.app.domain.repository.DiseaseRepository
 import com.fasaldrishti.app.domain.repository.ScanRepository
+import com.fasaldrishti.app.domain.repository.SyncBatchResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -417,17 +418,18 @@ class ScanRepositoryImpl(
         }
     }
 
-    override suspend fun syncPendingScansToCloud(): Pair<Int, Boolean> = withContext(Dispatchers.IO) {
+    override suspend fun syncPendingScansToCloud(): SyncBatchResult = withContext(Dispatchers.IO) {
         syncMutex.withLock {
             val user = supabaseManager.currentUser.value
             if (cloudBackupPreferences?.isBackupEnabled?.value != true || user == null || user.isGuest) {
-                return@withLock Pair(0, false)
+                return@withLock SyncBatchResult(0, 0, false)
             }
             val pending = scanDao.getPendingBackupScans()
-            if (pending.isEmpty()) return@withLock Pair(0, false)
+            if (pending.isEmpty()) return@withLock SyncBatchResult(0, 0, false)
 
             var usedBytes = supabaseManager.getCloudUsedBytes()
             var uploadedCount = 0
+            var failedCount = 0
             var quotaExceeded = false
 
             for (entity in pending) {
@@ -438,8 +440,15 @@ class ScanRepositoryImpl(
                 var updated = entity.toDomain()
                 if (!updated.imageUrl.startsWith("http")) {
                     val file = File(updated.imageUrl)
-                    if (!file.exists()) continue
-                    val info = supabaseManager.uploadCropImageDetailed(file).getOrNull() ?: continue
+                    if (!file.exists()) {
+                        failedCount++
+                        continue
+                    }
+                    val info = supabaseManager.uploadCropImageDetailed(file).getOrNull()
+                    if (info == null) {
+                        failedCount++
+                        continue
+                    }
                     if (usedBytes + info.sizeBytes > CloudBackupPreferences.MAX_QUOTA_BYTES) {
                         supabaseManager.deleteImageFromB2(info.fileId, info.fileName)
                         quotaExceeded = true
@@ -457,9 +466,11 @@ class ScanRepositoryImpl(
                 if (synced) {
                     scanDao.insertScan(ScanEntity.fromDomain(updated.copy(isSynced = true)))
                     uploadedCount++
+                } else {
+                    failedCount++
                 }
             }
-            Pair(uploadedCount, quotaExceeded)
+            SyncBatchResult(uploadedCount, failedCount, quotaExceeded)
         }
     }
 

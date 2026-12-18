@@ -7,6 +7,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
  
+data class SyncBatchResult(
+    val uploaded: Int,
+    val failed: Int,
+    val quotaExceeded: Boolean
+)
+
 interface ScanRepository {
     val syncStatus: Flow<SyncStatus>
     val restoredCloudCount: StateFlow<Int>
@@ -19,7 +25,7 @@ interface ScanRepository {
     suspend fun deleteScan(id: String)
     suspend fun clearAllScans()
     suspend fun restoreScansFromCloud()
-    suspend fun syncPendingScansToCloud(): Pair<Int, Boolean>
+    suspend fun syncPendingScansToCloud(): SyncBatchResult
     suspend fun getCloudUsedBytes(): Long
     suspend fun fetchCloudScansList(): List<CloudScanItem>
     suspend fun deleteFromCloudOnly(scanId: String, fileId: String, fileName: String): Boolean
