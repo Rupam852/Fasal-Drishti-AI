@@ -69,6 +69,7 @@ fun HomeScreen(
     val weatherData by viewModel.weatherData.collectAsState()
 
     var showAccountDialog by remember { mutableStateOf(false) }
+    var showSignOutConfirmDialog by remember { mutableStateOf(false) }
     val updateInfo by (updateManager?.updateInfo ?: kotlinx.coroutines.flow.MutableStateFlow(com.fasaldrishti.app.data.remote.AppUpdateInfo())).collectAsState()
     val hasUpdate = updateInfo.hasUpdate
 
@@ -1143,8 +1144,8 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(26.dp))
                         .clickable(enabled = false) {}, // Prevent dismiss when tapping dialog card
                     shape = RoundedCornerShape(26.dp),
-                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
-                    elevation = com.fasaldrishti.app.ui.theme.glassCardElevation(defaultElevation = 14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                 ) {
                     Column(
@@ -1297,17 +1298,42 @@ fun HomeScreen(
                         HomeAccountDialogActionRow(
                             icon = Icons.AutoMirrored.Filled.Logout,
                             title = "Sign Out",
-                            subtitle = "Disconnect Google Account from this device",
+                            subtitle = "Disconnect account from this device",
                             isDestructive = true,
                             onClick = {
                                 showAccountDialog = false
-                                onSignOut()
+                                showSignOutConfirmDialog = true
                             }
                         )
                     }
                 }
             }
         }
+    }
+
+    if (showSignOutConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showSignOutConfirmDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("Sign Out?", fontWeight = FontWeight.Bold) },
+            text = { Text("Are you sure you want to sign out from your account?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSignOutConfirmDialog = false
+                        onSignOut()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonCoral)
+                ) {
+                    Text("Yes", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutConfirmDialog = false }) {
+                    Text("No")
+                }
+            }
+        )
     }
 }
 }

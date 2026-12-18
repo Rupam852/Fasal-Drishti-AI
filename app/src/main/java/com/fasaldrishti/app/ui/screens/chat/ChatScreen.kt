@@ -927,7 +927,9 @@ fun ChatScreen(
                         LottieAnimation(
                             composition = loadingComposition,
                             iterations = LottieConstants.IterateForever,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier
+                                .width(54.dp)
+                                .height(26.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(

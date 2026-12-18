@@ -32,18 +32,6 @@ fun SplashScreen(
 ) {
     var startAnimation by remember { mutableStateOf(false) }
 
-    // Gentle leaf breeze sway pivoted at the stem base (no creation/reveal or scaling animation)
-    val infiniteTransition = rememberInfiniteTransition(label = "LeafBreeze")
-    val swayAngle by infiniteTransition.animateFloat(
-        initialValue = -3.4f,
-        targetValue = 3.4f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1350, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "LeafSway"
-    )
-
     val textAlpha by animateFloatAsState(
         targetValue = if (startAnimation) 1f else 0f,
         animationSpec = tween(durationMillis = 650, easing = LinearOutSlowInEasing),
@@ -81,14 +69,9 @@ fun SplashScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Transparent PNG Logo with gentle leaf breeze motion only
+            // Static Transparent PNG Logo (no movement or scaling animation)
             Box(
-                modifier = Modifier
-                    .size(136.dp)
-                    .graphicsLayer {
-                        rotationZ = swayAngle
-                        transformOrigin = TransformOrigin(0.5f, 0.88f)
-                    },
+                modifier = Modifier.size(136.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
