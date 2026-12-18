@@ -244,10 +244,10 @@ button {
   position: sticky;
   top: 0;
   z-index: 40;
-  height: 58px;
+  height: 64px;
   background: var(--bg-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -262,10 +262,10 @@ button {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.12rem;
+  font-size: 1.22rem;
   letter-spacing: -0.02em;
 }
 
@@ -286,8 +286,13 @@ button {
 .nav-links {
   display: none;
   align-items: center;
-  gap: 24px;
+  gap: 4px;
   list-style: none;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
 }
 
 @media (min-width: 900px) {
@@ -295,14 +300,19 @@ button {
 }
 
 .nav-link {
-  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-secondary);
-  transition: color 0.18s ease;
+  transition: color 0.18s ease, background-color 0.18s ease;
 }
 
 .nav-link:hover {
-  color: var(--emerald-400);
+  color: var(--text-primary);
+  background: var(--bg-subtle);
 }
 
 .nav-actions {
