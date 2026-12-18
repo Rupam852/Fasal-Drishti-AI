@@ -345,6 +345,8 @@ fun AppNavHost(
                         diseaseRepository = diseaseRepository,
                         geminiClient = app?.geminiClient ?: geminiClient,
                         nvidiaClient = app?.nvidiaClient ?: nvidiaClient,
+                        groqClient = app?.groqClient,
+                        cloudflareAiClient = app?.cloudflareAiClient,
                         translationManager = app?.scanTranslationManager
                     )
                 }

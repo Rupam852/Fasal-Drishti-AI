@@ -101,12 +101,33 @@ fun SoilHealthScreen(
                     3. Specific organic and chemical soil correction advice (Gypsum/Lime/FYM)
                 """.trimIndent()
 
-                val aiResponse = effectiveGeminiClient.getAgronomyAdvice(
-                    primaryClass = "Soil Test: ${selectedSoil.name}",
-                    confidence = 0.95f,
-                    query = prompt,
-                    language = "English"
-                ).getOrNull() ?: ""
+                val app = context.applicationContext as? FasalDrishtiApp
+                val aiResponse =
+                    effectiveGeminiClient.getAgronomyAdvice(
+                        primaryClass = "Soil Test: ${selectedSoil.name}",
+                        confidence = 0.95f,
+                        query = prompt,
+                        language = "English"
+                    ).getOrNull()?.takeIf { it.isNotBlank() }
+                        ?: app?.groqClient?.getAgronomyAdvice(
+                            primaryClass = "Soil Test: ${selectedSoil.name}",
+                            confidence = 0.95f,
+                            query = prompt,
+                            language = "English"
+                        )?.getOrNull()?.takeIf { it.isNotBlank() }
+                        ?: app?.cloudflareAiClient?.getAgronomyAdvice(
+                            primaryClass = "Soil Test: ${selectedSoil.name}",
+                            confidence = 0.95f,
+                            query = prompt,
+                            language = "English"
+                        )?.getOrNull()?.takeIf { it.isNotBlank() }
+                        ?: app?.nvidiaClient?.getAgronomyAdvice(
+                            primaryClass = "Soil Test: ${selectedSoil.name}",
+                            confidence = 0.95f,
+                            query = prompt,
+                            language = "English"
+                        )?.getOrNull()
+                        ?: ""
 
                 val phDesc = when {
                     phLevel < 6.0f -> "Acidic (Apply Agricultural Lime)"

@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.fasaldrishti.app.data.local.AppLanguage
 import com.fasaldrishti.app.data.local.ScanTranslationManager
 import com.fasaldrishti.app.data.local.TranslatedDossier
+import com.fasaldrishti.app.data.remote.CloudflareAiClient
 import com.fasaldrishti.app.data.remote.GeminiClient
+import com.fasaldrishti.app.data.remote.GroqClient
 import com.fasaldrishti.app.data.remote.NvidiaClient
 import com.fasaldrishti.app.domain.model.DiseaseInfo
 import com.fasaldrishti.app.domain.model.ScanRecord
@@ -35,6 +37,8 @@ class ResultViewModel(
     private val diseaseRepository: DiseaseRepository,
     private val geminiClient: GeminiClient? = null,
     private val nvidiaClient: NvidiaClient? = null,
+    private val groqClient: GroqClient? = null,
+    private val cloudflareAiClient: CloudflareAiClient? = null,
     private val translationManager: ScanTranslationManager? = null
 ) : ViewModel() {
 
@@ -149,6 +153,48 @@ class ResultViewModel(
                     treatment = originalTreatment,
                     prevention = originalPrevention
                 )
+            }
+
+            if (translationResult == null || translationResult.isFailure) {
+                val translatePrompt = """
+                    Translate this crop disease dossier into ${targetLanguage.englishName} (${targetLanguage.nativeName}).
+                    Return ONLY valid JSON:
+                    {"disease_name":"...","symptoms":"...","treatment":"...","prevention":"..."}
+                    Disease: $originalDiseaseName
+                    Symptoms: $originalSymptoms
+                    Treatment: $originalTreatment
+                    Prevention: $originalPrevention
+                """.trimIndent()
+                val parseTranslated: (String?) -> TranslatedDossier? = { raw ->
+                    if (raw.isNullOrBlank()) null else try {
+                        val s = raw.indexOf('{')
+                        val e = raw.lastIndexOf('}')
+                        if (s == -1 || e <= s) null else {
+                            val obj = org.json.JSONObject(raw.substring(s, e + 1))
+                            TranslatedDossier(
+                                languageCode = targetLanguage.code,
+                                diseaseName = obj.optString("disease_name", originalDiseaseName),
+                                symptoms = obj.optString("symptoms", originalSymptoms),
+                                treatment = obj.optString("treatment", originalTreatment),
+                                prevention = obj.optString("prevention", originalPrevention)
+                            )
+                        }
+                    } catch (_: Exception) { null }
+                }
+
+                val groqTranslated = if (groqClient != null) {
+                    parseTranslated(groqClient.getAgronomyAdvice(originalDiseaseName, scan.confidence, translatePrompt, targetLanguage.englishName).getOrNull())
+                } else null
+                if (groqTranslated != null) {
+                    translationResult = Result.success(groqTranslated)
+                } else {
+                    val cfTranslated = if (cloudflareAiClient != null) {
+                        parseTranslated(cloudflareAiClient.getAgronomyAdvice(originalDiseaseName, scan.confidence, translatePrompt, targetLanguage.englishName).getOrNull())
+                    } else null
+                    if (cfTranslated != null) {
+                        translationResult = Result.success(cfTranslated)
+                    }
+                }
             }
 
             if (translationResult == null || translationResult.isFailure) {
