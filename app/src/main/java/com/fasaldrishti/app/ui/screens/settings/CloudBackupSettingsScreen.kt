@@ -90,7 +90,6 @@ fun CloudBackupSettingsScreen(
         refreshQuotaAndList(false)
     }
 
-    val usedMb = usedBytes / (1024.0 * 1024.0)
     val progress = (usedBytes.toFloat() / maxBytes.toFloat()).coerceIn(0f, 1f)
     val progressColor = when {
         progress >= 0.95f -> Color(0xFFEF4444)
@@ -149,7 +148,7 @@ fun CloudBackupSettingsScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = if (isLoadingQuota) "Checking..." else String.format(Locale.US, "%.2f MB / 100 MB", usedMb),
+                                text = if (isLoadingQuota) "Checking..." else "${formatStorageSize(usedBytes)} / 100 MB",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = progressColor
@@ -513,11 +512,7 @@ private fun CloudScanRow(
         SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date(item.timestamp))
     }
     val sizeLabel = remember(item.imageSizeBytes) {
-        when {
-            item.imageSizeBytes >= 1024 * 1024 -> String.format(Locale.US, "%.2f MB", item.imageSizeBytes / (1024.0 * 1024.0))
-            item.imageSizeBytes > 0 -> "${item.imageSizeBytes / 1024} KB"
-            else -> "Cloud record"
-        }
+        if (item.imageSizeBytes > 0L) formatStorageSize(item.imageSizeBytes) else "Cloud record"
     }
 
     Card(
@@ -565,5 +560,13 @@ private fun CloudScanRow(
                 )
             }
         }
+    }
+}
+
+private fun formatStorageSize(bytes: Long): String {
+    return when {
+        bytes < 1024L -> "$bytes B"
+        bytes < 1024L * 1024L -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
+        else -> String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0))
     }
 }
