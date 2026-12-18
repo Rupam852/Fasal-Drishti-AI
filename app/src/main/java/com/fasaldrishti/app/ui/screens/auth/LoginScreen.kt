@@ -7,14 +7,12 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.GTranslate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,10 +22,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fasaldrishti.app.R
 import com.fasaldrishti.app.domain.model.UserProfile
 import com.fasaldrishti.app.ui.components.AppLogo
 import com.fasaldrishti.app.ui.theme.EmeraldDark
@@ -196,8 +196,6 @@ fun LoginScreen(
                     // Google Native Sign-In Button (Opens Android Device Google Account Picker)
                     AuthButton(
                         text = "Continue with Google",
-                        icon = Icons.Default.GTranslate,
-                        iconTint = Color(0xFF4285F4),
                         onClick = { launchGoogleSignIn() },
                         isLoading = uiState.isLoading
                     )
@@ -221,8 +219,6 @@ fun LoginScreen(
 @Composable
 private fun AuthButton(
     text: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    iconTint: Color,
     onClick: () -> Unit,
     isLoading: Boolean
 ) {
@@ -253,10 +249,9 @@ private fun AuthButton(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
+                Image(
+                    painter = painterResource(id = R.drawable.ic_google_logo),
+                    contentDescription = "Google",
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(14.dp))

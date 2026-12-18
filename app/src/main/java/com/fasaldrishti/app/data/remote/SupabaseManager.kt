@@ -590,7 +590,7 @@ class SupabaseManager(private val context: Context) {
             if (uploadedInfo != null) {
                 Result.success(uploadedInfo!!)
             } else {
-                Result.failure(Exception("Upload to Backblaze B2 failed"))
+                Result.failure(Exception("Cloud image upload failed"))
             }
         } catch (e: Exception) {
             android.util.Log.w("SupabaseManager", "B2 upload error", e)
