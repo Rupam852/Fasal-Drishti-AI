@@ -79,6 +79,7 @@ object SmartAiHelper {
         val baos = ByteArrayOutputStream()
         scaled.compress(Bitmap.CompressFormat.JPEG, 82, baos)
         if (scaled !== bmp) scaled.recycle()
+        bmp.recycle()
         return Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
     }
 }

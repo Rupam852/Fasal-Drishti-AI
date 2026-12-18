@@ -60,8 +60,8 @@ fun MedicineScannerScreen(
         }
         isScanning = true
         scope.launch {
+            val tempFile = File.createTempFile("med_label_", ".jpg", context.cacheDir)
             try {
-                val tempFile = File.createTempFile("med_label_", ".jpg", context.cacheDir)
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     tempFile.outputStream().use { output -> input.copyTo(output) }
                 }
@@ -88,10 +88,13 @@ fun MedicineScannerScreen(
                 } else {
                     errorText = "Could not analyze label right now. Please check your internet and try again."
                 }
-                tempFile.delete()
             } catch (e: Exception) {
                 errorText = e.localizedMessage ?: "Failed to read image"
             } finally {
+                tempFile.delete()
+                if (uri.scheme == "file") {
+                    uri.path?.let { p -> File(p).takeIf { it.name.startsWith("med_cam_") }?.delete() }
+                }
                 isScanning = false
             }
         }

@@ -539,6 +539,10 @@ fun MandiBhavScreen(
                                     Button(
                                         onClick = {
                                             if (app != null && !isAdvising) {
+                                                if (filteredRecords.isEmpty()) {
+                                                    advisorReply = "Please select a state with loaded live Mandi rates first."
+                                                    return@Button
+                                                }
                                                 isAdvising = true
                                                 coroutineScope.launch {
                                                     val topSample = filteredRecords.take(8).joinToString("; ") {

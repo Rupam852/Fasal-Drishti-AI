@@ -816,6 +816,7 @@ fun ResultScreen(
                                                         val due = System.currentTimeMillis() + offsetHours * 3600_000L
                                                         val reminder = com.fasaldrishti.app.domain.model.FarmReminder(
                                                             id = java.util.UUID.randomUUID().toString(),
+                                                            userId = app.supabaseManager.currentUser.value?.id ?: "",
                                                             cropName = scan.cropName,
                                                             diseaseName = effectiveDiseaseName,
                                                             reminderType = com.fasaldrishti.app.domain.model.ReminderType.SPRAY,
