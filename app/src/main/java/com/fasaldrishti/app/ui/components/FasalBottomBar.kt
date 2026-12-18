@@ -90,8 +90,8 @@ fun FasalBottomBar(
             } else {
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
             },
-            shadowElevation = if (isGlass) 22.dp else 18.dp,
-            tonalElevation = if (isGlass) 10.dp else 6.dp
+            shadowElevation = if (isGlass) 0.dp else 18.dp,
+            tonalElevation = 0.dp
         ) {
             Row(
                 modifier = Modifier

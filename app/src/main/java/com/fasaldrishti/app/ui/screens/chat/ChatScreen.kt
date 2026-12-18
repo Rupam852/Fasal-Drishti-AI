@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.screens.chat
 
+import com.fasaldrishti.app.ui.theme.glassAwareShadow
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -263,7 +265,7 @@ fun ChatScreen(
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .shadow(3.dp, CircleShape, spotColor = EmeraldPrimary)
+                            .glassAwareShadow(3.dp, CircleShape, spotColor = EmeraldPrimary)
                             .clip(CircleShape)
                             .background(
                                 Brush.radialGradient(listOf(EmeraldPrimary, EmeraldDark))
@@ -350,7 +352,7 @@ fun ChatScreen(
                             modifier = Modifier
                                 .width(220.dp)
                                 .heightIn(max = 380.dp)
-                                .shadow(10.dp, RoundedCornerShape(22.dp))
+                                .glassAwareShadow(10.dp, RoundedCornerShape(22.dp))
                                 .clip(RoundedCornerShape(22.dp))
                                 .background(MaterialTheme.colorScheme.surface)
                                 .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), RoundedCornerShape(22.dp))
@@ -536,7 +538,7 @@ fun ChatScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(76.dp)
-                                        .shadow(3.dp, RoundedCornerShape(14.dp))
+                                        .glassAwareShadow(3.dp, RoundedCornerShape(14.dp))
                                         .clip(RoundedCornerShape(14.dp))
                                         .border(1.5.dp, EmeraldPrimary, RoundedCornerShape(14.dp))
                                         .clickable {
@@ -754,7 +756,7 @@ fun ChatScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shadow(4.dp, RoundedCornerShape(20.dp)),
+                            .glassAwareShadow(4.dp, RoundedCornerShape(20.dp)),
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surface
@@ -838,7 +840,7 @@ fun ChatScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shadow(2.dp, RoundedCornerShape(20.dp)),
+                            .glassAwareShadow(2.dp, RoundedCornerShape(20.dp)),
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surface

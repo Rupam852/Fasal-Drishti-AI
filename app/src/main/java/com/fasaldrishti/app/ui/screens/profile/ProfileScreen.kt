@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.screens.profile
 
+import com.fasaldrishti.app.ui.theme.glassAwareShadow
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -335,7 +337,7 @@ fun ProfileScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(8.dp, RoundedCornerShape(26.dp)),
+                        .glassAwareShadow(8.dp, RoundedCornerShape(26.dp)),
                     shape = RoundedCornerShape(26.dp),
                     colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
@@ -349,7 +351,7 @@ fun ProfileScreen(
                         Box(
                             modifier = Modifier
                                 .size(76.dp)
-                                .shadow(12.dp, CircleShape, spotColor = EmeraldPrimary)
+                                .glassAwareShadow(12.dp, CircleShape, spotColor = EmeraldPrimary)
                                 .clip(CircleShape)
                                 .background(
                                     brush = Brush.radialGradient(listOf(EmeraldPrimary, EmeraldDark))

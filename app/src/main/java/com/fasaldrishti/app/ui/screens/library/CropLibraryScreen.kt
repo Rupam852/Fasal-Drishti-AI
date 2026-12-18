@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.screens.library
 
+import com.fasaldrishti.app.ui.theme.glassAwareShadow
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -235,7 +237,7 @@ fun CropLibraryScreen(
                             onDismissRequest = { showLanguageDropdown = false },
                             modifier = Modifier
                                 .width(215.dp)
-                                .shadow(10.dp, RoundedCornerShape(22.dp))
+                                .glassAwareShadow(10.dp, RoundedCornerShape(22.dp))
                                 .clip(RoundedCornerShape(22.dp))
                                 .background(MaterialTheme.colorScheme.surface)
                                 .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f), RoundedCornerShape(22.dp))
@@ -462,11 +464,11 @@ fun CropLibraryScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shadow(3.dp, RoundedCornerShape(20.dp))
+                            .glassAwareShadow(3.dp, RoundedCornerShape(20.dp))
                             .clip(RoundedCornerShape(20.dp))
                             .clickable { selectedDiseaseForSheet = disease },
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {

@@ -5,10 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CardElevation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -26,11 +28,33 @@ fun glassCardColors(
     val isGlass = LocalGlassDesign.current
     val isDark = LocalIsDarkTheme.current
     val container = if (isGlass) {
-        if (isDark) Color(0x96102018) else Color(0xB3FFFFFF)
+        if (isDark) Color(0x8A102218) else Color(0x8FFFFFFF)
     } else {
         fallbackContainer
     }
     return CardDefaults.cardColors(containerColor = container)
+}
+
+@Composable
+fun glassCardElevation(defaultElevation: Dp = 0.dp): CardElevation {
+    return if (LocalGlassDesign.current) {
+        CardDefaults.cardElevation(defaultElevation = 0.dp)
+    } else {
+        CardDefaults.cardElevation(defaultElevation = defaultElevation)
+    }
+}
+
+@Composable
+fun Modifier.glassAwareShadow(
+    elevation: Dp,
+    shape: Shape,
+    spotColor: Color = Color.Black
+): Modifier {
+    return if (LocalGlassDesign.current) {
+        this
+    } else {
+        this.shadow(elevation, shape, spotColor = spotColor)
+    }
 }
 
 @Composable

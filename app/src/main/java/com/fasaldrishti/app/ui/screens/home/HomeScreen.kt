@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.screens.home
 
+import com.fasaldrishti.app.ui.theme.glassAwareShadow
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -111,7 +113,7 @@ fun HomeScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .shadow(8.dp, CircleShape, spotColor = EmeraldPrimary)
+                                    .glassAwareShadow(8.dp, CircleShape, spotColor = EmeraldPrimary)
                                     .clip(CircleShape)
                                     .background(
                                         brush = Brush.radialGradient(listOf(EmeraldPrimary, EmeraldDark))
@@ -236,7 +238,7 @@ fun HomeScreen(
                                         scaleX = syncPulseScale
                                         scaleY = syncPulseScale
                                     }
-                                    .shadow(6.dp, CircleShape, spotColor = if (isUploading) EmeraldPrimary else Color(0xFF38BDF8))
+                                    .glassAwareShadow(6.dp, CircleShape, spotColor = if (isUploading) EmeraldPrimary else Color(0xFF38BDF8))
                                     .clip(CircleShape)
                                     .background(badgeBg)
                                     .border(1.5.dp, Color.White.copy(alpha = 0.8f), CircleShape),
@@ -286,7 +288,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(200.dp)
-                        .shadow(16.dp, RoundedCornerShape(28.dp), spotColor = EmeraldPrimary.copy(alpha = 0.35f))
+                        .glassAwareShadow(16.dp, RoundedCornerShape(28.dp), spotColor = EmeraldPrimary.copy(alpha = 0.35f))
                         .clip(RoundedCornerShape(28.dp))
                         .clickable { onNavigateToScan() },
                     shape = RoundedCornerShape(28.dp),
@@ -318,7 +320,7 @@ fun HomeScreen(
                                         listOf(Color.Transparent, EmeraldPrimary, Color.White, EmeraldPrimary, Color.Transparent)
                                     )
                                 )
-                                .shadow(8.dp, CircleShape, spotColor = EmeraldPrimary)
+                                .glassAwareShadow(8.dp, CircleShape, spotColor = EmeraldPrimary)
                         )
 
                         // Content Overlay
@@ -440,7 +442,7 @@ fun HomeScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(8.dp, RoundedCornerShape(24.dp), spotColor = EmeraldPrimary.copy(alpha = 0.2f)),
+                        .glassAwareShadow(8.dp, RoundedCornerShape(24.dp), spotColor = EmeraldPrimary.copy(alpha = 0.2f)),
                     shape = RoundedCornerShape(24.dp),
                     colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = androidx.compose.foundation.BorderStroke(1.2.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
@@ -698,7 +700,7 @@ fun HomeScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(4.dp, RoundedCornerShape(22.dp)),
+                        .glassAwareShadow(4.dp, RoundedCornerShape(22.dp)),
                     shape = RoundedCornerShape(22.dp),
                     colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
@@ -794,7 +796,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(115.dp)
-                                .shadow(4.dp, RoundedCornerShape(20.dp))
+                                .glassAwareShadow(4.dp, RoundedCornerShape(20.dp))
                                 .clickable { onNavigateToMandi() },
                             shape = RoundedCornerShape(20.dp),
                             colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
@@ -852,7 +854,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(115.dp)
-                                .shadow(4.dp, RoundedCornerShape(20.dp))
+                                .glassAwareShadow(4.dp, RoundedCornerShape(20.dp))
                                 .clickable { onNavigateToFertilizer() },
                             shape = RoundedCornerShape(20.dp),
                             colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
@@ -916,7 +918,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(115.dp)
-                                .shadow(4.dp, RoundedCornerShape(20.dp))
+                                .glassAwareShadow(4.dp, RoundedCornerShape(20.dp))
                                 .clickable { onNavigateToSchemes() },
                             shape = RoundedCornerShape(20.dp),
                             colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
@@ -974,7 +976,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(115.dp)
-                                .shadow(4.dp, RoundedCornerShape(20.dp))
+                                .glassAwareShadow(4.dp, RoundedCornerShape(20.dp))
                                 .clickable { onNavigateToSoilHealth() },
                             shape = RoundedCornerShape(20.dp),
                             colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
@@ -1142,7 +1144,7 @@ fun HomeScreen(
                         .clickable(enabled = false) {}, // Prevent dismiss when tapping dialog card
                     shape = RoundedCornerShape(26.dp),
                     colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
+                    elevation = com.fasaldrishti.app.ui.theme.glassCardElevation(defaultElevation = 14.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                 ) {
                     Column(
@@ -1420,7 +1422,7 @@ private fun RecentScanCard(
     Card(
         modifier = Modifier
             .width(220.dp)
-            .shadow(6.dp, RoundedCornerShape(22.dp))
+            .glassAwareShadow(6.dp, RoundedCornerShape(22.dp))
             .clip(RoundedCornerShape(22.dp))
             .clickable { onClick() },
         shape = RoundedCornerShape(22.dp),
