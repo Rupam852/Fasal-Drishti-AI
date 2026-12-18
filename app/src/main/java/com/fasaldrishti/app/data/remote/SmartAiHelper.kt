@@ -23,10 +23,18 @@ object SmartAiHelper {
         contextTitle: String,
         prompt: String,
         language: String = "English",
-        imageFile: File? = null
+        imageFile: File? = null,
+        useRawVisionPrompt: Boolean = false
     ): Result<String> = withContext(Dispatchers.IO) {
         val b64 = imageFile?.takeIf { it.exists() }?.let { encodeImage(it) }
-        val order = AiLoadBalancer.nextOrder()
+        val baseOrder = AiLoadBalancer.nextOrder()
+        // For image requests skip text-only NVIDIA; for raw non-crop vision prompts (e.g. medicine label)
+        // skip Gemini's crop-only prompt wrapper so the label photo is never rejected as "non-crop".
+        val order = baseOrder.filter { provider ->
+            if (b64 != null && provider == AiProvider.NVIDIA) false
+            else if (useRawVisionPrompt && provider == AiProvider.GEMINI) false
+            else true
+        }
         var lastError: Exception = Exception("All AI providers unavailable")
 
         for (provider in order) {
@@ -52,12 +60,21 @@ object SmartAiHelper {
                     language = language,
                     base64Image = b64
                 )
-                AiProvider.NVIDIA -> app.nvidiaClient.getAgronomyAdvice(
-                    primaryClass = contextTitle,
-                    confidence = 0.95f,
-                    query = prompt,
-                    language = language
-                )
+                AiProvider.NVIDIA -> {
+                    val nvRes = app.nvidiaClient.getAgronomyAdvice(
+                        primaryClass = contextTitle,
+                        confidence = 0.95f,
+                        query = prompt,
+                        language = language
+                    )
+                    val txt = nvRes.getOrNull().orEmpty()
+                    // Reject NvidiaClient's canned missing-key fallback so real providers still run
+                    if (nvRes.isSuccess && (txt.contains("API key not configured", ignoreCase = true) || txt.contains("General Agronomic", ignoreCase = true))) {
+                        Result.failure(Exception("NVIDIA key missing"))
+                    } else {
+                        nvRes
+                    }
+                }
             }
             if (res.isSuccess && !res.getOrNull().isNullOrBlank()) {
                 return@withContext res

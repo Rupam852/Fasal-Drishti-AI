@@ -76,6 +76,10 @@ fun ResultScreen(
     var showSettingsDisabledDialog by remember { mutableStateOf(false) }
     var showOfflineNoticeDialog by remember { mutableStateOf(false) }
     var dotCount by remember { mutableIntStateOf(1) }
+    val screenScope = rememberCoroutineScope()
+    var spreadAdviceByScan by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var predictingRiskScanIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var scheduledSprayScanIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     // Intercept system back gestures and back button to ensure clean return to Home
     androidx.activity.compose.BackHandler(onBack = onNavigateBack)
@@ -716,8 +720,6 @@ fun ResultScreen(
                     // 2.9 AI SPREAD RISK PREDICTOR & AUTO SPRAY PLANNER
                     if (!scan.severity.equals("None", ignoreCase = true) && !scan.severity.equals("Invalid", ignoreCase = true)) {
                         item {
-                            val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
-                            val itemScope = rememberCoroutineScope()
                             val weather by (app?.weatherManager?.weatherData ?: remember { kotlinx.coroutines.flow.MutableStateFlow(com.fasaldrishti.app.domain.model.WeatherData()) }).collectAsState()
                             val riskLevel = remember(weather.humidity, weather.rainProbability, scan.severity) {
                                 when {
@@ -731,9 +733,9 @@ fun ResultScreen(
                                 "MEDIUM" -> SolarGold
                                 else -> EmeraldPrimary
                             }
-                            var spreadAdvice by remember(scan.id) { mutableStateOf<String?>(null) }
-                            var isPredictingRisk by remember { mutableStateOf(false) }
-                            var sprayScheduled by remember(scan.id) { mutableStateOf(false) }
+                            val spreadAdvice = spreadAdviceByScan[scan.id]
+                            val isPredictingRisk = scan.id in predictingRiskScanIds
+                            val sprayScheduled = scan.id in scheduledSprayScanIds
 
                             Card(
                                 modifier = Modifier
@@ -789,8 +791,8 @@ fun ResultScreen(
                                         OutlinedButton(
                                             onClick = {
                                                 if (app != null && !isPredictingRisk) {
-                                                    isPredictingRisk = true
-                                                    itemScope.launch {
+                                                    predictingRiskScanIds = predictingRiskScanIds + scan.id
+                                                    screenScope.launch {
                                                         val prompt = "For ${scan.cropName} with $effectiveDiseaseName (severity ${scan.severity}), current humidity ${weather.humidity}%, rain chance ${weather.rainProbability}%, wind ${weather.windSpeed} km/h: give a 3-bullet spread risk forecast and immediate preventive steps for the next 5 days."
                                                         val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                             app = app,
@@ -798,8 +800,8 @@ fun ResultScreen(
                                                             prompt = prompt,
                                                             language = app.languageManager.currentLanguage.value.englishName
                                                         )
-                                                        spreadAdvice = res.getOrNull() ?: "Unable to fetch live AI forecast right now."
-                                                        isPredictingRisk = false
+                                                        spreadAdviceByScan = spreadAdviceByScan + (scan.id to (res.getOrNull() ?: "Unable to fetch live AI forecast right now."))
+                                                        predictingRiskScanIds = predictingRiskScanIds - scan.id
                                                     }
                                                 }
                                             },
@@ -811,7 +813,8 @@ fun ResultScreen(
                                         Button(
                                             onClick = {
                                                 if (app != null && !sprayScheduled) {
-                                                    itemScope.launch {
+                                                    scheduledSprayScanIds = scheduledSprayScanIds + scan.id
+                                                    screenScope.launch {
                                                         val offsetHours = if (weather.sprayStatus == com.fasaldrishti.app.domain.model.SprayStatus.SAFE) 2L else 24L
                                                         val due = System.currentTimeMillis() + offsetHours * 3600_000L
                                                         val reminder = com.fasaldrishti.app.domain.model.FarmReminder(
@@ -825,7 +828,6 @@ fun ResultScreen(
                                                             dueDate = due
                                                         )
                                                         app.reminderRepository.saveReminder(reminder)
-                                                        sprayScheduled = true
                                                     }
                                                 }
                                             },

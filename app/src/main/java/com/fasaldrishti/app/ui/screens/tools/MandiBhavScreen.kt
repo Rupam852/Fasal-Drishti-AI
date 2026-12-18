@@ -58,6 +58,16 @@ fun MandiBhavScreen(
     var showStatePickerSheet by remember { mutableStateOf(false) }
     var stateSearchQuery by remember { mutableStateOf("") }
 
+    var advisorQtyInput by remember { mutableStateOf("10") }
+    var advisorReply by remember { mutableStateOf<String?>(null) }
+    var isAdvisorLoading by remember { mutableStateOf(false) }
+    var advisorRequestId by remember { mutableIntStateOf(0) }
+    LaunchedEffect(selectedState, selectedDistrict, selectedCropCategory, searchQuery, advisorQtyInput) {
+        advisorRequestId++
+        advisorReply = null
+        isAdvisorLoading = false
+    }
+
     val allStates = remember { agmarknetClient.supportedStates }
 
     val cropCategories = listOf(
@@ -502,9 +512,6 @@ fun MandiBhavScreen(
                 // 1. STATE SELECTOR BANNER
                 item {
                     val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
-                    var qtyInput by remember { mutableStateOf("10") }
-                    var advisorReply by remember { mutableStateOf<String?>(null) }
-                    var isAdvising by remember { mutableStateOf(false) }
 
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Card(
@@ -529,8 +536,8 @@ fun MandiBhavScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     OutlinedTextField(
-                                        value = qtyInput,
-                                        onValueChange = { qtyInput = it.filter { c -> c.isDigit() || c == '.' } },
+                                        value = advisorQtyInput,
+                                        onValueChange = { advisorQtyInput = it.filter { c -> c.isDigit() || c == '.' } },
                                         label = { Text("Qty (Quintals)", fontSize = 11.sp) },
                                         singleLine = true,
                                         modifier = Modifier.weight(1f),
@@ -538,32 +545,37 @@ fun MandiBhavScreen(
                                     )
                                     Button(
                                         onClick = {
-                                            if (app != null && !isAdvising) {
+                                            if (app != null && !isAdvisorLoading) {
                                                 if (filteredRecords.isEmpty()) {
                                                     advisorReply = "Please select a state with loaded live Mandi rates first."
                                                     return@Button
                                                 }
-                                                isAdvising = true
+                                                val reqId = ++advisorRequestId
+                                                val capturedState = selectedState
+                                                val capturedQty = advisorQtyInput.ifBlank { "10" }
+                                                isAdvisorLoading = true
                                                 coroutineScope.launch {
                                                     val topSample = filteredRecords.take(8).joinToString("; ") {
                                                         "${it.commodity} @ ${it.market} (${it.district}): ₹${it.modalPrice}/Qtl"
                                                     }
-                                                    val prompt = "State: ${selectedState ?: "India"}. Farmer has ${qtyInput.ifBlank { "10" }} quintals. Live APMC rates: $topSample. Tell briefly (3-4 bullets): which mandi gives the best estimated revenue, expected gross total, and whether to sell now or hold 3-5 days."
+                                                    val prompt = "State: ${capturedState ?: "India"}. Farmer has $capturedQty quintals. Live APMC rates: $topSample. Tell briefly (3-4 bullets): which mandi gives the best estimated revenue, expected gross total, and whether to sell now or hold 3-5 days."
                                                     val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                         app = app,
                                                         contextTitle = "Mandi Profit Advisor",
                                                         prompt = prompt,
                                                         language = app.languageManager.currentLanguage.value.englishName
                                                     )
-                                                    advisorReply = res.getOrNull() ?: "Unable to get live profit advice right now."
-                                                    isAdvising = false
+                                                    if (reqId == advisorRequestId) {
+                                                        advisorReply = res.getOrNull() ?: "Unable to get live profit advice right now."
+                                                        isAdvisorLoading = false
+                                                    }
                                                 }
                                             }
                                         },
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                                     ) {
-                                        Text(if (isAdvising) "Checking..." else "Advise", fontSize = 12.sp)
+                                        Text(if (isAdvisorLoading) "Checking..." else "Advise", fontSize = 12.sp)
                                     }
                                 }
                                 advisorReply?.let { reply ->

@@ -47,10 +47,12 @@ fun MedicineScannerScreen(
 
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
     var isScanning by remember { mutableStateOf(false) }
+    var activeRequestId by remember { mutableIntStateOf(0) }
     var resultText by remember { mutableStateOf<String?>(null) }
     var errorText by remember { mutableStateOf<String?>(null) }
 
     fun analyzeUri(uri: Uri) {
+        val reqId = ++activeRequestId
         selectedUri = uri
         errorText = null
         resultText = null
@@ -60,11 +62,12 @@ fun MedicineScannerScreen(
         }
         isScanning = true
         scope.launch {
-            val tempFile = File.createTempFile("med_label_", ".jpg", context.cacheDir)
+            var tempFile: File? = null
             try {
+                tempFile = File.createTempFile("med_label_", ".jpg", context.cacheDir)
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     tempFile.outputStream().use { output -> input.copyTo(output) }
-                }
+                } ?: throw Exception("Could not open selected image.")
                 val prompt = """
                     Examine this agricultural pesticide/fungicide/fertilizer bottle or packet photo.
                     Identify the product label carefully and give a clear, farmer-friendly summary in bullet points:
@@ -81,21 +84,28 @@ fun MedicineScannerScreen(
                     contextTitle = "Agricultural Medicine Label Scanner",
                     prompt = prompt,
                     language = lang,
-                    imageFile = tempFile
+                    imageFile = tempFile,
+                    useRawVisionPrompt = true
                 )
-                if (res.isSuccess) {
-                    resultText = res.getOrNull()
-                } else {
-                    errorText = "Could not analyze label right now. Please check your internet and try again."
+                if (reqId == activeRequestId) {
+                    if (res.isSuccess) {
+                        resultText = res.getOrNull()
+                    } else {
+                        errorText = "Could not analyze label right now. Please check your internet and try again."
+                    }
                 }
             } catch (e: Exception) {
-                errorText = e.localizedMessage ?: "Failed to read image"
+                if (reqId == activeRequestId) {
+                    errorText = e.localizedMessage ?: "Failed to read image"
+                }
             } finally {
-                tempFile.delete()
+                tempFile?.delete()
                 if (uri.scheme == "file") {
                     uri.path?.let { p -> File(p).takeIf { it.name.startsWith("med_cam_") }?.delete() }
                 }
-                isScanning = false
+                if (reqId == activeRequestId) {
+                    isScanning = false
+                }
             }
         }
     }
@@ -110,11 +120,16 @@ fun MedicineScannerScreen(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bitmap ->
         if (bitmap != null) {
-            val tempFile = File.createTempFile("med_cam_", ".jpg", context.cacheDir)
-            tempFile.outputStream().use { out ->
-                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out)
+            try {
+                val tempFile = File.createTempFile("med_cam_", ".jpg", context.cacheDir)
+                tempFile.outputStream().use { out ->
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out)
+                }
+                analyzeUri(Uri.fromFile(tempFile))
+            } catch (e: Exception) {
+                errorText = e.localizedMessage ?: "Failed to save camera image"
+                isScanning = false
             }
-            analyzeUri(Uri.fromFile(tempFile))
         }
     }
 
@@ -161,6 +176,7 @@ fun MedicineScannerScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         Button(
                             onClick = { cameraPreviewLauncher.launch(null) },
+                            enabled = !isScanning,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
@@ -171,6 +187,7 @@ fun MedicineScannerScreen(
                         }
                         OutlinedButton(
                             onClick = { galleryLauncher.launch("image/*") },
+                            enabled = !isScanning,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(14.dp)
                         ) {

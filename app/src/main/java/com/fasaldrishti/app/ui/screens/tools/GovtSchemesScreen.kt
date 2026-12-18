@@ -57,7 +57,13 @@ fun GovtSchemesScreen(
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val screenScope = rememberCoroutineScope()
     var selectedCategory by remember { mutableStateOf("All") }
+    var schemeStateInput by remember { mutableStateOf("") }
+    var schemeAcresInput by remember { mutableStateOf("2") }
+    var schemeCropInput by remember { mutableStateOf("") }
+    var schemeMatchedText by remember { mutableStateOf<String?>(null) }
+    var isSchemeMatching by remember { mutableStateOf(false) }
 
     val schemes = remember {
         listOf(
@@ -216,12 +222,6 @@ fun GovtSchemesScreen(
             // 1. BANNER CARD
             item {
                 val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
-                val itemScope = rememberCoroutineScope()
-                var stateInput by remember { mutableStateOf("") }
-                var acresInput by remember { mutableStateOf("2") }
-                var cropInput by remember { mutableStateOf("") }
-                var matchedText by remember { mutableStateOf<String?>(null) }
-                var isMatching by remember { mutableStateOf(false) }
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -241,16 +241,16 @@ fun GovtSchemesScreen(
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
-                                value = stateInput,
-                                onValueChange = { stateInput = it },
+                                value = schemeStateInput,
+                                onValueChange = { schemeStateInput = it },
                                 label = { Text("State", fontSize = 11.sp) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp)
                             )
                             OutlinedTextField(
-                                value = acresInput,
-                                onValueChange = { acresInput = it.filter { c -> c.isDigit() || c == '.' } },
+                                value = schemeAcresInput,
+                                onValueChange = { schemeAcresInput = it.filter { c -> c.isDigit() || c == '.' } },
                                 label = { Text("Acres", fontSize = 11.sp) },
                                 singleLine = true,
                                 modifier = Modifier.width(86.dp),
@@ -262,8 +262,8 @@ fun GovtSchemesScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OutlinedTextField(
-                                value = cropInput,
-                                onValueChange = { cropInput = it },
+                                value = schemeCropInput,
+                                onValueChange = { schemeCropInput = it },
                                 label = { Text("Main Crop (e.g. Paddy, Wheat)", fontSize = 11.sp) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
@@ -271,28 +271,28 @@ fun GovtSchemesScreen(
                             )
                             Button(
                                 onClick = {
-                                    if (app != null && !isMatching) {
-                                        isMatching = true
-                                        itemScope.launch {
-                                            val prompt = "Farmer profile — State: ${stateInput.ifBlank { "India" }}, Land: ${acresInput.ifBlank { "2" }} acres, Crop: ${cropInput.ifBlank { "Mixed crops" }}. List the top 4 Indian government schemes they are eligible for (e.g. PM-KISAN, PMFBY, KCC, state subsidies) with benefit amount, key documents, and short apply steps."
+                                    if (app != null && !isSchemeMatching) {
+                                        isSchemeMatching = true
+                                        screenScope.launch {
+                                            val prompt = "Farmer profile — State: ${schemeStateInput.ifBlank { "India" }}, Land: ${schemeAcresInput.ifBlank { "2" }} acres, Crop: ${schemeCropInput.ifBlank { "Mixed crops" }}. List the top 4 Indian government schemes they are eligible for (e.g. PM-KISAN, PMFBY, KCC, state subsidies) with benefit amount, key documents, and short apply steps."
                                             val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                 app = app,
                                                 contextTitle = "Govt Scheme Matcher",
                                                 prompt = prompt,
                                                 language = app.languageManager.currentLanguage.value.englishName
                                             )
-                                            matchedText = res.getOrNull() ?: "Unable to match schemes right now. Check internet and retry."
-                                            isMatching = false
+                                            schemeMatchedText = res.getOrNull() ?: "Unable to match schemes right now. Check internet and retry."
+                                            isSchemeMatching = false
                                         }
                                     }
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                             ) {
-                                Text(if (isMatching) "Finding..." else "Match", fontSize = 12.sp)
+                                Text(if (isSchemeMatching) "Finding..." else "Match", fontSize = 12.sp)
                             }
                         }
-                        matchedText?.let { txt ->
+                        schemeMatchedText?.let { txt ->
                             Text(txt, style = MaterialTheme.typography.bodySmall, lineHeight = 18.sp)
                         }
                     }
