@@ -416,16 +416,33 @@ fun AiConfigScreen(
                                     coroutineScope.launch {
                                         val results = mutableListOf<DiagnosticResult>()
 
-                                        // Test Gemini Default with Cascade (verifies best working active model live)
+                                        // 1. Test Gemini Default with Cascade
                                         val defaultGeminiKey = supabaseManager?.getRemoteConfig("gemini_api_key", "") ?: ""
                                         val testKey = if (defaultGeminiKey.isNotBlank()) defaultGeminiKey else "AIzaSy_DEFAULT"
                                         val defaultGeminiModel = supabaseManager?.getRemoteConfig("gemini_model_name", "gemini-3.5-flash-lite") ?: "gemini-3.5-flash-lite"
                                         val geminiRes = aiConfigManager.testGeminiCascade(defaultGeminiModel, testKey)
                                         results.add(geminiRes)
                                         diagnosticResults = results.toList()
-                                        delay(400)
+                                        delay(250)
 
-                                        // Test NVIDIA Default with Cascade
+                                        // 2. Test Groq LPU Default
+                                        val defaultGroqKey = supabaseManager?.getRemoteConfig("groq_api_key", "") ?: ""
+                                        val defaultGroqModel = supabaseManager?.getRemoteConfig("groq_model_name", "qwen/qwen3.8-27b") ?: "qwen/qwen3.8-27b"
+                                        val groqRes = aiConfigManager.testGroq(defaultGroqModel, defaultGroqKey)
+                                        results.add(groqRes)
+                                        diagnosticResults = results.toList()
+                                        delay(250)
+
+                                        // 3. Test Cloudflare Workers AI Default
+                                        val defaultCfAccount = supabaseManager?.getRemoteConfig("cloudflare_account_id", "") ?: ""
+                                        val defaultCfToken = supabaseManager?.getRemoteConfig("cloudflare_api_token", "") ?: ""
+                                        val defaultCfModel = supabaseManager?.getRemoteConfig("cloudflare_model_name", "@cf/meta/llama-4-scout-17b-16e-instruct") ?: "@cf/meta/llama-4-scout-17b-16e-instruct"
+                                        val cfRes = aiConfigManager.testCloudflare(defaultCfAccount, defaultCfToken, defaultCfModel)
+                                        results.add(cfRes)
+                                        diagnosticResults = results.toList()
+                                        delay(250)
+
+                                        // 4. Test NVIDIA Default with Cascade
                                         val defaultNvidiaKey = supabaseManager?.getRemoteConfig("nvidia_nim_api_key", "") ?: ""
                                         val defaultNvidiaModel = supabaseManager?.getRemoteConfig("nvidia_model_name", "nvidia/nemotron-3.5-bolt-e4b") ?: "nvidia/nemotron-3.5-bolt-e4b"
                                         val nvidiaRes = aiConfigManager.testNvidiaCascade(defaultNvidiaModel, defaultNvidiaKey)

@@ -132,11 +132,13 @@ class FasalDrishtiApp : Application() {
         )
         this.cloudflareAiClient = cloudflareAiClient
 
-        // 7. Initialize Disease Repository
+        // 7. Initialize Disease Repository (with all 4 AI providers for Chat)
         diseaseRepository = DiseaseRepositoryImpl(
             predictApi = predictApi,
             geminiClient = geminiClient,
-            nvidiaClient = nvidiaClient
+            nvidiaClient = nvidiaClient,
+            groqClient = groqClient,
+            cloudflareAiClient = cloudflareAiClient
         )
 
         // 8. Initialize Scan Repository

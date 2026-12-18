@@ -1,6 +1,8 @@
 package com.fasaldrishti.app.data.repository
 
+import com.fasaldrishti.app.data.remote.CloudflareAiClient
 import com.fasaldrishti.app.data.remote.GeminiClient
+import com.fasaldrishti.app.data.remote.GroqClient
 import com.fasaldrishti.app.data.remote.NvidiaClient
 import com.fasaldrishti.app.data.remote.PredictApi
 import com.fasaldrishti.app.domain.model.DiseaseInfo
@@ -11,7 +13,9 @@ import kotlinx.coroutines.withContext
 class DiseaseRepositoryImpl(
     private val predictApi: PredictApi,
     private val geminiClient: GeminiClient? = null,
-    private val nvidiaClient: NvidiaClient = NvidiaClient()
+    private val nvidiaClient: NvidiaClient = NvidiaClient(),
+    private val groqClient: GroqClient? = null,
+    private val cloudflareAiClient: CloudflareAiClient? = null
 ) : DiseaseRepository {
 
     // Comprehensive Indian Agricultural Pathology Knowledge Database
@@ -991,7 +995,7 @@ class DiseaseRepositoryImpl(
         base64Images: List<String>,
         conversationHistory: List<com.fasaldrishti.app.domain.model.ChatMessage>
     ): Result<String> = withContext(Dispatchers.IO) {
-        // 1. PRIMARY: Try Google Gemini Multimodal AI
+        // 1. PRIMARY: Google Gemini Multimodal AI
         if (geminiClient != null) {
             val geminiResult = geminiClient.getAgronomyAdvice(
                 primaryClass = primaryClass,
@@ -1002,12 +1006,38 @@ class DiseaseRepositoryImpl(
                 base64Images = base64Images,
                 conversationHistory = conversationHistory
             )
-            if (geminiResult.isSuccess) {
-                return@withContext geminiResult
-            }
+            if (geminiResult.isSuccess) return@withContext geminiResult
         }
 
-        // 2. SECONDARY / FALLBACK: NVIDIA NIM Vision / LLM API
+        // 2. FAST BACKUP: Groq LPU Vision (~0.78s)
+        if (groqClient != null) {
+            val groqResult = groqClient.getAgronomyAdvice(
+                primaryClass = primaryClass,
+                confidence = confidence,
+                query = query,
+                language = language,
+                base64Image = base64Image,
+                base64Images = base64Images,
+                conversationHistory = conversationHistory
+            )
+            if (groqResult.isSuccess) return@withContext groqResult
+        }
+
+        // 3. EDGE BACKUP: Cloudflare Workers AI
+        if (cloudflareAiClient != null) {
+            val cfResult = cloudflareAiClient.getAgronomyAdvice(
+                primaryClass = primaryClass,
+                confidence = confidence,
+                query = query,
+                language = language,
+                base64Image = base64Image,
+                base64Images = base64Images,
+                conversationHistory = conversationHistory
+            )
+            if (cfResult.isSuccess) return@withContext cfResult
+        }
+
+        // 4. FINAL SAFETY NET: NVIDIA NIM
         nvidiaClient.getAgronomyAdvice(
             primaryClass = primaryClass,
             confidence = confidence,

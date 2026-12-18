@@ -488,4 +488,91 @@ class AiConfigManager(private val context: Context) {
             )
         }
     }
+
+    suspend fun testGroq(modelName: String, apiKey: String): DiagnosticResult = withContext(Dispatchers.IO) {
+        val startTime = System.currentTimeMillis()
+        if (apiKey.isBlank()) {
+            return@withContext DiagnosticResult(
+                provider = AiProvider.GROQ,
+                model = modelName,
+                isSuccess = false,
+                latencyMs = 0,
+                message = "API key is missing or blank"
+            )
+        }
+        try {
+            val payload = JSONObject().apply {
+                put("model", modelName)
+                put("messages", JSONArray().apply {
+                    put(JSONObject().apply {
+                        put("role", "user")
+                        put("content", "Reply with exactly: Fasal OK")
+                    })
+                })
+                put("max_tokens", 16)
+                put("temperature", 0.1)
+            }
+            val request = Request.Builder()
+                .url("https://api.groq.com/openai/v1/chat/completions")
+                .addHeader("Authorization", "Bearer $apiKey")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(request).execute().use { response ->
+                val latency = System.currentTimeMillis() - startTime
+                val body = response.body?.string() ?: ""
+                if (response.isSuccessful && body.contains("choices")) {
+                    DiagnosticResult(AiProvider.GROQ, modelName, true, latency, "Active & Operational ($latency ms)")
+                } else {
+                    DiagnosticResult(AiProvider.GROQ, modelName, false, latency, "HTTP ${response.code}")
+                }
+            }
+        } catch (e: Exception) {
+            val latency = System.currentTimeMillis() - startTime
+            DiagnosticResult(AiProvider.GROQ, modelName, false, latency, e.localizedMessage ?: "Connection error")
+        }
+    }
+
+    suspend fun testCloudflare(accountId: String, apiToken: String, modelName: String): DiagnosticResult = withContext(Dispatchers.IO) {
+        val startTime = System.currentTimeMillis()
+        if (accountId.isBlank() || apiToken.isBlank()) {
+            return@withContext DiagnosticResult(
+                provider = AiProvider.CLOUDFLARE,
+                model = modelName,
+                isSuccess = false,
+                latencyMs = 0,
+                message = "Account ID or API Token is missing"
+            )
+        }
+        try {
+            val url = "https://api.cloudflare.com/client/v4/accounts/${accountId.trim()}/ai/run/${modelName.trim()}"
+            val payload = JSONObject().apply {
+                put("messages", JSONArray().apply {
+                    put(JSONObject().apply {
+                        put("role", "user")
+                        put("content", "Reply with exactly: Fasal OK")
+                    })
+                })
+                put("max_tokens", 16)
+            }
+            val request = Request.Builder()
+                .url(url)
+                .addHeader("Authorization", "Bearer ${apiToken.trim()}")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(request).execute().use { response ->
+                val latency = System.currentTimeMillis() - startTime
+                val body = response.body?.string() ?: ""
+                if (response.isSuccessful && body.contains("result")) {
+                    DiagnosticResult(AiProvider.CLOUDFLARE, modelName, true, latency, "Active & Operational ($latency ms)")
+                } else {
+                    DiagnosticResult(AiProvider.CLOUDFLARE, modelName, false, latency, "HTTP ${response.code}")
+                }
+            }
+        } catch (e: Exception) {
+            val latency = System.currentTimeMillis() - startTime
+            DiagnosticResult(AiProvider.CLOUDFLARE, modelName, false, latency, e.localizedMessage ?: "Connection error")
+        }
+    }
 }

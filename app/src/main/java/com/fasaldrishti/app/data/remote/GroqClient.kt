@@ -161,6 +161,88 @@ class GroqClient(
         }
     }
 
+    suspend fun getAgronomyAdvice(
+        primaryClass: String,
+        confidence: Float,
+        query: String,
+        language: String,
+        base64Image: String? = null,
+        base64Images: List<String> = emptyList(),
+        conversationHistory: List<com.fasaldrishti.app.domain.model.ChatMessage> = emptyList()
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val apiKey = resolveApiKey()
+            if (apiKey.isBlank()) return@withContext Result.failure(Exception("Groq API key not configured"))
+
+            val model = resolveModelName()
+            val images = if (base64Images.isNotEmpty()) base64Images else if (!base64Image.isNullOrBlank()) listOf(base64Image) else emptyList()
+            val systemPrompt = "You are 'Fasal Drishti' AI Salahkar, an expert Indian agronomist. Respond clearly in $language. Context: $primaryClass (${(confidence * 100).toInt()}%). Give concise, practical farming advice."
+
+            val messages = JSONArray().apply {
+                put(JSONObject().apply {
+                    put("role", "system")
+                    put("content", systemPrompt)
+                })
+                conversationHistory.takeLast(6).forEach { msg ->
+                    put(JSONObject().apply {
+                        put("role", if (msg.isUser) "user" else "assistant")
+                        put("content", msg.text)
+                    })
+                }
+                put(JSONObject().apply {
+                    put("role", "user")
+                    if (images.isEmpty()) {
+                        put("content", query)
+                    } else {
+                        put("content", JSONArray().apply {
+                            put(JSONObject().apply {
+                                put("type", "text")
+                                put("text", query)
+                            })
+                            images.take(2).forEach { b64 ->
+                                val dataUrl = if (b64.startsWith("data:")) b64 else "data:image/jpeg;base64,$b64"
+                                put(JSONObject().apply {
+                                    put("type", "image_url")
+                                    put("image_url", JSONObject().apply { put("url", dataUrl) })
+                                })
+                            }
+                        })
+                    }
+                })
+            }
+
+            val jsonBody = JSONObject().apply {
+                put("model", model)
+                put("messages", messages)
+                put("temperature", 0.35)
+                put("max_tokens", 900)
+            }
+
+            val request = Request.Builder()
+                .url(apiUrl)
+                .addHeader("Authorization", "Bearer $apiKey")
+                .addHeader("Content-Type", "application/json")
+                .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                val bodyStr = response.body?.string() ?: ""
+                if (response.isSuccessful) {
+                    val content = JSONObject(bodyStr)
+                        .optJSONArray("choices")
+                        ?.optJSONObject(0)
+                        ?.optJSONObject("message")
+                        ?.optString("content", "") ?: ""
+                    if (content.isNotBlank()) return@withContext Result.success(content.trim())
+                }
+                Unit
+            }
+            Result.failure(Exception("Groq chat unavailable"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     private fun parseDiagnosisJson(rawText: String): FallbackScanDiagnosis? {
         if (rawText.isBlank()) return null
         val start = rawText.indexOf('{')
