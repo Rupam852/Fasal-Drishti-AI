@@ -1,290 +1,237 @@
 /**
- * Fasal Drishti AI - Landing Page Interactive Logic
- * Handles QR Generation, Mobile Nav, Modals, Smooth Scroll, and FAQ Accordions.
+ * Fasal Drishti AI — Modern Landing Page Controller
+ * Follows Modern Web Guidance for:
+ * - Native <meta name="color-scheme"> dark/light toggle + cross-tab sync
+ * - Native <dialog> top-layer exit animations + closedby="any" fallback
+ * - Compositor-only IntersectionObserver scroll reveals
+ * - QR Code generation & mobile drawer controls
  */
 
 document.addEventListener('DOMContentLoaded', () => {
   const DOWNLOAD_URL = 'https://neo-files-transfer.pages.dev/download/mtre516vdmlr4152f2ab';
 
-  // 1. Generate Dynamic QR Code using QRCode CDN
-  function generateQRCodes() {
-    const heroQrContainer = document.getElementById('heroQrCode');
-    const modalQrContainer = document.getElementById('modalQrCode');
+  // -------------------------------------------------------------------------
+  // 1. Dark / Light Theme Toggle (Syncs <meta name="color-scheme"> + Storage)
+  // -------------------------------------------------------------------------
+  const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
 
-    const qrConfig = {
-      text: DOWNLOAD_URL,
-      width: 160,
-      height: 160,
-      colorDark: '#064E3B',
-      colorLight: '#FFFFFF',
-      correctLevel: QRCode.CorrectLevel.H
-    };
-
-    if (heroQrContainer && typeof QRCode !== 'undefined') {
-      heroQrContainer.innerHTML = '';
-      new QRCode(heroQrContainer, { ...qrConfig, width: 150, height: 150 });
-    }
-
-    if (modalQrContainer && typeof QRCode !== 'undefined') {
-      modalQrContainer.innerHTML = '';
-      new QRCode(modalQrContainer, { ...qrConfig, width: 180, height: 180 });
-    }
+  function getActiveTheme() {
+    const content = colorSchemeMeta?.getAttribute('content') || 'dark';
+    if (content === 'light' || content === 'dark') return content;
+    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   }
 
-  // Attempt QR code generation
+  function applyTheme(theme) {
+    if (colorSchemeMeta) {
+      colorSchemeMeta.setAttribute('content', theme);
+    }
+    try {
+      localStorage.setItem('color-scheme', theme);
+      localStorage.setItem('theme', theme);
+    } catch (e) {}
+  }
+
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+      const next = getActiveTheme() === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+    });
+  }
+
+  window.addEventListener('storage', (e) => {
+    if ((e.key === 'color-scheme' || e.key === 'theme') && (e.newValue === 'light' || e.newValue === 'dark')) {
+      if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', e.newValue);
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // 2. QR Code Generation
+  // -------------------------------------------------------------------------
+  function generateQRCodes() {
+    if (typeof QRCode === 'undefined') return;
+    const targets = [
+      { id: 'heroQrCode', size: 146 },
+      { id: 'modalQrCode', size: 170 }
+    ];
+    targets.forEach(({ id, size }) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = '';
+      new QRCode(el, {
+        text: DOWNLOAD_URL,
+        width: size,
+        height: size,
+        colorDark: '#064E3B',
+        colorLight: '#FFFFFF',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    });
+  }
+
   if (typeof QRCode !== 'undefined') {
     generateQRCodes();
   } else {
     window.addEventListener('load', generateQRCodes);
   }
 
-  // 2. Mobile Navigation Drawer Control
+  // -------------------------------------------------------------------------
+  // 3. Mobile Navigation Drawer
+  // -------------------------------------------------------------------------
   const menuBtn = document.getElementById('menuBtn');
   const closeMenuBtn = document.getElementById('closeMenuBtn');
-  const mobileNavDrawer = document.getElementById('mobileNavDrawer');
+  const mobileDrawer = document.getElementById('mobileNavDrawer');
   const drawerBackdrop = document.getElementById('drawerBackdrop');
-  const mobileNavLinks = document.querySelectorAll('.mobile-nav-link');
 
-  function openMobileMenu() {
-    mobileNavDrawer.classList.add('open');
-    drawerBackdrop.classList.add('active');
+  function openDrawer() {
+    mobileDrawer?.classList.add('open');
+    drawerBackdrop?.classList.add('open');
     document.body.style.overflow = 'hidden';
   }
 
-  function closeMobileMenu() {
-    mobileNavDrawer.classList.remove('open');
-    drawerBackdrop.classList.remove('active');
+  function closeDrawer() {
+    mobileDrawer?.classList.remove('open');
+    drawerBackdrop?.classList.remove('open');
     document.body.style.overflow = '';
   }
 
-  if (menuBtn) menuBtn.addEventListener('click', openMobileMenu);
-  if (closeMenuBtn) closeMenuBtn.addEventListener('click', closeMobileMenu);
-  if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeMobileMenu);
-
-  // Auto-close menu when any mobile link is clicked
-  mobileNavLinks.forEach(link => {
-    link.addEventListener('click', () => {
-      closeMobileMenu();
-    });
+  menuBtn?.addEventListener('click', openDrawer);
+  closeMenuBtn?.addEventListener('click', closeDrawer);
+  drawerBackdrop?.addEventListener('click', closeDrawer);
+  document.querySelectorAll('.mobile-nav-link').forEach((el) => {
+    el.addEventListener('click', closeDrawer);
   });
 
-  // Smooth Scroll & Clean URL (Prevents /#features or hash anchors in address bar)
-  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function(e) {
-      const targetId = this.getAttribute('href');
-      if (targetId && targetId !== '#') {
-        const targetElement = document.querySelector(targetId);
-        if (targetElement) {
-          e.preventDefault();
-          const headerOffset = 64;
-          const elementPosition = targetElement.getBoundingClientRect().top;
-          const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-
-          window.scrollTo({
-            top: offsetPosition,
-            behavior: 'smooth'
-          });
-
-          // Ensure browser URL stays clean (e.g. fasaldrishti-ai.vercel.app without #)
-          if (window.history && window.history.replaceState) {
-            window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-          }
-        }
-      } else if (targetId === '#') {
-        e.preventDefault();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        if (window.history && window.history.replaceState) {
-          window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-        }
-      }
-    });
-  });
-
-  // Clean any existing hash on initial page load
-  if (window.location.hash && window.history && window.history.replaceState) {
-    setTimeout(() => {
-      window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-    }, 150);
+  // -------------------------------------------------------------------------
+  // 4. Native <dialog> Modals + Top-Layer Exit Fallback + Light-Dismiss Fallback
+  // -------------------------------------------------------------------------
+  let supportsDisplayTransition;
+  function canTransitionDisplay() {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+      return false;
+    }
+    const probe = document.createElement('div');
+    probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = 'none';
+    supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+    probe.remove();
+    return supportsDisplayTransition;
   }
 
-  // 3. Modals System (Download, Terms, Privacy, Datasets)
+  function supportsTopLayerExit() {
+    return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+  }
+
+  async function closeTopLayer(dialog) {
+    if (!dialog || !dialog.open) return;
+    if (!supportsTopLayerExit()) {
+      dialog.setAttribute('data-closing', '');
+      const animations = dialog.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 400))
+        ]);
+      }
+      if (!dialog.hasAttribute('data-closing')) return;
+      dialog.removeAttribute('data-closing');
+    }
+    dialog.close();
+  }
+
+  function openDialog(dialog) {
+    if (!dialog) return;
+    closeDrawer();
+    dialog.removeAttribute('data-closing');
+    if (!dialog.open) dialog.showModal();
+  }
+
+  document.querySelectorAll('dialog.fd-dialog').forEach((dialog) => {
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      closeTopLayer(dialog);
+    });
+
+    // Fallback for browsers without <dialog closedby="any">
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      dialog.addEventListener('click', (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const inside =
+          rect.top <= event.clientY &&
+          event.clientY <= rect.top + rect.height &&
+          rect.left <= event.clientX &&
+          event.clientX <= rect.left + rect.width;
+        if (!inside) closeTopLayer(dialog);
+      });
+    }
+
+    dialog.querySelectorAll('.dialog-close').forEach((btn) => {
+      btn.addEventListener('click', () => closeTopLayer(dialog));
+    });
+  });
+
   const downloadModal = document.getElementById('downloadModal');
+  const datasetModal = document.getElementById('datasetModal');
   const termsModal = document.getElementById('termsModal');
   const privacyModal = document.getElementById('privacyModal');
-  const datasetModal = document.getElementById('datasetModal');
 
-  function openModal(modal) {
-    if (!modal) return;
-    modal.classList.add('active');
-    document.body.style.overflow = 'hidden';
-    closeMobileMenu();
+  document.querySelectorAll('.trigger-download-modal').forEach((btn) => {
+    btn.addEventListener('click', () => openDialog(downloadModal));
+  });
+  document.querySelectorAll('.trigger-dataset-modal').forEach((btn) => {
+    btn.addEventListener('click', () => openDialog(datasetModal));
+  });
+  document.getElementById('openTermsBtn')?.addEventListener('click', () => openDialog(termsModal));
+  document.getElementById('openPrivacyBtn')?.addEventListener('click', () => openDialog(privacyModal));
+
+  // -------------------------------------------------------------------------
+  // 5. Copy APK Link + Toast Notification
+  // -------------------------------------------------------------------------
+  const toast = document.getElementById('toast');
+  let toastTimer;
+  function showToast(msg) {
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
   }
 
-  function closeModal(modal) {
-    if (!modal) return;
-    modal.classList.remove('active');
-    document.body.style.overflow = '';
-  }
-
-  // Download Modal Triggers
-  document.querySelectorAll('.trigger-download-modal').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      openModal(downloadModal);
+  document.querySelectorAll('.btn-copy-link').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(DOWNLOAD_URL);
+        showToast('APK download link copied!');
+      } catch (e) {
+        showToast('Copy failed — use Download button');
+      }
     });
   });
 
-  // Terms Modal Triggers
-  document.querySelectorAll('.trigger-terms-modal').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      openModal(termsModal);
-    });
-  });
+  // -------------------------------------------------------------------------
+  // 6. Scroll Reveal Observer (Compositor-Only, Reduced-Motion Safe)
+  // -------------------------------------------------------------------------
+  const reveals = document.querySelectorAll('.reveal');
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Privacy Modal Triggers
-  document.querySelectorAll('.trigger-privacy-modal').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      openModal(privacyModal);
-    });
-  });
-
-  // Dataset & Scope Modal Triggers
-  document.querySelectorAll('.trigger-dataset-modal').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      openModal(datasetModal);
-    });
-  });
-
-  // Modal Close Buttons & Backdrop click
-  document.querySelectorAll('.modal-close-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      closeModal(downloadModal);
-      closeModal(termsModal);
-      closeModal(privacyModal);
-      closeModal(datasetModal);
-    });
-  });
-
-  [downloadModal, termsModal, privacyModal, datasetModal].forEach(modal => {
-    if (modal) {
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-          closeModal(modal);
-        }
-      });
-    }
-  });
-
-  // Close on Escape Key
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      closeModal(downloadModal);
-      closeModal(termsModal);
-      closeModal(privacyModal);
-      closeModal(datasetModal);
-      closeMobileMenu();
-    }
-  });
-
-  // 4. Copy Download Link with Feedback Tooltip
-  const copyLinkBtns = document.querySelectorAll('.btn-copy-link');
-  copyLinkBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      navigator.clipboard.writeText(DOWNLOAD_URL).then(() => {
-        const originalText = btn.innerHTML;
-        btn.innerHTML = `<span>✅ Copied Link!</span>`;
-        setTimeout(() => {
-          btn.innerHTML = originalText;
-        }, 2200);
-      });
-    });
-  });
-
-  // 5. FAQ Accordion Interaction
-  const faqItems = document.querySelectorAll('.faq-item');
-  faqItems.forEach(item => {
-    const questionBtn = item.querySelector('.faq-question');
-    if (questionBtn) {
-      questionBtn.addEventListener('click', () => {
-        const isActive = item.classList.contains('active');
-        // Close other open faqs
-        faqItems.forEach(otherItem => otherItem.classList.remove('active'));
-        if (!isActive) {
-          item.classList.add('active');
-        }
-      });
-    }
-  });
-
-  // 6. Stats Counter Animation
-  let animatedStats = false;
-  const statsSection = document.querySelector('.stats-strip-section');
-  if (statsSection) {
-    const observer = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && !animatedStats) {
-        animatedStats = true;
-        document.querySelectorAll('.stat-number').forEach(counter => {
-          const target = parseInt(counter.getAttribute('data-target') || '0', 10);
-          if (target > 0) {
-            let current = 0;
-            const increment = Math.ceil(target / 40);
-            const timer = setInterval(() => {
-              current += increment;
-              if (current >= target) {
-                counter.innerText = target + (counter.getAttribute('data-suffix') || '');
-                clearInterval(timer);
-              } else {
-                counter.innerText = current + (counter.getAttribute('data-suffix') || '');
-              }
-            }, 30);
+  if (prefersReduced || !('IntersectionObserver' in window)) {
+    reveals.forEach((el) => el.classList.add('is-visible'));
+  } else {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
           }
         });
-      }
-    }, { threshold: 0.3 });
-    observer.observe(statsSection);
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -30px 0px' }
+    );
+    reveals.forEach((el) => observer.observe(el));
   }
-
-  // 7. Light / Dark Mode Toggle Logic
-  const themeToggleBtn = document.getElementById('themeToggleBtn');
-  const mobileThemeToggleBtn = document.getElementById('mobileThemeToggleBtn');
-
-  function getActiveTheme() {
-    return document.documentElement.getAttribute('data-theme') || 'dark';
-  }
-
-  function applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    try {
-      localStorage.setItem('theme', theme);
-    } catch (e) {}
-
-    const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
-    if (metaColorScheme) {
-      metaColorScheme.content = theme;
-    }
-  }
-
-  function toggleTheme() {
-    const currentTheme = getActiveTheme();
-    const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    applyTheme(nextTheme);
-  }
-
-  if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', toggleTheme);
-  }
-
-  if (mobileThemeToggleBtn) {
-    mobileThemeToggleBtn.addEventListener('click', toggleTheme);
-  }
-
-  // Cross-tab theme sync
-  window.addEventListener('storage', (e) => {
-    if (e.key === 'theme' && e.newValue) {
-      applyTheme(e.newValue);
-    }
-  });
 });

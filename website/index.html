@@ -1,1280 +1,635 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Fasal Drishti - AI Precision Agronomy & Crop Vision</title>
-  
-  <!-- SEO Meta Tags -->
-  <meta name="description" content="Fasal Drishti AI: A high-precision native Android ecosystem empowering Indian farmers with multimodal Google Gemini & NVIDIA AI crop disease diagnosis, live Mandi rates, ICAR fertilizer calculations, and 1-tap PDF doctor prescriptions.">
-  <meta name="keywords" content="Fasal Drishti, Crop Disease AI, Precision Agronomy, Plant Pathology, Mandi Bhav, NPK Calculator, Krishi AI, Farming Android App">
+  <title>Fasal Drishti AI — Precision Agronomy &amp; Crop Vision</title>
+
+  <meta name="description" content="Fasal Drishti AI: Native Android ecosystem empowering Indian farmers with sub-40ms offline MobileNetV2 crop disease detection, hybrid Gemini & NVIDIA vision reasoning, live Mandi rates, and ICAR dosage prescriptions.">
+  <meta name="keywords" content="Fasal Drishti, Crop Disease Detection AI, Precision Agronomy, Plant Pathology, Mandi Bhav, NPK Calculator, Farming Android App">
   <meta name="author" content="Fasal Drishti Team">
 
-  <!-- OpenGraph / Social Meta Tags -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Fasal Drishti - AI Precision Agronomy & Crop Vision">
-  <meta property="og:description" content="Diagnose 40+ crop diseases with high-precision Multimodal Cloud AI. 100% Free AI assistant for Indian agriculture.">
+  <meta property="og:title" content="Fasal Drishti AI — Precision Agronomy & Crop Vision">
+  <meta property="og:description" content="Diagnose 38+ crop diseases offline in under 40ms with Edge TFLite and verify complex cases via Gemini 2.5 & NVIDIA Vision.">
   <meta property="og:image" content="logo.png">
   <meta property="twitter:card" content="summary_large_image">
 
-  <!-- Favicon (Vector SVG + Transparent PNG Fallback) -->
+  <!-- Favicon (Radar Sprout Vector + PNG Fallback) -->
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
 
-  <!-- Color Scheme Meta & FOUC Prevention Script -->
+  <!-- Color Scheme & Zero-FOUC Theme Initialization -->
   <meta name="color-scheme" content="dark light">
   <script>
-    (function() {
+    (function () {
       try {
-        const savedTheme = localStorage.getItem('theme');
-        // Default to dark mode unless explicitly set to light by user
-        if (savedTheme === 'light') {
-          document.documentElement.setAttribute('data-theme', 'light');
-        } else {
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
+        var saved = localStorage.getItem('color-scheme') || localStorage.getItem('theme');
+        document.querySelector('meta[name="color-scheme"]').content =
+          saved === 'light' ? 'light' : 'dark';
       } catch (e) {}
     })();
   </script>
 
-  <!-- Stylesheet -->
   <link rel="stylesheet" href="style.css">
-
-  <!-- QR Code Library CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 
-  <!-- =========================================================================
-       Site Header / Navigation Bar
-       ========================================================================= -->
+  <!-- =====================================================================
+       Slim Sticky Navigation Header
+       ===================================================================== -->
   <header class="site-header">
-    <div class="container nav-wrapper">
-      
-      <!-- Brand Logo -->
-      <a href="#" class="brand-logo" aria-label="Fasal Drishti AI Home">
-        <img src="logo.svg" alt="Fasal Drishti AI Logo" width="40" height="40" style="border-radius: 10px; object-fit: contain;">
-        <span class="brand-name">
-          Fasal Drishti <span class="brand-tag">AI</span>
-        </span>
+    <div class="container nav-row">
+      <a href="#" class="brand" aria-label="Fasal Drishti AI Home">
+        <img src="logo.svg" alt="Fasal Drishti Logo" width="34" height="34">
+        <span>Fasal Drishti <span class="brand-pill">AI</span></span>
       </a>
 
-      <!-- Desktop Nav Links -->
-      <nav aria-label="Main Navigation">
-        <ul class="nav-menu">
-          <li><a href="#features" class="nav-link">Features</a></li>
-          <li><a href="#how-it-works" class="nav-link">How It Works</a></li>
-          <li><a href="#technology" class="nav-link">AI Tech</a></li>
-          <li><a href="#datasets" class="nav-link trigger-dataset-modal">Datasets &amp; Scope</a></li>
-          <li><a href="#contributors" class="nav-link">Contributors</a></li>
-          <li><a href="#faq" class="nav-link">FAQ</a></li>
-        </ul>
-      </nav>
+      <ul class="nav-links">
+        <li><a href="#features" class="nav-link">Features</a></li>
+        <li><a href="#pipeline" class="nav-link">Pipeline</a></li>
+        <li><a href="#architecture" class="nav-link">AI &amp; Datasets</a></li>
+        <li><a href="#team" class="nav-link">Contributors</a></li>
+        <li><a href="#faq" class="nav-link">FAQ</a></li>
+      </ul>
 
-      <!-- Nav CTA & Mobile Hamburger -->
       <div class="nav-actions">
-        <!-- Theme Toggle Button (Light/Dark Mode) -->
-        <button id="themeToggleBtn" class="theme-toggle-btn" aria-label="Toggle light or dark theme" title="Toggle Light/Dark Theme">
-          <!-- Sun Icon (shown in dark mode) -->
-          <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="themeToggleBtn" class="icon-btn theme-toggle" type="button" aria-label="Toggle color theme" title="Switch Light / Dark Mode">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"></circle>
-            <line x1="12" y1="1" x2="12" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="23"></line>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-            <line x1="1" y1="12" x2="3" y2="12"></line>
-            <line x1="21" y1="12" x2="23" y2="12"></line>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
           </svg>
-          <!-- Moon Icon (shown in light mode) -->
-          <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
         </button>
 
-        <button class="btn btn-primary nav-btn trigger-download-modal">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <button class="btn btn-primary btn-sm trigger-download-modal" type="button">
           Download APK
         </button>
 
-        <!-- Mobile Menu Toggle Button -->
-        <button id="menuBtn" class="menu-toggle-btn" aria-label="Open Navigation Menu">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="3" y1="12" x2="21" y2="12"></line>
+        <button id="menuBtn" class="icon-btn" type="button" aria-label="Open navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
             <line x1="3" y1="18" x2="21" y2="18"></line>
           </svg>
         </button>
       </div>
-
     </div>
   </header>
 
-  <!-- =========================================================================
-       Mobile Drawer Navigation (Sliding Overlay)
-       ========================================================================= -->
+  <!-- Mobile Navigation Drawer -->
   <div id="drawerBackdrop" class="drawer-backdrop"></div>
-  <aside id="mobileNavDrawer" class="mobile-nav-drawer" aria-label="Mobile Navigation">
-    <div class="mobile-drawer-header">
-      <div class="brand-logo">
-        <img src="logo.svg" alt="Fasal Drishti AI Logo" width="34" height="34" style="border-radius: 8px; object-fit: contain;">
-        <span class="brand-name" style="font-size: 1.25rem;">Fasal Drishti <span class="brand-tag">AI</span></span>
+  <aside id="mobileNavDrawer" class="mobile-drawer" aria-label="Mobile Navigation">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid var(--border-subtle);margin-bottom:8px;">
+      <div class="brand">
+        <img src="logo.svg" alt="Fasal Drishti Logo" width="28" height="28">
+        <span>Fasal Drishti <span class="brand-pill">AI</span></span>
       </div>
-      <button id="closeMenuBtn" class="mobile-close-btn" aria-label="Close Navigation Menu">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
+      <button id="closeMenuBtn" class="icon-btn" type="button" aria-label="Close navigation menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
       </button>
     </div>
-
-    <ul class="mobile-nav-list">
-      <li>
-        <a href="#features" class="mobile-nav-link">
-          <span>✨ App Features</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
-      </li>
-      <li>
-        <a href="#how-it-works" class="mobile-nav-link">
-          <span>⚡ How It Works</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
-      </li>
-      <li>
-        <a href="#technology" class="mobile-nav-link">
-          <span>🤖 Multimodal AI Architecture</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
-      </li>
-      <li>
-        <a href="#datasets" class="mobile-nav-link trigger-dataset-modal">
-          <span>📊 Model Datasets &amp; Scope</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
-      </li>
-      <li>
-        <a href="#contributors" class="mobile-nav-link">
-          <span>👥 Project Contributors</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
-      </li>
-      <li>
-        <a href="#faq" class="mobile-nav-link">
-          <span>❓ Frequently Asked Questions</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
-      </li>
-    </ul>
-
-    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 12px;">
-      <!-- Mobile Theme Toggle -->
-      <div class="mobile-theme-row">
-        <span>Dark Theme</span>
-        <button id="mobileThemeToggleBtn" class="theme-toggle-switch" aria-label="Toggle Dark Mode">
-          <span class="switch-handle"></span>
-        </button>
-      </div>
-
-      <button class="btn btn-primary trigger-download-modal" style="width: 100%;">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Download Android APK
-      </button>
-      <div style="font-size: 0.8rem; text-align: center; color: var(--slate-500);">
-        100% Free • High-Precision Native Android
-      </div>
+    <a href="#features" class="drawer-link mobile-nav-link">Features</a>
+    <a href="#pipeline" class="drawer-link mobile-nav-link">Diagnostic Pipeline</a>
+    <a href="#architecture" class="drawer-link mobile-nav-link">AI Stack &amp; Datasets</a>
+    <a href="#team" class="drawer-link mobile-nav-link">Contributors</a>
+    <a href="#faq" class="drawer-link mobile-nav-link">FAQ</a>
+    <button class="drawer-link mobile-nav-link trigger-dataset-modal" type="button" style="text-align:left;background:none;border:none;">View Datasets &amp; Advisory</button>
+    <div style="margin-top:auto;padding-top:16px;border-top:1px solid var(--border-subtle);">
+      <button class="btn btn-primary trigger-download-modal" type="button" style="width:100%;">Download APK (v1.4.0)</button>
     </div>
   </aside>
 
-  <!-- =========================================================================
+  <!-- =====================================================================
        Hero Section
-       ========================================================================= -->
-  <section class="hero-section">
-    <div class="hero-bg-orb orb-1"></div>
-    <div class="hero-bg-orb orb-2"></div>
+       ===================================================================== -->
+  <main>
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="reveal">
+          <span class="eyebrow">
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--emerald-500);"></span>
+            v1.4.0 Live &bull; Offline Edge AI + Cloud Vision
+          </span>
 
-    <div class="container hero-grid">
-      
-      <!-- Left Hero Content -->
-      <div class="hero-content">
-        <!-- v1.4.0 Release Badge -->
-        <div class="badge-pill" style="margin-bottom: 16px; display: inline-flex; align-items: center; gap: 8px;">
-          <span style="background: var(--emerald-500); width: 8px; height: 8px; border-radius: 50%; display: inline-block;"></span>
-          <span style="font-weight: 700;">v1.4.0 Live • 100% Offline Edge AI & Hybrid Cloud Verification</span>
-        </div>
+          <h1 class="hero-title">
+            Precision Crop Diagnosis in <span class="gradient-text">Under 40ms</span>
+          </h1>
 
-        <h1 class="hero-headline">
-          AI Precision Agronomy & Crop Vision for <span class="gradient-text">Every Indian Farmer</span>
-        </h1>
-
-        <p class="hero-subhead">
-          Diagnose 40+ crop diseases <b>100% offline in remote fields</b> with on-device edge AI, cross-verify with Dual Multimodal Cloud AI, get precision spray alarms, live APMC Mandi rates, and 10-language voice agronomy advice — 100% free forever.
-        </p>
-
-        <!-- CTA Action Buttons -->
-        <div class="hero-ctas">
-          <button class="btn btn-primary trigger-download-modal">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Download Android APK
-          </button>
-          
-          <a href="#features" class="btn btn-secondary">
-            <span>✨ Explore Features</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-          </a>
-        </div>
-
-        <!-- Trust Row -->
-        <div class="hero-trust-row">
-          <div class="trust-item">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Gemini & NVIDIA Multimodal AI</span>
-          </div>
-          <div class="trust-item">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>10 Indian Languages</span>
-          </div>
-          <div class="trust-item">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>100% Free & Open-Source</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right Interactive Phone Mockup -->
-      <div class="hero-mockup-wrapper">
-        <div class="phone-mockup-frame">
-          <div class="phone-notch"></div>
-          
-          <div class="phone-screen">
-            <!-- Android System Status Bar -->
-            <div class="app-status-bar">
-              <span class="status-time">09:41</span>
-              <div class="status-icons">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 19.4c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l1.9-1.9C9.27 19.64 10.58 20 12 20c4.97 0 9-4.03 9-9s-4.03-9-9-9z"/></svg>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98C20.93 5.9 16.69 4 12 4z"/></svg>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17 4h-3V2h-4v2H7v18h10V4z"/></svg>
-              </div>
-            </div>
-
-            <!-- Fasal Drishti App Top Bar -->
-            <div class="app-top-bar">
-              <div class="app-user-info">
-                <div class="app-user-avatar">
-                  <img src="logo.svg" alt="Fasal Drishti Logo">
-                </div>
-                <div>
-                  <div class="app-greeting">Namaste, Kisan 🙏</div>
-                  <div class="app-status-indicator">
-                    <span class="status-dot"></span>
-                    <span>Crop AI Doctor Active</span>
-                  </div>
-                </div>
-              </div>
-              <div class="app-top-actions">
-                <div class="app-icon-badge" title="Cloud Sync Active">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/></svg>
-                </div>
-                <div class="app-icon-badge" title="Crop Pathology Library">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                </div>
-              </div>
-            </div>
-
-            <!-- Scrollable App Screen Body -->
-            <div class="app-screen-body">
-              
-              <!-- 1. Hero Sci-Fi Scanner Card -->
-              <div class="app-hero-scanner-card">
-                <div class="scanner-laser-line"></div>
-                <div class="scanner-card-header">
-                  <span class="scanner-tag">⚡ DUAL CLOUD AI</span>
-                  <span class="scanner-crop-scope">ALL CROPS</span>
-                </div>
-                <div class="scanner-card-text">
-                  <div class="scanner-title">Instant Crop Diagnosis</div>
-                  <div class="scanner-desc">Point camera at affected leaf for sub-100ms AI diagnosis</div>
-                </div>
-                <div class="scanner-card-footer">
-                  <div class="scanner-cta-btn">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                    <span>Scan Now</span>
-                  </div>
-                  <span class="scanner-meta">Real-time Vision ⚡</span>
-                </div>
-              </div>
-
-              <!-- 2. Live Agro-Weather & Spray Advisory -->
-              <div class="app-weather-card">
-                <div class="weather-card-top">
-                  <div class="weather-loc">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#059669"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
-                    <span>Bhopal, MP • Sunny</span>
-                  </div>
-                  <div class="weather-temp">31°C</div>
-                </div>
-                <div class="weather-spray-pill">
-                  <span class="spray-dot"></span>
-                  <span>Ideal Spray Window: <b>4:00 PM - 6:30 PM</b></span>
-                </div>
-              </div>
-
-              <!-- 3. Recent AI Prescription Card -->
-              <div class="app-recent-scan-card">
-                <div class="recent-scan-top">
-                  <div class="recent-leaf-thumb">🍃</div>
-                  <div class="recent-info">
-                    <div class="recent-disease">Tomato Early Blight</div>
-                    <div class="recent-severity-badge">High Severity • 94%</div>
-                  </div>
-                </div>
-                <div class="recent-rx-box">
-                  💊 <b>Rx:</b> Mancozeb 75 WP @ 2.5g/L + Neem Oil 5ml/L spray
-                </div>
-                <div class="recent-actions">
-                  <span class="gemini-tag">⚡ Gemini AI Verified</span>
-                  <span class="pdf-tag">1-Tap PDF</span>
-                </div>
-              </div>
-
-            </div>
-
-            <!-- Floating App Bottom Navigation Bar -->
-            <div class="app-bottom-nav">
-              <div class="nav-item active">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-                <span>Home</span>
-              </div>
-              <div class="nav-item">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                <span>History</span>
-              </div>
-              <div class="nav-fab-wrap">
-                <div class="nav-center-fab">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
-                </div>
-              </div>
-              <div class="nav-item">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                <span>AI Salah</span>
-              </div>
-              <div class="nav-item">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                <span>Profile</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Floating Interactive Badges -->
-        <div class="floating-badge badge-top-left">
-          <div style="width: 32px; height: 32px; border-radius: 50%; background: #ECFDF5; color: #059669; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">⚡</div>
-          <div>
-            <div style="font-size: 0.75rem; color: #64748B;">Inference Latency</div>
-            <div style="font-weight: 900; color: #059669;">54 ms On-Device</div>
-          </div>
-        </div>
-
-        <div class="floating-badge badge-bottom-right">
-          <div style="width: 32px; height: 32px; border-radius: 50%; background: #FEF3C7; color: #D97706; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">🗣️</div>
-          <div>
-            <div style="font-size: 0.75rem; color: #64748B;">AI Salah Voice</div>
-            <div style="font-weight: 900; color: #D97706;">10 Native Languages</div>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       Stats Strip Section
-       ========================================================================= -->
-  <section class="stats-strip-section">
-    <div class="container stats-grid">
-      <div class="stat-box">
-        <div class="stat-number" data-target="40" data-suffix="+">40+</div>
-        <div class="stat-label">Crop Diseases Detected</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-number" data-target="100" data-suffix="ms">&lt;100ms</div>
-        <div class="stat-label">On-Device TFLite Latency</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-number" data-target="10" data-suffix=" Languages">10</div>
-        <div class="stat-label">Indian Regional Languages</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-number" data-target="100" data-suffix="% Free">100%</div>
-        <div class="stat-label">Open-Source & Free for Farmers</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       Features Showcase Section
-       ========================================================================= -->
-  <section id="features" class="section-padding">
-    <div class="container">
-      
-      <div class="section-header">
-        <div class="badge-pill">
-          <span>🌾 End-to-End Agri Ecosystem</span>
-        </div>
-        <h2 class="section-title">Engineered for the Realities of Indian Farming</h2>
-        <p class="section-desc">
-          Built natively with Jetpack Compose & Kotlin, providing zero-latency diagnostics, high-accuracy verification, and automated farming toolkits.
-        </p>
-      </div>
-
-      <div class="features-grid">
-        
-        <!-- Feature 1: 100% Offline Edge AI -->
-        <div class="feature-card">
-          <div class="feature-icon-box">📱</div>
-          <span class="feature-tag">100% Offline Edge AI</span>
-          <h3 class="feature-title">Zero-Latency On-Device Crop Diagnosis</h3>
-          <p class="feature-desc">
-            Diagnose crop diseases right in remote fields with zero mobile network or Wi-Fi. Quantized TFLite models (Rice, Wheat & Multi-Crop Specialists) infer leaf pathology in &lt;120ms with 0 token cost.
-          </p>
-        </div>
-
-        <!-- Feature 2: Hybrid Offline-Online Verification -->
-        <div class="feature-card">
-          <div class="feature-icon-box">⚡</div>
-          <span class="feature-tag">Hybrid Dual Verification</span>
-          <h3 class="feature-title">Dual Cloud AI Cross-Verification</h3>
-          <p class="feature-desc">
-            When internet connects, optional secondary cross-examination via Google Gemini 2.5 Flash and NVIDIA NIM deep-inspects symptoms, eliminates false positives, and calibrates exact chemical fungicide dosages.
-          </p>
-        </div>
-
-        <!-- Feature 3: Instant Offline Crop Library -->
-        <div class="feature-card">
-          <div class="feature-icon-box">📚</div>
-          <span class="feature-tag">0ms Offline Encyclopedia</span>
-          <h3 class="feature-title">Native 8-Language Crop Library</h3>
-          <p class="feature-desc">
-            Instant, completely offline directory of 40+ Indian crops and hundreds of diseases in 8 languages (हिन्दी, বাংলা, मराठी, etc.). Pre-loaded treatments, biological desi cures, and dosages without waiting for AI tokens.
-          </p>
-        </div>
-
-        <!-- Feature 4: AI Salah Voice Agronomist -->
-        <div class="feature-card">
-          <div class="feature-icon-box">🗣️</div>
-          <span class="feature-tag">Multilingual Voice AI</span>
-          <h3 class="feature-title">AI Salah - Voice Agronomist</h3>
-          <p class="feature-desc">
-            Natural voice chat in Hindi, Bengali, Punjabi, Marathi, Telugu, Tamil, Gujarati, Kannada, Odia & English with live speech recognition and audio playback for effortless hands-free field consultations.
-          </p>
-        </div>
-
-        <!-- Feature 5: 1-Tap PDF Doctor Prescription -->
-        <div class="feature-card">
-          <div class="feature-icon-box">📄</div>
-          <span class="feature-tag">Agronomy Slip</span>
-          <h3 class="feature-title">1-Tap PDF Doctor Prescription</h3>
-          <p class="feature-desc">
-            Generates printable, formatted agricultural doctor slips with diagnosed disease, exact chemical & bio remedies, safety precautions, and 1-tap WhatsApp sharing with local fertilizer stores.
-          </p>
-        </div>
-
-        <!-- Feature 6: Real-Time APMC Mandi Bhav -->
-        <div class="feature-card">
-          <div class="feature-icon-box">📊</div>
-          <span class="feature-tag">Live Mandi API</span>
-          <h3 class="feature-title">Real-Time APMC Mandi Bhav</h3>
-          <p class="feature-desc">
-            GPS-enabled market intelligence tracks real-time crop prices across thousands of mandis with AI-powered buy, hold, or sell price forecasts to help farmers sell at peak market rates.
-          </p>
-        </div>
-
-        <!-- Feature 7: Soil & Dosage Engine -->
-        <div class="feature-card">
-          <div class="feature-icon-box">🧪</div>
-          <span class="feature-tag">Soil & Dosage</span>
-          <h3 class="feature-title">ICAR-Calibrated NPK & Fertilizer Engine</h3>
-          <p class="feature-desc">
-            Calculates exact Urea, DAP, MOP, and Organic FYM bag requirements tailored to local acreage (Acre, Bigha, Guntha, Hectare), preventing soil salinization and toxic over-dosage.
-          </p>
-        </div>
-
-        <!-- Feature 8: Precision Hardware Alarms -->
-        <div class="feature-card">
-          <div class="feature-icon-box">⏰</div>
-          <span class="feature-tag">Hardware Background Alarms</span>
-          <h3 class="feature-title">Precision Spray & Inspection Reminders</h3>
-          <p class="feature-desc">
-            Android AlarmManager with WakeLock bypasses aggressive OS power-saving to deliver exact spray reminders on Android 14 & 15. Includes smart 5-day inactivity alerts to keep fields protected.
-          </p>
-        </div>
-
-        <!-- Feature 9: 1-Hour Auto-Update Engine -->
-        <div class="feature-card">
-          <div class="feature-icon-box">🔄</div>
-          <span class="feature-tag">Automated Background Sync</span>
-          <h3 class="feature-title">1-Hour Auto-Update Engine</h3>
-          <p class="feature-desc">
-            Automated WorkManager checks for new app releases every hour in the background and delivers 1-click update notifications that navigate directly to the update screen with zero backstack traps.
-          </p>
-        </div>
-
-      </div>
-
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       How It Works Workflow
-       ========================================================================= -->
-  <section id="how-it-works" class="section-padding workflow-section">
-    <div class="container">
-      
-      <div class="section-header">
-        <div class="badge-pill">
-          <span>⚡ 3-Step Simple Workflow</span>
-        </div>
-        <h2 class="section-title">How Fasal Drishti Works in the Field</h2>
-        <p class="section-desc">
-          Designed for simplicity so any farmer can get expert plant pathologist advice in under 5 seconds.
-        </p>
-      </div>
-
-      <div class="workflow-grid">
-        
-        <!-- Step 1 -->
-        <div class="step-card">
-          <div class="step-number">1</div>
-          <h3 class="step-title">Snap or Upload Leaf Photo</h3>
-          <p class="step-desc">
-            Open the optical scanner and point your camera at the diseased plant leaf. The holographic reticle guides alignment for crisp image capture.
-          </p>
-        </div>
-
-        <!-- Step 2 -->
-        <div class="step-card">
-          <div class="step-number">2</div>
-          <h3 class="step-title">Offline Edge Vision & Cloud Verification</h3>
-          <p class="step-desc">
-            On-device TFLite models classify leaf pathology in &lt;120ms with 100% offline capability. When connected, dual Gemini 2.5 Flash & NVIDIA vision cross-verifies symptoms and calibrates exact dosage.
-          </p>
-        </div>
-
-        <!-- Step 3 -->
-        <div class="step-card">
-          <div class="step-number">3</div>
-          <h3 class="step-title">Get Prescription & PDF Slip</h3>
-          <p class="step-desc">
-            View exact chemical spray doses, organic desi remedies, prevention tips, and download or WhatsApp an official doctor prescription slip with 1 tap.
-          </p>
-        </div>
-
-      </div>
-
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       Technology Architecture & Multi-AI Stack
-       ========================================================================= -->
-  <section id="technology" class="section-padding">
-    <div class="container">
-      
-      <div class="section-header">
-        <div class="badge-pill">
-          <span>⚡ Multimodal AI Architecture</span>
-        </div>
-        <h2 class="section-title">Core Technology & AI Architecture</h2>
-        <p class="section-desc">
-          Engineered with Dual Model 2nd Layer Verification, regional voice AI, and native Android performance.
-        </p>
-      </div>
-
-      <div class="tech-grid">
-        <!-- Card 1: 1st Layer Native On-Device AI Model -->
-        <div class="tech-card">
-          <div class="tech-logo-title">
-            <span class="tech-icon">🔬</span>
-            <div class="tech-name">1st Layer: Edge AI (TFLite FP16)</div>
-          </div>
-          <p class="tech-desc">Quantized TensorFlow Lite vision models (Rice Specialist, Wheat Specialist & Multi-Crop MobileNet) executing directly on smartphone hardware in &lt;120ms with 100% offline capability.</p>
-        </div>
-
-        <!-- Card 2: 2nd Layer Dual Model Verification -->
-        <div class="tech-card">
-          <div class="tech-logo-title">
-            <span class="tech-icon">⚡</span>
-            <div class="tech-name">2nd Layer: Hybrid Cloud Verification</div>
-          </div>
-          <p class="tech-desc">Combines Google Gemini 2.5 Flash and NVIDIA NIM (Llama 3.2 Vision) for strict secondary cross-examination when internet connects, eliminating false positives and calculating calibrated chemical spray dosages.</p>
-        </div>
-
-        <!-- Card 3: 7 Decoupled Blueprint Pipelines -->
-        <div class="tech-card">
-          <div class="tech-logo-title">
-            <span class="tech-icon">📐</span>
-            <div class="tech-name">7 Decoupled Architecture Pipelines</div>
-          </div>
-          <p class="tech-desc">Structured CAD-blueprint architecture: Diagnosis, Hybrid Offline/Online Fallback, AI Salah Voice, PDF Prescription, Weather Risk Advisory, APMC Mandi Rates, and Background WorkManager engine.</p>
-        </div>
-
-        <!-- Card 4: AI Salah Voice Engine -->
-        <div class="tech-card">
-          <div class="tech-logo-title">
-            <span class="tech-icon">🗣️</span>
-            <div class="tech-name">AI Salah Voice Agronomist</div>
-          </div>
-          <p class="tech-desc">Real-time conversational voice agronomy engine supporting 10 Indian regional languages with speech-to-text input and natural voice audio prescription playback.</p>
-        </div>
-
-        <!-- Card 5: Hardware Alarms & Background Sync -->
-        <div class="tech-card">
-          <div class="tech-logo-title">
-            <span class="tech-icon">⏰</span>
-            <div class="tech-name">Hardware Alarms & Auto-Updater</div>
-          </div>
-          <p class="tech-desc">Native Android AlarmManager with WakeLock bypasses aggressive OS battery-savers for spray alerts, combined with 1-hour background WorkManager releases checker.</p>
-        </div>
-
-        <!-- Card 6: Supabase & Room DB -->
-        <div class="tech-card">
-          <div class="tech-logo-title">
-            <span class="tech-icon">☁️</span>
-            <div class="tech-name">Supabase Cloud & Room DB</div>
-          </div>
-          <p class="tech-desc">Encrypted local SQLite Room database ensuring 100% offline access to scan history, reminders, and offline crop library, with seamless cloud synchronization when connected.</p>
-        </div>
-      </div>
-
-      <!-- Dataset Modal Trigger Button inside AI Tech section -->
-      <div style="margin-top: 36px; text-align: center;">
-        <button class="btn btn-secondary trigger-dataset-modal" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 700; padding: 12px 26px; border-radius: var(--radius-full);">
-          <span>📊</span> View Model Training Datasets &amp; Offline Scope
-        </button>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       Contributors & Team Section
-       ========================================================================= -->
-  <section id="contributors" class="section-padding" style="background: var(--bg-surface-elevated);">
-    <div class="container">
-      
-      <div class="section-header">
-        <div class="badge-pill">
-          <span>👥 Project Team & Contributors</span>
-        </div>
-        <h2 class="section-title">Meet the Builders Behind Fasal Drishti</h2>
-        <p class="section-desc">
-          The engineering and design team dedicated to empowering Indian farmers with open-source AI precision agriculture.
-        </p>
-      </div>
-
-      <div class="contributors-grid">
-        
-        <!-- Contributor 1: Rupam Bairagya -->
-        <div class="contributor-card">
-          <div class="avatar-wrapper">
-            <img src="https://github.com/Rupam852.png" alt="Rupam Bairagya" class="avatar-img" onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=Rupam852&backgroundColor=10B981'">
-          </div>
-          <h3 class="contributor-name">Rupam Bairagya</h3>
-          <div class="contributor-role">Lead AI & Full-Stack Architect</div>
-          <p class="contributor-bio">
-            Engineered the Jetpack Compose architecture, TFLite on-device inference pipeline, dual Gemini & NVIDIA NIM cascade layers, and 10-language voice agronomy engine.
-          </p>
-          <div class="social-links">
-            <a href="https://github.com/Rupam852" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="GitHub Profile">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-              <span>@Rupam852</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Contributor 2: Pritam Rakshit -->
-        <div class="contributor-card">
-          <div class="avatar-wrapper">
-            <img src="https://github.com/pritamrakshit24.png" alt="Pritam Rakshit" class="avatar-img" onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=pritamrakshit24&backgroundColor=10B981'">
-          </div>
-          <h3 class="contributor-name">Pritam Rakshit</h3>
-          <div class="contributor-role">Core Contributor & Developer</div>
-          <p class="contributor-bio">
-            Contributed to Android UI architecture, Room database synchronization, agro-weather tracking services, and overall application performance tuning.
-          </p>
-          <div class="social-links">
-            <a href="https://github.com/pritamrakshit24" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="GitHub Profile">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-              <span>@pritamrakshit24</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Contributor 3: Anish Das -->
-        <div class="contributor-card">
-          <div class="avatar-wrapper">
-            <img src="https://github.com/Anish061106.png" alt="Anish Das" class="avatar-img" onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=Anish061106&backgroundColor=10B981'">
-          </div>
-          <h3 class="contributor-name">Anish Das</h3>
-          <div class="contributor-role">Core Contributor & Developer</div>
-          <p class="contributor-bio">
-            Contributed to APMC Mandi Bhav live integration, GPS auto-location detection, commodity price filtering, and end-to-end API testing.
-          </p>
-          <div class="social-links">
-            <a href="https://github.com/Anish061106" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="GitHub Profile">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-              <span>@Anish061106</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Contributor 4: Abhijit Sahoo -->
-        <div class="contributor-card">
-          <div class="avatar-wrapper">
-            <img src="https://github.com/abhijitsahoo70.png" alt="Abhijit Sahoo" class="avatar-img" onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=abhijitsahoo70&backgroundColor=10B981'">
-          </div>
-          <h3 class="contributor-name">Abhijit Sahoo</h3>
-          <div class="contributor-role">Core Contributor & Developer</div>
-          <p class="contributor-bio">
-            Contributed to ICAR fertilizer calculations, 1-Tap PDF doctor prescription generation with QR verification, and regional agronomy localizations.
-          </p>
-          <div class="social-links">
-            <a href="https://github.com/abhijitsahoo70" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="GitHub Profile">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-              <span>@abhijitsahoo70</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Contributor 5: Tiasa Neogi -->
-        <div class="contributor-card">
-          <div class="avatar-wrapper">
-            <img src="avatar_tiasa.jpg" alt="Tiasa Neogi" class="avatar-img" onerror="this.src='https://github.com/Katha04.png'">
-          </div>
-          <h3 class="contributor-name">Tiasa Neogi</h3>
-          <div class="contributor-role">Core Contributor & Developer</div>
-          <p class="contributor-bio">
-            Contributed to plant pathology disease classification datasets, agronomic treatment validation, and user interface testing across regional languages.
-          </p>
-          <div class="social-links">
-            <a href="https://github.com/Katha04" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="GitHub Profile">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-              <span>@Katha04</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Contributor 6: Tiyasha Ghosh -->
-        <div class="contributor-card">
-          <div class="avatar-wrapper">
-            <img src="avatar_tiyasha.jpg" alt="Tiyasha Ghosh" class="avatar-img" onerror="this.src='https://github.com/bwubts24051-ux.png'">
-          </div>
-          <h3 class="contributor-name">Tiyasha Ghosh</h3>
-          <div class="contributor-role">Core Team Contributor</div>
-          <p class="contributor-bio">
-            Contributed to farmer usability research, UX interaction flows, Sarkari Yojanaen documentation, and field feedback consolidation.
-          </p>
-          <div class="social-links">
-            <a href="https://github.com/bwubts24051-ux" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="GitHub Profile">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-              <span>@bwubts24051-ux</span>
-            </a>
-          </div>
-        </div>
-
-      </div>
-
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       Frequently Asked Questions (FAQ) Section
-       ========================================================================= -->
-  <section id="faq" class="section-padding">
-    <div class="container">
-      
-      <div class="section-header">
-        <div class="badge-pill">
-          <span>❓ Answers to Common Queries</span>
-        </div>
-        <h2 class="section-title">Frequently Asked Questions</h2>
-        <p class="section-desc">Everything you need to know about Fasal Drishti AI and its deployment.</p>
-      </div>
-
-      <div class="faq-container">
-        
-        <div class="faq-item active">
-          <button class="faq-question">
-            <span>Does Fasal Drishti work completely offline in remote fields without internet?</span>
-            <span class="faq-icon">▼</span>
-          </button>
-          <div class="faq-answer">
-            <b>Yes, 100%!</b> Fasal Drishti is engineered with an <i>Offline-First</i> architecture. You can scan plant leaves in remote rural farms with zero SIM, cellular data, or Wi-Fi connectivity. The on-device Edge AI models (Rice Specialist, Wheat Specialist, and Multi-Crop MobileNet) diagnose diseases in under 120ms directly on your smartphone processor. In addition, the entire <b>Offline Crop Library</b> (40+ crops, symptoms, organic desi remedies, and chemical dosages in 8 Indian languages) is pre-compiled locally with zero internet delay.
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">
-            <span>How does the Hybrid Offline/Online Verification system work?</span>
-            <span class="faq-icon">▼</span>
-          </button>
-          <div class="faq-answer">
-            The app features a dual-tier diagnostic engine. <b>Layer 1</b> operates 100% offline using quantized on-device neural networks. <b>Layer 2</b> is an intelligent cloud verification engine: whenever internet connectivity is detected, the app can optionally cross-examine the leaf image using Google Gemini 2.5 Flash and NVIDIA NIM. This secondary verification eliminates false positives, cross-checks multi-disease co-infections, and formulates calibrated chemical fungicide grams per Litre of water. Farmers can toggle between Full Offline Mode and Cloud Verification anytime in Settings.
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">
-            <span>How do background spray alarms and automatic update notifications work?</span>
-            <span class="faq-icon">▼</span>
-          </button>
-          <div class="faq-answer">
-            Fasal Drishti integrates native Android <code>AlarmManager</code> with <code>WakeLock</code> and Doze-mode bypass. This ensures scheduled chemical spray, irrigation, and inspection reminders trigger on time even on Android 14 and Android 15 when the app is completely closed. Additionally, a periodic background <code>WorkManager</code> worker checks for new app releases every hour, notifying farmers with 1-tap direct navigation to the update screen without any backstack loops.
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">
-            <span>Is Fasal Drishti AI really 100% free for farmers?</span>
-            <span class="faq-icon">▼</span>
-          </button>
-          <div class="faq-answer">
-            Yes! Fasal Drishti AI is 100% free, open-source, and does not require any paid subscription. It utilizes high-precision on-device Edge AI and Cloud Multimodal models to power crop disease diagnosis, voice agronomy, and farming advisories for every Indian farmer.
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">
-            <span>Which crops and diseases are supported?</span>
-            <span class="faq-icon">▼</span>
-          </button>
-          <div class="faq-answer">
-            Fasal Drishti currently supports 40+ widespread diseases across India's staple crops including Tomato (Early/Late Blight, Yellow Leaf Curl), Wheat (Brown Rust, Yellow Rust), Cotton (Leaf Curl Virus, Bacterial Blight), Potato, Grape, Apple, Corn, Pepper, and Rice (Blast, Brown Spot, Bacterial Blight).
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">
-            <span>How do I install the Android APK on my smartphone?</span>
-            <span class="faq-icon">▼</span>
-          </button>
-          <div class="faq-answer">
-            Click the "Download APK" button to download the signed v1.4.0 release APK file. Once downloaded, tap the file in your notification bar or downloads folder, enable "Allow from this source" if prompted by Android security, and tap "Install".
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">
-            <span>Can I use my own Custom Gemini or NVIDIA API Key?</span>
-            <span class="faq-icon">▼</span>
-          </button>
-          <div class="faq-answer">
-            Yes! For developers, evaluators, and power users, the app includes a dedicated "AI Engine Settings" menu where you can input your personal Gemini or NVIDIA developer API keys to bypass rate limits or choose specialized vision models.
-          </div>
-        </div>
-
-      </div>
-
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       Download Banner & QR Code CTA Section
-       ========================================================================= -->
-  <section class="download-cta-section">
-    <div class="container">
-      <div class="cta-banner">
-        
-        <div class="cta-content">
-          <div class="badge-pill" style="background: rgba(255,255,255,0.15); color: #FFFFFF; border-color: rgba(255,255,255,0.25);">
-            <span>🚀 Latest Production Release</span>
-          </div>
-          <h2 class="cta-title">Equip Your Farm with AI Today</h2>
-          <p class="cta-desc">
-            Download the Android APK directly or scan the QR code with your mobile camera for instant installation.
+          <p class="hero-sub">
+            Fasal Drishti equips Indian farmers with an on-device MobileNetV2 pathology scanner that works without internet, paired with Gemini 2.5 &amp; NVIDIA cloud reasoning, 10-language voice guidance, and ICAR dosage prescriptions.
           </p>
 
-          <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px;">
-            <button class="btn btn-gold trigger-download-modal">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Download APK File (36 MB)
+          <div class="hero-cta">
+            <button class="btn btn-primary trigger-download-modal" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download APK (v1.4.0)
             </button>
-            <button class="btn btn-secondary btn-copy-link" style="background: rgba(255,255,255,0.15); color: #FFFFFF; border-color: rgba(255,255,255,0.3);">
-              <span>📋 Copy APK Link</span>
+            <button class="btn btn-outline trigger-dataset-modal" type="button">
+              Datasets &amp; Clinical Advisory
             </button>
           </div>
+
+          <div class="hero-metrics">
+            <div>
+              <div class="metric-val">38+</div>
+              <div class="metric-lbl">Crop Disease Classes</div>
+            </div>
+            <div>
+              <div class="metric-val">&lt;40ms</div>
+              <div class="metric-lbl">Offline TFLite Latency</div>
+            </div>
+            <div>
+              <div class="metric-val">10</div>
+              <div class="metric-lbl">Indian Voice Languages</div>
+            </div>
+            <div>
+              <div class="metric-val">2.74 MB</div>
+              <div class="metric-lbl">INT8 Quantized Model</div>
+            </div>
+          </div>
         </div>
 
-        <!-- Live Generated QR Code Box -->
-        <div class="cta-qr-box">
-          <div id="heroQrCode" class="qr-code-wrapper"></div>
-          <div class="qr-caption">📱 Scan with phone to download</div>
-          <div style="font-size: 0.75rem; color: var(--slate-500);">Android 8.0 to Android 15</div>
-        </div>
+        <!-- Live Animated Phone Scanner Preview -->
+        <div class="phone-stage reveal">
+          <div class="phone-frame" aria-label="Fasal Drishti Mobile App Preview">
+            <div class="phone-screen">
+              <div class="phone-topbar">
+                <div class="phone-brand">
+                  <img src="logo.svg" alt="Fasal Drishti" width="22" height="22">
+                  <span>Fasal Drishti</span>
+                </div>
+                <span class="status-chip">OFFLINE TFLITE</span>
+              </div>
 
+              <div class="scan-viewport">
+                <div class="scan-reticle">
+                  <img src="logo.svg" alt="" width="44" height="44" style="opacity:0.9;">
+                </div>
+                <div class="scan-beam" aria-hidden="true"></div>
+              </div>
+
+              <div class="diag-card">
+                <div class="diag-row">
+                  <span class="diag-title">Tomato Early Blight</span>
+                  <span class="diag-conf">96.8%</span>
+                </div>
+                <div class="diag-bar"><div class="diag-fill"></div></div>
+                <div class="diag-meta">Inference: 38.6ms (NNAPI) &bull; ICAR Dosage Ready</div>
+              </div>
+
+              <div class="phone-pills">
+                <div class="mini-pill">
+                  <strong>1-Tap PDF</strong>
+                  <span>Share Rx on WhatsApp</span>
+                </div>
+                <div class="mini-pill">
+                  <strong>Live Mandi</strong>
+                  <span>GPS APMC Rates</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- =========================================================================
-       Site Footer
-       ========================================================================= -->
+    <!-- =====================================================================
+         Features Bento Grid
+         ===================================================================== -->
+    <section id="features" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Core Capabilities</span>
+          <h2 class="section-title">Built for Real Indian Fields</h2>
+          <p class="section-desc">Every module works cleanly on budget Android smartphones, combining instant edge vision with verified agronomic tools.</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M21.18 8.02A10 10 0 0 0 15.98 2.82"/></svg>
+            </div>
+            <h3 class="card-title">Dual-Tier Edge + Cloud AI</h3>
+            <p class="card-text">Tier 1 executes a 2.74 MB INT8 MobileNetV2 model completely offline in under 40ms. Ambiguous cases escalate to Google Gemini 2.5 Flash &amp; NVIDIA NIM.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4l3 7a4 4 0 0 1-3.7 5.5H9.7A4 4 0 0 1 6 14l3-7V3z"/></svg>
+            </div>
+            <h3 class="card-title">ICAR NPK &amp; Dosage Calculator</h3>
+            <p class="card-text">Calculates exact Urea, DAP, MOP, Zinc Sulphate, and Organic FYM quantities across Acre, Bigha, Hectare, and Guntha land measurements.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>
+            </div>
+            <h3 class="card-title">GPS Live APMC Mandi Bhav</h3>
+            <p class="card-text">Detects your state via GPS to surface daily Agmarknet commodity prices for Wheat, Rice, Potato, Cotton, and Mustard with sell/hold guidance.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            </div>
+            <h3 class="card-title">10-Language Voice Assistant</h3>
+            <p class="card-text">Full UI and natural speech synthesis in Hindi, Bengali, Marathi, Punjabi, Gujarati, Telugu, Tamil, Kannada, Odia, and English.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h3 class="card-title">1-Tap PDF Doctor Prescription</h3>
+            <p class="card-text">Generates clean clinical PDF slips containing leaf photo, symptoms, chemical &amp; organic remedies, and QR verification ready for WhatsApp.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3 class="card-title">Soil pH &amp; Sarkari Yojanaen</h3>
+            <p class="card-text">Evaluates Soil Texture &amp; pH balance alongside quick eligibility guides for PM-Kisan, PMFBY Crop Insurance, and Kisan Credit Card.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         3-Step Diagnostic Pipeline
+         ===================================================================== -->
+    <section id="pipeline" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">How It Works</span>
+          <h2 class="section-title">From Leaf Capture to Cure in Seconds</h2>
+          <p class="section-desc">Designed for low-connectivity rural zones with automatic cloud escalation only when confidence requires deeper inspection.</p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="card reveal">
+            <div class="step-num">STEP 01</div>
+            <h3 class="card-title">Capture Symptomatic Leaf</h3>
+            <p class="card-text">Align the crop leaf inside the CameraX reticle. Works offline in remote fields with zero network dependency.</p>
+          </div>
+          <div class="card reveal">
+            <div class="step-num">STEP 02</div>
+            <h3 class="card-title">On-Device TFLite Inference</h3>
+            <p class="card-text">Quantized MobileNetV2 evaluates 224&times;224 RGB tensors via Android NNAPI in ~38.6ms with 96.84% validation accuracy.</p>
+          </div>
+          <div class="card reveal">
+            <div class="step-num">STEP 03</div>
+            <h3 class="card-title">ICAR Rx &amp; Cloud Check</h3>
+            <p class="card-text">Outputs localized treatment dosages immediately or cross-verifies uncertain scans with Gemini 2.5 &amp; NVIDIA NIM.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         AI Architecture & Datasets Callout
+         ===================================================================== -->
+    <section id="architecture" class="section section-alt">
+      <div class="container">
+        <div class="stack-box reveal">
+          <div>
+            <span class="eyebrow">Model Transparency</span>
+            <h2 class="section-title" style="text-align:left;">Trained on Curated Agronomic Datasets</h2>
+            <p class="section-desc">
+              Offline classification covers 38+ PlantVillage pathology classes plus specialized Rice and Wheat cohorts. Inspect the exact training datasets and clinical verification guidelines before field application.
+            </p>
+            <div class="tech-tags">
+              <span class="tech-tag">MobileNetV2 INT8</span>
+              <span class="tech-tag">TensorFlow Lite</span>
+              <span class="tech-tag">Gemini 2.5 Flash</span>
+              <span class="tech-tag">NVIDIA Llama-3-Vision</span>
+              <span class="tech-tag">SQLite Room</span>
+              <span class="tech-tag">Jetpack Compose</span>
+            </div>
+            <button class="btn btn-primary trigger-dataset-modal" type="button">
+              Inspect Model Datasets &amp; Limits
+            </button>
+          </div>
+
+          <div class="advisory-mini">
+            <h3>Offline &amp; Clinical Advisory</h3>
+            <p style="color:var(--text-secondary);margin-bottom:10px;">
+              <strong>Offline Mode:</strong> Identifies only crop diseases present in the embedded 38-class dataset and may not guarantee 100% accuracy under poor lighting or novel infections.
+            </p>
+            <p style="color:var(--text-secondary);">
+              <strong>Online Verification:</strong> Always consult a certified agronomist or Krishi Vigyan Kendra (KVK) before applying chemical pesticides.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         Core Contributors
+         ===================================================================== -->
+    <section id="team" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Engineering Team</span>
+          <h2 class="section-title">Project Contributors</h2>
+          <p class="section-desc">Built by the Fasal Drishti AI team combining edge deep learning, Android engineering, and agronomic verification.</p>
+        </div>
+
+        <div class="team-grid">
+          <article class="card reveal">
+            <div class="team-head">
+              <img src="https://github.com/Rupam852.png" alt="Rupam Bairagya" class="avatar" onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=Rupam852&backgroundColor=10B981'">
+              <div>
+                <div class="team-name">Rupam Bairagya</div>
+                <div class="team-role">Lead AI &amp; Full-Stack Architect</div>
+              </div>
+            </div>
+            <p class="card-text">Engineered the Jetpack Compose architecture, TFLite on-device inference pipeline, dual Gemini &amp; NVIDIA cascade, and 10-language voice engine.</p>
+            <a href="https://github.com/Rupam852" target="_blank" rel="noopener noreferrer" class="gh-link">@Rupam852 &rarr;</a>
+          </article>
+
+          <article class="card reveal">
+            <div class="team-head">
+              <img src="https://github.com/pritamrakshit24.png" alt="Pritam Rakshit" class="avatar" onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=pritamrakshit24&backgroundColor=10B981'">
+              <div>
+                <div class="team-name">Pritam Rakshit</div>
+                <div class="team-role">Core Contributor &amp; Developer</div>
+              </div>
+            </div>
+            <p class="card-text">Contributed to Android UI architecture, Room database synchronization, agro-weather tracking services, and application performance tuning.</p>
+            <a href="https://github.com/pritamrakshit24" target="_blank" rel="noopener noreferrer" class="gh-link">@pritamrakshit24 &rarr;</a>
+          </article>
+
+          <article class="card reveal">
+            <div class="team-head">
+              <img src="https://github.com/Anish061106.png" alt="Anish Das" class="avatar" onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=Anish061106&backgroundColor=10B981'">
+              <div>
+                <div class="team-name">Anish Das</div>
+                <div class="team-role">Core Contributor &amp; Developer</div>
+              </div>
+            </div>
+            <p class="card-text">Contributed to APMC Mandi Bhav live integration, GPS auto-location detection, commodity price filtering, and end-to-end API testing.</p>
+            <a href="https://github.com/Anish061106" target="_blank" rel="noopener noreferrer" class="gh-link">@Anish061106 &rarr;</a>
+          </article>
+
+          <article class="card reveal">
+            <div class="team-head">
+              <img src="https://github.com/abhijitsahoo70.png" alt="Abhijit Sahoo" class="avatar" onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=abhijitsahoo70&backgroundColor=10B981'">
+              <div>
+                <div class="team-name">Abhijit Sahoo</div>
+                <div class="team-role">Core Contributor &amp; Developer</div>
+              </div>
+            </div>
+            <p class="card-text">Contributed to ICAR fertilizer calculations, 1-Tap PDF doctor prescription generation with QR verification, and regional localizations.</p>
+            <a href="https://github.com/abhijitsahoo70" target="_blank" rel="noopener noreferrer" class="gh-link">@abhijitsahoo70 &rarr;</a>
+          </article>
+
+          <article class="card reveal">
+            <div class="team-head">
+              <img src="avatar_tiasa.jpg" alt="Tiasa Neogi" class="avatar" onerror="this.src='https://github.com/Katha04.png'">
+              <div>
+                <div class="team-name">Tiasa Neogi</div>
+                <div class="team-role">Core Contributor &amp; Developer</div>
+              </div>
+            </div>
+            <p class="card-text">Contributed to plant pathology disease classification datasets, agronomic treatment validation, and UI testing across regional languages.</p>
+            <a href="https://github.com/Katha04" target="_blank" rel="noopener noreferrer" class="gh-link">@Katha04 &rarr;</a>
+          </article>
+
+          <article class="card reveal">
+            <div class="team-head">
+              <img src="avatar_tiyasha.jpg" alt="Tiyasha Ghosh" class="avatar" onerror="this.src='https://github.com/bwubts24051-ux.png'">
+              <div>
+                <div class="team-name">Tiyasha Ghosh</div>
+                <div class="team-role">Core Team Contributor</div>
+              </div>
+            </div>
+            <p class="card-text">Contributed to farmer usability research, UX interaction flows, Sarkari Yojanaen documentation, and field feedback consolidation.</p>
+            <a href="https://github.com/bwubts24051-ux" target="_blank" rel="noopener noreferrer" class="gh-link">@bwubts24051-ux &rarr;</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         FAQ Accordion (Native <details> + ::details-content Animation)
+         ===================================================================== -->
+    <section id="faq" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Support</span>
+          <h2 class="section-title">Frequently Asked Questions</h2>
+        </div>
+
+        <div class="faq-list reveal">
+          <details open>
+            <summary>Does Fasal Drishti work completely offline?</summary>
+            <div class="faq-body">
+              Yes. The embedded 2.74 MB INT8 quantized MobileNetV2 TFLite model runs locally on your smartphone via Android NNAPI without internet for 38+ trained crop disease classes. Cloud verification with Gemini 2.5 and NVIDIA NIM is optional when online.
+            </div>
+          </details>
+
+          <details>
+            <summary>How do I install the Android APK on my smartphone?</summary>
+            <div class="faq-body">
+              Click "Download APK" to download the signed v1.4.0 release APK file. Open it from your Downloads folder, allow installation from your browser if prompted, and tap Install.
+            </div>
+          </details>
+
+          <details>
+            <summary>Can I use my own custom Gemini or NVIDIA API key?</summary>
+            <div class="faq-body">
+              Yes. Developers and evaluators can configure custom Gemini or NVIDIA developer keys inside the app's AI Engine Settings menu.
+            </div>
+          </details>
+
+          <details>
+            <summary>Which Indian languages are supported?</summary>
+            <div class="faq-body">
+              Fasal Drishti supports English, Hindi, Bengali, Marathi, Punjabi, Gujarati, Telugu, Tamil, Kannada, and Odia across both UI and voice assistant playback.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         Download Banner & Live QR Code
+         ===================================================================== -->
+    <section class="section">
+      <div class="container">
+        <div class="cta-banner reveal">
+          <div>
+            <span class="eyebrow" style="background:rgba(255,255,255,0.12);color:#FFFFFF;border-color:rgba(255,255,255,0.22);">
+              Production Release v1.4.0 (Build 14)
+            </span>
+            <h2 class="section-title" style="text-align:left;color:#FFFFFF;margin-top:14px;">Equip Your Farm with AI Today</h2>
+            <p style="color:#D1FAE5;margin-bottom:24px;max-width:520px;">
+              Download the signed Android APK directly (21.1 MB ARM64 / 37.45 MB Universal) or scan the QR code with your smartphone camera.
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;">
+              <button class="btn btn-gold trigger-download-modal" type="button">
+                Download APK (v1.4.0)
+              </button>
+              <button class="btn btn-outline btn-copy-link" type="button" style="background:rgba(255,255,255,0.12);color:#FFFFFF;border-color:rgba(255,255,255,0.28);">
+                Copy APK Link
+              </button>
+            </div>
+          </div>
+
+          <div class="qr-card">
+            <div id="heroQrCode"></div>
+            <div style="font-size:0.82rem;font-weight:700;">Scan with phone to download</div>
+            <div style="font-size:0.74rem;color:#475569;">Android 13+ (API 33+)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       Footer
+       ===================================================================== -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
-        
-        <!-- Brand Col -->
-        <div class="footer-brand-col">
-          <div class="brand-logo">
-            <img src="logo.svg" alt="Fasal Drishti AI Logo" width="36" height="36" style="border-radius: 8px; object-fit: contain;">
-            <span class="brand-name">Fasal Drishti <span class="brand-tag">AI</span></span>
+        <div>
+          <div class="brand" style="margin-bottom:12px;">
+            <img src="logo.svg" alt="Fasal Drishti Logo" width="32" height="32">
+            <span>Fasal Drishti <span class="brand-pill">AI</span></span>
           </div>
-          <p class="footer-desc">
-            Empowering Indian agriculture through precision AI vision, ICAR-calibrated dosages, and voice-assisted bilingual agronomy tools.
+          <p style="font-size:0.88rem;color:var(--text-secondary);max-width:300px;">
+            Empowering Indian agriculture through offline edge AI vision, ICAR-calibrated dosages, and multilingual agronomy tools.
           </p>
-          <div class="footer-farmer-badge">
-            🌾 Built with ❤️ for Smart India Hackathon & Indian Farmers
-          </div>
         </div>
 
-        <!-- Navigation Links -->
-        <div>
-          <h4 class="footer-col-title">Navigation</h4>
+        <div class="footer-col">
+          <h4>Product</h4>
           <ul class="footer-links">
-            <li><a href="#features" class="footer-link">App Features</a></li>
-            <li><a href="#how-it-works" class="footer-link">How It Works</a></li>
-            <li><a href="#technology" class="footer-link">Multimodal AI Stack</a></li>
-            <li><a href="#datasets" class="footer-link trigger-dataset-modal">Model Datasets &amp; Scope</a></li>
-            <li><a href="#contributors" class="footer-link">Core Contributors</a></li>
-            <li><a href="#faq" class="footer-link">Help & FAQs</a></li>
+            <li><a href="#features">App Features</a></li>
+            <li><a href="#pipeline">How It Works</a></li>
+            <li><button class="footer-link-btn trigger-dataset-modal" type="button">Datasets &amp; Advisory</button></li>
+            <li><a href="#team">Contributors</a></li>
           </ul>
         </div>
 
-        <!-- Key Capabilities -->
-        <div>
-          <h4 class="footer-col-title">Key Capabilities</h4>
+        <div class="footer-col">
+          <h4>Resources</h4>
           <ul class="footer-links">
-            <li><span class="footer-link">Sub-100ms TFLite Vision</span></li>
-            <li><span class="footer-link">Dual Gemini & NVIDIA Reasoning</span></li>
-            <li><span class="footer-link">1-Tap PDF Doctor Slip</span></li>
-            <li><span class="footer-link">Live Mandi Bhav APMC</span></li>
-            <li><span class="footer-link">10 Indian Languages Voice</span></li>
+            <li><a href="https://github.com/Rupam852/Fasal-Drishti-AI" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+            <li><a href="https://github.com/Rupam852/Fasal-Drishti-AI/releases" target="_blank" rel="noopener noreferrer">APK Releases</a></li>
+            <li><a href="#faq">Help &amp; FAQ</a></li>
           </ul>
         </div>
 
-        <!-- Download & Repository -->
-        <div>
-          <h4 class="footer-col-title">Download & Code</h4>
+        <div class="footer-col">
+          <h4>Legal</h4>
           <ul class="footer-links">
-            <li>
-              <a href="#" class="footer-link trigger-download-modal" style="font-weight: 700; color: var(--emerald-600);">
-                📥 Download Latest APK
-              </a>
-            </li>
-            <li>
-              <a href="https://github.com/Rupam852/Fasal-Drishti-AI" target="_blank" rel="noopener noreferrer" class="footer-link">
-                ⭐ GitHub Repository
-              </a>
-            </li>
-            <li>
-              <a href="https://github.com/Rupam852/Fasal-Drishti-AI/releases" target="_blank" rel="noopener noreferrer" class="footer-link">
-                📦 Release Changelogs
-              </a>
-            </li>
+            <li><button id="openTermsBtn" class="footer-link-btn" type="button">Terms of Use</button></li>
+            <li><button id="openPrivacyBtn" class="footer-link-btn" type="button">Privacy Policy</button></li>
           </ul>
         </div>
-
       </div>
 
-      <!-- Bottom Bar -->
       <div class="footer-bottom">
-        <div>
-          © 2026 Fasal Drishti AI. All rights reserved. Open-source agricultural technology.
-        </div>
-        <div class="footer-legal-links">
-          <button class="footer-legal-btn trigger-dataset-modal">Datasets &amp; Clinical Advisory</button>
-          <button class="footer-legal-btn trigger-terms-modal">Terms & Conditions</button>
-          <button class="footer-legal-btn trigger-privacy-modal">Privacy Policy</button>
-        </div>
+        <span>&copy; 2026 Fasal Drishti AI. Open-source under Apache 2.0.</span>
+        <span>Built with Edge TFLite, Gemini 2.5 &amp; NVIDIA NIM</span>
       </div>
     </div>
   </footer>
 
-  <!-- =========================================================================
-       Modals: 1. Download Modal with Live QR & Direct Link
-       ========================================================================= -->
-  <div id="downloadModal" class="modal-backdrop">
-    <div class="modal-window">
-      <div class="modal-header">
-        <h3 class="modal-title">Download Fasal Drishti AI</h3>
-        <button class="modal-close-btn" aria-label="Close dialog">✕</button>
+  <!-- =====================================================================
+       Native Top-Layer <dialog> Modals (Light-Dismiss + @starting-style)
+       ===================================================================== -->
+  <dialog id="downloadModal" class="fd-dialog" closedby="any" aria-labelledby="downloadModalTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="downloadModalTitle" class="dialog-title">Download Fasal Drishti v1.4.0</h2>
+        <button class="icon-btn dialog-close" type="button" aria-label="Close download modal">&times;</button>
       </div>
-      <div class="modal-body">
-        
-        <div class="download-modal-grid">
-          <!-- QR Code Container -->
-          <div class="download-qr-pane">
-            <div id="modalQrCode" style="background:#FFF; padding:6px; border-radius:12px;"></div>
-            <div style="font-size: 0.8rem; font-weight: 800; color: var(--emerald-800); margin-top: 4px;">
-              Scan to Download on Phone
-            </div>
-          </div>
-
-          <!-- Direct Download Info & Button -->
-          <div class="download-info-pane">
-            <div style="font-size: 0.85rem; font-weight: 800; color: var(--emerald-700);">
-              VERSION 1.4.0 • SIGNED RELEASE APK
-            </div>
-            <ul class="spec-list">
-              <li>✅ <b>Version:</b> v1.4.0 (Build 14)</li>
-              <li>✅ <b>Target:</b> Android 8.0 to Android 15</li>
-              <li>✅ <b>Size:</b> ~22.4 MB (ARM64) / ~39.5 MB (Universal)</li>
-              <li>✅ <b>AI Engine:</b> 100% Offline Edge TFLite + Gemini &amp; NVIDIA</li>
-              <li>✅ <b>Cost:</b> 100% Free Forever</li>
-            </ul>
-
-            <a href="https://neo-files-transfer.pages.dev/download/mtre516vdmlr4152f2ab" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width: 100%; text-align: center; justify-content: center;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Direct APK Download
-            </a>
-          </div>
+      <div class="dialog-body">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;">
+          <div id="modalQrCode" style="padding:12px;background:#FFFFFF;border-radius:14px;"></div>
+          <p><strong>Version 1.4.0 (Build 14)</strong> &bull; Signed Release APK (Android 13+)</p>
+          <a href="https://neo-files-transfer.pages.dev/download/mtre516vdmlr4152f2ab" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width:100%;">
+            Download Release APK Now
+          </a>
+          <button class="btn btn-outline btn-copy-link" type="button" style="width:100%;">
+            Copy Direct Download Link
+          </button>
         </div>
-
-        <!-- Easy Installation Steps for Farmers -->
-        <div class="install-guide-box">
-          <b>📲 Quick 3-Step Installation Guide:</b>
-          <ol>
-            <li>Tap <b>Direct APK Download</b> above or scan the QR Code.</li>
-            <li>When download finishes, tap the notification to open the file.</li>
-            <li>If Android asks to <i>"Allow from this source"</i>, enable it and tap <b>Install</b>.</li>
-          </ol>
-        </div>
-
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <!-- =========================================================================
-       Modals: 2. Terms & Conditions Modal
-       ========================================================================= -->
-  <div id="termsModal" class="modal-backdrop">
-    <div class="modal-window">
-      <div class="modal-header">
-        <h3 class="modal-title">Terms & Conditions</h3>
-        <button class="modal-close-btn" aria-label="Close dialog">✕</button>
+  <dialog id="datasetModal" class="fd-dialog" closedby="any" aria-labelledby="datasetModalTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="datasetModalTitle" class="dialog-title">AI Datasets &amp; Clinical Advisory</h2>
+        <button class="icon-btn dialog-close" type="button" aria-label="Close dataset modal">&times;</button>
       </div>
-      <div class="modal-body legal-content">
-        <h4>1. Agricultural Advisory Disclaimer</h4>
-        <p>
-          Fasal Drishti AI is designed as a digital agronomic decision-support system. While our multimodal Gemini and NVIDIA AI vision models strive for highest precision, farmers and users are advised to verify extreme chemical applications with local agricultural extension officers or certified KVK agronomists.
-        </p>
+      <div class="dialog-body">
+        <div class="dataset-item">
+          <strong>1. PlantVillage Curated Repository (54,305 Images)</strong>
+          <p>38 plant pathology classes spanning Tomato, Potato, Corn, Apple, Grape, Pepper, and Healthy baseline cohorts.</p>
+        </div>
+        <div class="dataset-item">
+          <strong>2. Rice &amp; Wheat Domain Cohorts</strong>
+          <p>Specialized leaf blight, blast, brown spot, and rust datasets distilled into dedicated FP16/INT8 TFLite models.</p>
+        </div>
+        <div class="dataset-item">
+          <strong>3. ICAR Agronomy Dosage Standards</strong>
+          <p>Calibrated Urea, DAP, MOP, and bio-remedy schedules mapped to Indian soil and regional land units.</p>
+        </div>
 
-        <h4>2. Safe Chemical Usage</h4>
-        <p>
-          Always wear protective gloves and face masks when preparing and spraying chemical fungicides or pesticides. Ensure safe disposal of empty containers as per statutory environmental guidelines.
-        </p>
-
-        <h4>3. Free & Open Access</h4>
-        <p>
-          Fasal Drishti AI is distributed free of charge for Indian farmers, researchers, and students. Commercial resale of this application without open-source attribution is prohibited.
-        </p>
+        <div class="warn-box">
+          <strong>Offline Mode Notice:</strong> Offline TFLite diagnosis can only identify diseases present in the embedded 38-class dataset and does not guarantee 100% accuracy under poor lighting, occlusion, or novel field pathogens.
+        </div>
+        <div class="info-box">
+          <strong>Online Verification Advisory:</strong> Even when using Gemini 2.5 or NVIDIA NIM cloud verification, always consult a certified agricultural officer or Krishi Vigyan Kendra (KVK) before applying chemical pesticides.
+        </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <!-- =========================================================================
-       Modals: 3. Privacy Policy Modal
-       ========================================================================= -->
-  <div id="privacyModal" class="modal-backdrop">
-    <div class="modal-window">
-      <div class="modal-header">
-        <h3 class="modal-title">Privacy Policy</h3>
-        <button class="modal-close-btn" aria-label="Close dialog">✕</button>
+  <dialog id="termsModal" class="fd-dialog" closedby="any" aria-labelledby="termsModalTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="termsModalTitle" class="dialog-title">Terms of Use</h2>
+        <button class="icon-btn dialog-close" type="button" aria-label="Close terms modal">&times;</button>
       </div>
-      <div class="modal-body legal-content">
-        <h4>1. User Privacy & Data Protection Guarantee</h4>
-        <p>
-          Fasal Drishti AI prioritizes user privacy. All personal crop diagnostic histories and conversational chats with AI Salah are stored securely inside your phone's encrypted on-device SQLite database.
-        </p>
-
-        <h4>2. Camera & Audio Permissions</h4>
-        <p>
-          Camera access is strictly utilized in real-time to capture leaf samples inside the reticle. Audio microphone access is only triggered when you tap the voice microphone icon to speak with the AI Salahkar.
-        </p>
-
-        <h4>3. Zero Third-Party Advertising</h4>
-        <p>
-          Fasal Drishti AI contains zero third-party ads, zero tracking pixels, and does not sell or monetize farmer agricultural records.
-        </p>
+      <div class="dialog-body">
+        <p>Fasal Drishti AI is an educational and agricultural decision-support tool. AI-generated disease detections and dosage suggestions are advisory in nature and should be verified with a qualified agronomist prior to large-scale chemical application.</p>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <!-- =========================================================================
-       Modals: 4. Model Datasets & Clinical Advisory Modal
-       ========================================================================= -->
-  <div id="datasetModal" class="modal-backdrop">
-    <div class="modal-window modal-large">
-      <div class="modal-header">
-        <div>
-          <h3 class="modal-title">Model Datasets, Offline Scope &amp; Clinical Advisory</h3>
-          <p style="font-size: 0.85rem; color: var(--slate-500); margin-top: 4px;">
-            Scientific training data inventory, on-device Edge limitations, and mandatory agricultural verification protocol.
-          </p>
-        </div>
-        <button class="modal-close-btn" aria-label="Close dialog">✕</button>
+  <dialog id="privacyModal" class="fd-dialog" closedby="any" aria-labelledby="privacyModalTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="privacyModalTitle" class="dialog-title">Privacy Policy</h2>
+        <button class="icon-btn dialog-close" type="button" aria-label="Close privacy modal">&times;</button>
       </div>
-      <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
-        
-        <!-- Warning Box 1: Offline Edge AI Scope & Diagnostic Boundaries -->
-        <div class="warning-callout-box">
-          <div class="warning-callout-title">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            <span>Notice: Offline Edge AI Scope &amp; Diagnostic Limitations</span>
-          </div>
-          <ul style="margin-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.88rem;">
-            <li>
-              <b>Strict Trained Dataset Bounds:</b> In 100% offline mode without internet connectivity, disease diagnosis executes exclusively on quantized on-device Edge TFLite models (<code>MobileNetV2</code> &amp; <code>EfficientNet</code> int8/fp16). The offline engine <b>can only detect and classify crops and diseases that are explicitly present in its trained dataset</b> (cataloged below). It cannot diagnose uncataloged plant species, novel pest vectors, or non-crop foliage.
-            </li>
-            <li>
-              <b>No 100% Diagnostic Accuracy Guarantee:</b> On-device edge classification does not guarantee 100% diagnostic accuracy. Image blur, extreme sunlight glare, overlapping leaf infections, or dirty camera lenses can produce false positives or lower confidence. Offline predictions must always be treated as preliminary screening indicators.
-            </li>
-          </ul>
-        </div>
-
-        <!-- Warning Box 2: Online Verification & Professional Consultation Advisory -->
-        <div class="advisory-callout-box">
-          <div class="advisory-callout-title">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-            <span>Professional Agronomy Advisory: Mandatory Expert Cross-Verification</span>
-          </div>
-          <ul style="margin-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.88rem;">
-            <li>
-              <b>Advisory Decision-Support:</b> Even when utilizing Online Mode with Dual Google Gemini 2.5 Flash and NVIDIA Llama-3-Vision multimodal reasoning, all AI outputs are decision-support guidelines, not infallible biochemical decrees.
-            </li>
-            <li>
-              <b>Mandatory Certified Agronomist Review:</b> Before purchasing expensive commercial chemical pesticides, preparing concentrated systemic fungicides, or taking irreversible operational steps on high-stakes agricultural acreage, <b>farmers and users are strongly advised to cross-verify the diagnosis with a certified agricultural extension officer, local KVK (Krishi Vigyan Kendra) agronomist, or Kisan Call Center (1800-180-1551) specialist.</b>
-            </li>
-          </ul>
-        </div>
-
-        <!-- Section: Supported Training Datasets & Pathology Directory -->
-        <div>
-          <h4 style="font-size: 1.1rem; font-weight: 800; color: var(--slate-900); margin-bottom: 12px;">
-            📚 Supported Training Datasets &amp; Crop Disease Directory
-          </h4>
-          
-          <div class="dataset-cards-container">
-            
-            <!-- Dataset 1: Baseline Agronomy (PlantVillage & Regional Indian Crops) -->
-            <div class="dataset-card">
-              <div class="dataset-card-header">
-                <div class="dataset-card-title">
-                  <span>🌱</span> PlantVillage &amp; Indian Agronomy Baseline
-                </div>
-                <span class="dataset-card-badge">38+ Classes • Edge TFLite</span>
-              </div>
-              <p style="font-size: 0.86rem; color: var(--slate-600); line-height: 1.5;">
-                Quantized MobileNetV2 neural vision model fine-tuned on 54,000+ curated leaf pathology specimens across 14 major crops.
-              </p>
-              <div class="dataset-crop-chips">
-                <span class="crop-chip highlight">Tomato (9 Diseases + Healthy)</span>
-                <span class="crop-chip highlight">Potato (Early &amp; Late Blight)</span>
-                <span class="crop-chip highlight">Corn / Maize (Rust &amp; Blight)</span>
-                <span class="crop-chip">Apple (Scab, Rot, Rust)</span>
-                <span class="crop-chip">Grape (Black Rot, Esca, Blight)</span>
-                <span class="crop-chip">Bell Pepper (Bacterial Spot)</span>
-                <span class="crop-chip">Orange (Citrus Greening)</span>
-                <span class="crop-chip">Peach (Bacterial Spot)</span>
-                <span class="crop-chip">Strawberry (Leaf Scorch)</span>
-                <span class="crop-chip">Squash (Powdery Mildew)</span>
-                <span class="crop-chip">Cherry</span>
-                <span class="crop-chip">Blueberry</span>
-                <span class="crop-chip">Raspberry</span>
-                <span class="crop-chip">Soybean</span>
-              </div>
-            </div>
-
-            <!-- Dataset 2: Dedicated Rice Pathology Model -->
-            <div class="dataset-card">
-              <div class="dataset-card-header">
-                <div class="dataset-card-title">
-                  <span>🌾</span> Dedicated Rice Pathology Specialized Model
-                </div>
-                <span class="dataset-card-badge">8 Specific Classes • FP16</span>
-              </div>
-              <p style="font-size: 0.86rem; color: var(--slate-600); line-height: 1.5;">
-                High-resolution field dataset focused exclusively on paddy/rice epidemics across Indian monsoon belts.
-              </p>
-              <div class="dataset-crop-chips">
-                <span class="crop-chip highlight">Bacterial Leaf Blight</span>
-                <span class="crop-chip highlight">Brown Spot</span>
-                <span class="crop-chip highlight">Leaf Blast</span>
-                <span class="crop-chip">Leaf Scald</span>
-                <span class="crop-chip">Narrow Brown Leaf Spot</span>
-                <span class="crop-chip">Rice Hispa</span>
-                <span class="crop-chip">Sheath Blight</span>
-                <span class="crop-chip">Healthy Rice Leaf</span>
-              </div>
-            </div>
-
-            <!-- Dataset 3: Dedicated Wheat Pathology Model -->
-            <div class="dataset-card">
-              <div class="dataset-card-header">
-                <div class="dataset-card-title">
-                  <span>🌾</span> Dedicated Wheat Pathology Specialized Model
-                </div>
-                <span class="dataset-card-badge">11 Specific Classes • FP16</span>
-              </div>
-              <p style="font-size: 0.86rem; color: var(--slate-600); line-height: 1.5;">
-                Trained on comprehensive rust and blast variations across northern Indian Rabi cropping cycles.
-              </p>
-              <div class="dataset-crop-chips">
-                <span class="crop-chip highlight">Wheat Blast</span>
-                <span class="crop-chip highlight">Yellow / Stripe Rust</span>
-                <span class="crop-chip highlight">Stem / Black Rust</span>
-                <span class="crop-chip highlight">Brown / Leaf Rust</span>
-                <span class="crop-chip">Leaf Blight</span>
-                <span class="crop-chip">Fusarium Foot Rot</span>
-                <span class="crop-chip">Black Point</span>
-                <span class="crop-chip">Powdery Mildew</span>
-                <span class="crop-chip">Healthy Wheat Leaf</span>
-              </div>
-            </div>
-
-            <!-- Dataset 4: Cloud Multimodal Reasoning (40+ Crops) -->
-            <div class="dataset-card">
-              <div class="dataset-card-header">
-                <div class="dataset-card-title">
-                  <span>☁️</span> Dual Cloud Multimodal Reasoning Domain
-                </div>
-                <span class="dataset-card-badge">40+ Crops • Gemini &amp; NVIDIA</span>
-              </div>
-              <p style="font-size: 0.86rem; color: var(--slate-600); line-height: 1.5;">
-                Zero-shot and few-shot agricultural chain-of-thought vision reasoning for crops and pest vectors beyond local TFLite weights.
-              </p>
-              <div class="dataset-crop-chips">
-                <span class="crop-chip">Cotton (Pink Bollworm &amp; CLCuD)</span>
-                <span class="crop-chip">Sugarcane (Red Rot &amp; Smut)</span>
-                <span class="crop-chip">Mustard / Rapeseed</span>
-                <span class="crop-chip">Pulses / Gram / Chana (Wilt &amp; Pod Borer)</span>
-                <span class="crop-chip">Groundnut / Peanut (Tikka)</span>
-                <span class="crop-chip">Onion / Garlic (Purple Blotch)</span>
-                <span class="crop-chip">Mango &amp; Guava</span>
-                <span class="crop-chip">Chilli &amp; Brinjal / Eggplant</span>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
+      <div class="dialog-body">
+        <p>Offline leaf scans and local history are processed and stored directly on your smartphone in an encrypted SQLite Room database. Cloud verification requests only transmit the selected image when you explicitly trigger online analysis.</p>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <!-- Main JavaScript File -->
+  <div id="toast" class="toast" role="status" aria-live="polite">Link copied to clipboard!</div>
+
   <script src="script.js"></script>
 </body>
 </html>
