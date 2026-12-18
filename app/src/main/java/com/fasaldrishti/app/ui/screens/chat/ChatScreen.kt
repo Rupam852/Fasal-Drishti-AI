@@ -287,15 +287,35 @@ fun ChatScreen(
 
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    Text(
-                        text = "AI Salahkar",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp
-                        ),
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
+                    Column {
+                        Text(
+                            text = "AI Advisor",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.5.sp
+                            ),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(EmeraldPrimary)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "Online • 4-Engine AI",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f),
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                    }
 
                     Spacer(modifier = Modifier.weight(1f))
 
@@ -604,8 +624,8 @@ fun ChatScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-                    shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 4.dp
+                    border = androidx.compose.foundation.BorderStroke(1.2.dp, EmeraldPrimary.copy(alpha = 0.28f)),
+                    shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 6.dp
                 ) {
                     Row(
                         modifier = Modifier
@@ -1050,11 +1070,11 @@ private fun ChatMessageBubble(
             shape = RoundedCornerShape(
                 topStart = 20.dp,
                 topEnd = 20.dp,
-                bottomStart = if (isUser) 20.dp else 4.dp,
-                bottomEnd = if (isUser) 4.dp else 20.dp
+                bottomStart = if (isUser) 20.dp else 6.dp,
+                bottomEnd = if (isUser) 6.dp else 20.dp
             ),
             color = when {
-                isUser -> EmeraldPrimary
+                isUser -> Color.Transparent
                 isError && isApiKeyError -> SolarGold.copy(alpha = 0.08f)
                 isError -> CrimsonCoral.copy(alpha = 0.08f)
                 else -> MaterialTheme.colorScheme.surface
@@ -1063,10 +1083,26 @@ private fun ChatMessageBubble(
                 isUser -> null
                 isError && isApiKeyError -> androidx.compose.foundation.BorderStroke(1.2.dp, SolarGold.copy(alpha = 0.6f))
                 isError -> androidx.compose.foundation.BorderStroke(1.2.dp, CrimsonCoral.copy(alpha = 0.6f))
-                else -> androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                else -> androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
             },
             shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 2.dp,
-            modifier = Modifier.widthIn(max = 320.dp)
+            modifier = Modifier
+                .widthIn(max = 320.dp)
+                .then(
+                    if (isUser) {
+                        Modifier.background(
+                            brush = Brush.linearGradient(
+                                colors = listOf(Color(0xFF10B981), Color(0xFF059669))
+                            ),
+                            shape = RoundedCornerShape(
+                                topStart = 20.dp,
+                                topEnd = 20.dp,
+                                bottomStart = 20.dp,
+                                bottomEnd = 6.dp
+                            )
+                        )
+                    } else Modifier
+                )
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
                 // Attached Images in Bubble (Supports 1, 2, or 3 images with clickable zoom)
@@ -1129,7 +1165,7 @@ private fun ChatMessageBubble(
                 Text(
                     text = formattedText,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        color = if (isUser) Color.White else MaterialTheme.colorScheme.onSurface,
                         lineHeight = 22.sp,
                         fontSize = 14.5.sp
                     )
@@ -1198,14 +1234,47 @@ private fun ChatMessageBubble(
                     }
                 }
 
-                // Speaker / Audio Playback Button for AI responses (when not error)
+                // Copy + Speaker / Audio Playback Buttons for AI responses (when not error)
                 if (!isUser && !isError) {
+                    val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
+                    val bubbleContext = LocalContext.current
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Surface(
+                            onClick = {
+                                clipboardManager.setText(AnnotatedString(message.text.replace("**", "").replace("*", "")))
+                                Toast.makeText(bubbleContext, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ContentCopy,
+                                    contentDescription = "Copy",
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Copy",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                    )
+                                )
+                            }
+                        }
+
                         Surface(
                             onClick = { onToggleSpeak(message.text, message.id) },
                             shape = RoundedCornerShape(10.dp),
