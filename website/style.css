@@ -66,6 +66,7 @@
 html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
 body {
@@ -73,7 +74,7 @@ body {
   background-color: var(--bg-page);
   color: var(--text-primary);
   line-height: 1.65;
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -115,15 +116,17 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   color: var(--emerald-400);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
+  max-width: 100%;
+  flex-wrap: wrap;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="light"]) .eyebrow {
@@ -318,6 +321,12 @@ button {
   display: block;
 }
 
+@media (max-width: 520px) {
+  .header-download-btn {
+    display: none;
+  }
+}
+
 @media (min-width: 900px) {
   #menuBtn { display: none; }
 }
@@ -469,8 +478,17 @@ button {
   justify-content: center;
 }
 
+.hero-grid > *,
+.bento-grid > *,
+.steps-grid > *,
+.stack-box > *,
+.team-grid > *,
+.cta-banner > * {
+  min-width: 0;
+}
+
 .phone-frame {
-  width: 310px;
+  width: min(310px, 100%);
   border-radius: 34px;
   padding: 12px;
   background: linear-gradient(160deg, #1A2B22, #0A120D);
