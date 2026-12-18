@@ -6,7 +6,12 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
@@ -61,6 +66,7 @@ class MainActivity : ComponentActivity() {
             val isConnected by app.networkMonitor.isConnected.collectAsState()
 
             val themeMode by app.themeManager.themeMode.collectAsState()
+            val isGlassDesign by app.themeManager.isGlassDesignEnabled.collectAsState()
             val currentLanguage by app.languageManager.currentLanguage.collectAsState()
             val isDarkTheme = when (themeMode) {
                 com.fasaldrishti.app.data.local.ThemeMode.LIGHT -> false
@@ -76,31 +82,55 @@ class MainActivity : ComponentActivity() {
                 fontScale = 1.0f
             )
 
-            FasalDrishtiTheme(darkTheme = isDarkTheme) {
+            FasalDrishtiTheme(darkTheme = isDarkTheme, glassDesign = isGlassDesign) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalDensity provides normalizedDensity,
                     com.fasaldrishti.app.ui.localization.LocalAppStrings provides com.fasaldrishti.app.ui.localization.getAppStrings(currentLanguage)
                 ) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background
+                    val baseBg = if (isDarkTheme) Color(0xFF070D0A) else Color(0xFFF0F6F2)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(baseBg)
+                            .then(
+                                if (isGlassDesign) {
+                                    Modifier.background(
+                                        brush = Brush.radialGradient(
+                                            colors = if (isDarkTheme) {
+                                                listOf(Color(0x3310B981), Color(0x18F59E0B), Color.Transparent)
+                                            } else {
+                                                listOf(Color(0x2E10B981), Color(0x20F59E0B), Color.Transparent)
+                                            },
+                                            center = Offset(220f, 260f),
+                                            radius = 950f
+                                        )
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            )
                     ) {
-                        AppNavHost(
-                            scanRepository = app.scanRepository,
-                            authRepository = app.authRepository,
-                            diseaseRepository = app.diseaseRepository,
-                            reminderRepository = app.reminderRepository,
-                            updateManager = app.updateManager,
-                            weatherManager = app.weatherManager,
-                            themeManager = app.themeManager,
-                            languageManager = app.languageManager,
-                            scanSettingsManager = app.scanSettingsManager,
-                            networkMonitor = app.networkMonitor,
-                            geminiClient = app.geminiClient,
-                            nvidiaClient = app.nvidiaClient,
-                            pendingDestination = pendingDestination,
-                            onClearPendingDestination = { pendingDestinationState.value = null }
-                        )
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = if (isGlassDesign) Color.Transparent else MaterialTheme.colorScheme.background
+                        ) {
+                            AppNavHost(
+                                scanRepository = app.scanRepository,
+                                authRepository = app.authRepository,
+                                diseaseRepository = app.diseaseRepository,
+                                reminderRepository = app.reminderRepository,
+                                updateManager = app.updateManager,
+                                weatherManager = app.weatherManager,
+                                themeManager = app.themeManager,
+                                languageManager = app.languageManager,
+                                scanSettingsManager = app.scanSettingsManager,
+                                networkMonitor = app.networkMonitor,
+                                geminiClient = app.geminiClient,
+                                nvidiaClient = app.nvidiaClient,
+                                pendingDestination = pendingDestination,
+                                onClearPendingDestination = { pendingDestinationState.value = null }
+                            )
+                        }
                     }
                 }
             }

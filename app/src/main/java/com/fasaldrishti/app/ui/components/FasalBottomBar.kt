@@ -47,20 +47,36 @@ fun FasalBottomBar(
             .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
+        val isGlass = com.fasaldrishti.app.ui.theme.LocalGlassDesign.current
         // Floating Frosted Glass Capsule
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(68.dp)
                 .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                    width = if (isGlass) 1.25.dp else 1.dp,
+                    brush = if (isGlass) {
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.45f),
+                                EmeraldPrimary.copy(alpha = 0.35f),
+                                Color.White.copy(alpha = 0.15f)
+                            )
+                        )
+                    } else {
+                        Brush.linearGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                            )
+                        )
+                    },
                     shape = RoundedCornerShape(34.dp)
                 ),
             shape = RoundedCornerShape(34.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-            shadowElevation = 18.dp,
-            tonalElevation = 6.dp
+            color = if (isGlass) MaterialTheme.colorScheme.surface.copy(alpha = 0.74f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+            shadowElevation = if (isGlass) 22.dp else 18.dp,
+            tonalElevation = if (isGlass) 10.dp else 6.dp
         ) {
             Row(
                 modifier = Modifier

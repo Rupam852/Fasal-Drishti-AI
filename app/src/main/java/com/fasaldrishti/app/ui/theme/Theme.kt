@@ -7,7 +7,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
@@ -57,12 +59,64 @@ private val LightColorScheme = lightColorScheme(
     onError = Color.White
 )
 
+val LocalGlassDesign = compositionLocalOf { false }
+
+private val GlassDarkColorScheme = darkColorScheme(
+    primary = EmeraldPrimary,
+    onPrimary = ObsidianVoid,
+    primaryContainer = EmeraldContainerDark.copy(alpha = 0.72f),
+    onPrimaryContainer = EmeraldPrimary,
+    secondary = SolarGold,
+    onSecondary = ObsidianVoid,
+    secondaryContainer = SolarContainerDark.copy(alpha = 0.72f),
+    onSecondaryContainer = SolarGoldVariant,
+    tertiary = NeonLime,
+    background = Color.Transparent,
+    onBackground = TextPrimaryDark,
+    surface = Color(0xBA101D16),
+    onSurface = TextPrimaryDark,
+    surfaceVariant = Color(0x991A2E23),
+    onSurfaceVariant = TextSecondaryDark,
+    outline = Color(0x524ADE9E),
+    error = CrimsonCoral,
+    errorContainer = CrimsonContainerDark.copy(alpha = 0.75f),
+    onError = Color.White
+)
+
+private val GlassLightColorScheme = lightColorScheme(
+    primary = EmeraldDark,
+    onPrimary = Color.White,
+    primaryContainer = EmeraldContainerLight.copy(alpha = 0.78f),
+    onPrimaryContainer = EmeraldDark,
+    secondary = SolarGold,
+    onSecondary = Color.White,
+    secondaryContainer = SolarContainerLight.copy(alpha = 0.80f),
+    onSecondaryContainer = Color(0xFF78350F),
+    tertiary = NeonLime,
+    background = Color.Transparent,
+    onBackground = TextPrimaryLight,
+    surface = Color(0xCCFFFFFF),
+    onSurface = TextPrimaryLight,
+    surfaceVariant = Color(0xA6E4F1EA),
+    onSurfaceVariant = TextSecondaryLight,
+    outline = Color(0x4D059669),
+    error = CrimsonCoral,
+    errorContainer = CrimsonContainerLight.copy(alpha = 0.80f),
+    onError = Color.White
+)
+
 @Composable
 fun FasalDrishtiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    glassDesign: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val colorScheme = when {
+        glassDesign && darkTheme -> GlassDarkColorScheme
+        glassDesign && !darkTheme -> GlassLightColorScheme
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -76,10 +130,12 @@ fun FasalDrishtiTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        shapes = Shapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalGlassDesign provides glassDesign) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            shapes = Shapes,
+            content = content
+        )
+    }
 }

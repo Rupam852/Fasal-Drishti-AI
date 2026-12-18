@@ -53,6 +53,7 @@ fun SettingsScreen(
     val settingsPrefs = remember { context.getSharedPreferences("fasal_settings_prefs", android.content.Context.MODE_PRIVATE) }
     val strings = LocalAppStrings.current
     val selectedTheme by themeManager.themeMode.collectAsState()
+    val isGlassDesign by themeManager.isGlassDesignEnabled.collectAsState()
     val selectedLanguage by languageManager.currentLanguage.collectAsState()
     var showLanguageDialog by remember { mutableStateOf(false) }
 
@@ -234,6 +235,82 @@ fun SettingsScreen(
                                 isSelected = selectedTheme == ThemeMode.SYSTEM,
                                 onClick = { themeManager.setThemeMode(ThemeMode.SYSTEM) },
                                 modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // Material 3 Glass Design Toggle (OFF by default after update)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { themeManager.setGlassDesignEnabled(!isGlassDesign) }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(EmeraldPrimary.copy(alpha = 0.14f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = EmeraldPrimary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "Material 3 Glass Design",
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = EmeraldPrimary.copy(alpha = 0.16f)
+                                        ) {
+                                            Text(
+                                                text = "NEW",
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = EmeraldPrimary
+                                                )
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = "Frosted translucent Material 3 surfaces & ambient glow",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                                            fontSize = 11.5.sp
+                                        )
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = isGlassDesign,
+                                onCheckedChange = { themeManager.setGlassDesignEnabled(it) },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = EmeraldPrimary
+                                )
                             )
                         }
                     }
