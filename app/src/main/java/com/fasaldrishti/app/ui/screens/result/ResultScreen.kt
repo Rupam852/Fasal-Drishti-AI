@@ -804,7 +804,7 @@ fun ResultScreen(
                                                 if (app != null && !isPredictingRisk) {
                                                     predictingRiskScanIds = predictingRiskScanIds + scan.id
                                                     screenScope.launch {
-                                                        val targetLang = app.languageManager.currentLanguage.value.englishName
+                                                        val targetLang = app.languageManager.diagnosisLanguage.value.englishName
                                                         val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). For ${scan.cropName} with $effectiveDiseaseName (severity ${scan.severity}), humidity ${weather.humidity}%, rain chance ${weather.rainProbability}%, wind ${weather.windSpeed} km/h: give a concise 3-bullet spread risk forecast and immediate preventive steps for the next 5 days."
                                                         val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                             app = app,
@@ -945,7 +945,7 @@ fun ResultScreen(
                                                 customSymptoms = effectiveSymptoms,
                                                 customTreatment = effectiveTreatment,
                                                 customPrevention = effectivePrevention,
-                                                languageCode = uiState.currentLanguage.code
+                                                languageCode = app?.languageManager?.pdfLanguage?.value?.code ?: uiState.currentLanguage.code
                                             )
                                         }
                                         if (pdfFile != null) {

@@ -274,7 +274,7 @@ fun GovtSchemesScreen(
                                     if (app != null && !isSchemeMatching) {
                                         isSchemeMatching = true
                                         screenScope.launch {
-                                            val targetLang = app.languageManager.currentLanguage.value.englishName
+                                            val targetLang = app.languageManager.diagnosisLanguage.value.englishName
                                             val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). Farmer profile — State: ${schemeStateInput.ifBlank { "India" }}, Land: ${schemeAcresInput.ifBlank { "2" }} acres, Crop: ${schemeCropInput.ifBlank { "Mixed crops" }}. List the top 4 Indian government schemes they are eligible for (e.g. PM-KISAN, PMFBY, KCC, state subsidies) with benefit amount, key documents, and short apply steps."
                                             val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                 app = app,

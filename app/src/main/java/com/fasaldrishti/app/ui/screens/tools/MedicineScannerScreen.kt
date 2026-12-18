@@ -81,7 +81,7 @@ fun MedicineScannerScreen(
                     • Safety Warning & Pre-Harvest Interval (PHI)
                     If the photo is NOT a medicine/pesticide/fertilizer label, say so clearly and ask the user to retake the label photo.
                 """.trimIndent()
-                val lang = app.languageManager.currentLanguage.value.englishName
+                val lang = app.languageManager.diagnosisLanguage.value.englishName
                 val res = SmartAiHelper.ask(
                     app = app,
                     contextTitle = "Agricultural Medicine Label Scanner",

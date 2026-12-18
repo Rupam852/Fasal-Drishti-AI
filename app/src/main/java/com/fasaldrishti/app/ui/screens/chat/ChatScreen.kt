@@ -133,11 +133,25 @@ fun ChatScreen(
         }
     }
 
+    val appInstance = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
+    val preferredChatLang = appInstance?.languageManager?.chatLanguage?.collectAsState()?.value
+    val preferredVoiceLang = appInstance?.languageManager?.voiceLanguage?.collectAsState()?.value
+
+    LaunchedEffect(preferredChatLang) {
+        if (preferredChatLang != null) {
+            val mapped = if (preferredChatLang.code == "en") "English"
+            else "${preferredChatLang.nativeName} (${preferredChatLang.englishName})"
+            viewModel.setResponseLanguage(mapped)
+        }
+    }
+
     val audioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            voiceAssistant.startListening(languageCode = uiState.selectedLanguage) { recognized ->
+            voiceAssistant.startListening(
+                languageCode = preferredVoiceLang?.englishName ?: uiState.selectedLanguage
+            ) { recognized ->
                 inputText = recognized
             }
         }
@@ -289,10 +303,10 @@ fun ChatScreen(
 
                     Column {
                         Text(
-                            text = "AI Advisor",
+                            text = strings.chatTitle,
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.5.sp
+                                fontSize = 15.sp
                             ),
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -705,7 +719,9 @@ fun ChatScreen(
                                     ) == PackageManager.PERMISSION_GRANTED
 
                                     if (hasPermission) {
-                                        voiceAssistant.startListening(languageCode = uiState.selectedLanguage) { recognized ->
+                                        voiceAssistant.startListening(
+                                            languageCode = preferredVoiceLang?.englishName ?: uiState.selectedLanguage
+                                        ) { recognized ->
                                             inputText = recognized
                                         }
                                     } else {
@@ -922,7 +938,11 @@ fun ChatScreen(
                     message = message,
                     isSpeaking = isSpeaking && currentlySpeakingId == message.id,
                     onToggleSpeak = { text, id ->
-                        voiceAssistant.speak(text, id, uiState.selectedLanguage)
+                        voiceAssistant.speak(
+                            text,
+                            id,
+                            preferredVoiceLang?.englishName ?: uiState.selectedLanguage
+                        )
                     },
                     onRetry = { id, query ->
                         viewModel.retryFailedMessage(id, query)

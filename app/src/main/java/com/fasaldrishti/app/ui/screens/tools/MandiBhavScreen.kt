@@ -559,7 +559,7 @@ fun MandiBhavScreen(
                                                     val topSample = filteredRecords.take(8).joinToString("; ") {
                                                         "${it.commodity} @ ${it.market} (${it.district}): ₹${it.modalPrice}/Qtl"
                                                     }
-                                                    val targetLang = app.languageManager.currentLanguage.value.englishName
+                                                    val targetLang = app.languageManager.diagnosisLanguage.value.englishName
                                                     val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). State: ${capturedState ?: "India"}. Farmer has $capturedQty quintals. Live APMC rates: $topSample. Tell briefly (3-4 clean bullets, no excessive markdown): which mandi gives the best estimated revenue, expected gross total, and whether to sell now or hold 3-5 days."
                                                     val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                         app = app,
