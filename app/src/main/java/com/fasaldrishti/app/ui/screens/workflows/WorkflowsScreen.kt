@@ -1,22 +1,20 @@
 package com.fasaldrishti.app.ui.screens.workflows
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -24,1528 +22,652 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fasaldrishti.app.ui.theme.EmeraldDark
 import com.fasaldrishti.app.ui.theme.EmeraldPrimary
+import com.fasaldrishti.app.ui.theme.SolarGold
+import kotlinx.coroutines.delay
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
-data class WorkflowNode(
-    val stepNumber: String,
+data class FlowNode(
+    val id: String,
+    val step: String,
     val title: String,
     val subtitle: String,
-    val description: String,
-    val techStack: String,
-    val inputSpec: String,
-    val outputSpec: String,
-    val latencySpec: String,
+    val tech: String,
+    val latency: String,
     val icon: ImageVector,
-    val isDecisionNode: Boolean = false,
-    val branchA: String? = null,
-    val branchB: String? = null
+    val xDp: Float,
+    val yDp: Float,
+    val isDecision: Boolean = false
+)
+
+data class FlowEdge(
+    val fromId: String,
+    val toId: String,
+    val packetLabel: String
 )
 
 data class AppWorkflow(
     val id: String,
     val title: String,
-    val shortName: String,
     val category: String,
     val icon: ImageVector,
     val summary: String,
     val totalLatency: String,
-    val capabilityBadge: String,
-    val nodes: List<WorkflowNode>
+    val nodes: List<FlowNode>,
+    val edges: List<FlowEdge>
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkflowsScreen(
     onNavigateBack: () -> Unit
 ) {
-    val workflows = remember {
-        listOf(
-            AppWorkflow(
-                id = "diagnosis",
-                title = "Crop Disease Diagnosis Pipeline",
-                shortName = "Crop Diagnosis Engine",
-                category = "Core AI Vision Engine",
-                icon = Icons.Default.CameraAlt,
-                summary = "End-to-end diagnosis flow: from camera viewfinder capture to on-device TFLite neural inference, Room DB dossier matching, and cloud multimodal 2nd opinion.",
-                totalLatency = "~85ms (Offline) / ~1.4s (Cloud)",
-                capabilityBadge = "⚡ Hybrid Zero-Latency",
-                nodes = listOf(
-                    WorkflowNode(
-                        stepNumber = "01",
-                        title = "Specimen Acquisition & Framing",
-                        subtitle = "CameraX High-Speed Sensor Capture",
-                        description = "Captures leaf image via CameraX or selects from device gallery. Focuses crop area using aspect-ratio bounding box to isolate infected foliage from background clutter.",
-                        techStack = "Android CameraX API • Intent Picker",
-                        inputSpec = "Raw Camera Sensor Stream (1080p/4K)",
-                        outputSpec = "Specimen Bitmap (RGB_8888)",
-                        latencySpec = "< 20ms",
-                        icon = Icons.Default.CameraAlt
-                    ),
-                    WorkflowNode(
-                        stepNumber = "02",
-                        title = "On-Device Preprocessing & Tensor Normalization",
-                        subtitle = "Matrix Scaling & Channel Normalization",
-                        description = "Center-crops the region of interest, downsamples to exactly 224x224 pixels with bilinear sampling, and converts 8-bit integer RGB channels to Float32 values normalized between [0.0, 1.0].",
-                        techStack = "Android Graphics Matrix • ByteBuffer",
-                        inputSpec = "High-Res Bitmap",
-                        outputSpec = "1 x 224 x 224 x 3 Float32 Tensor",
-                        latencySpec = "~8ms",
-                        icon = Icons.Default.Tune
-                    ),
-                    WorkflowNode(
-                        stepNumber = "03",
-                        title = "Dual-Engine TFLite Neural Inference",
-                        subtitle = "Specialist & Base Model Routing",
-                        description = "Smart Model Router checks target crop. Routes Rice to specialized Rice model (rice_leaf_disease.tflite), Wheat to Wheat model (wheat_leaf_disease.tflite), or 46-class Multi-Crop MobileNetV3 engine. Accelerated with Android NNAPI GPU/NPU delegates.",
-                        techStack = "TensorFlow Lite C++ Runtime • NNAPI Delegate",
-                        inputSpec = "224x224 Float32 Tensor Buffer",
-                        outputSpec = "62-Class Softmax Probability Array",
-                        latencySpec = "~45ms (On-Device)",
-                        icon = Icons.Default.Memory
-                    ),
-                    WorkflowNode(
-                        stepNumber = "04",
-                        title = "Offline Practical Dossier Retrieval",
-                        subtitle = "Room SQLite 4-Point Prescription Guide",
-                        description = "Matches predicted disease class with local database. Automatically retrieves active chemical salt, 15L knapsack tank dose, per-acre volume, spray timing, resistance rotation, and organic bio-remedies.",
-                        techStack = "Room Database • Kotlin Coroutines",
-                        inputSpec = "Disease Class Key (e.g. Potato___Early_blight)",
-                        outputSpec = "Full DiseaseInfo Practical Dossier",
-                        latencySpec = "< 5ms",
-                        icon = Icons.Default.Storage
-                    ),
-                    WorkflowNode(
-                        stepNumber = "05",
-                        title = "Cloud Multimodal Verification Decision",
-                        subtitle = "Conditional 2nd-Opinion Cloud Routing",
-                        description = "If internet is available and online verification is toggled ON, the uncompressed specimen is dispatched to Google Gemini 2.5 Flash / NVIDIA NIM for secondary pathology cross-verification.",
-                        techStack = "NetworkMonitor • OkHttp • Gemini REST API",
-                        inputSpec = "Device Network Capability State",
-                        outputSpec = "Verification Status Badge + Enriched Dosage",
-                        latencySpec = "Instant (Offline) / ~1.2s (Online)",
-                        icon = Icons.AutoMirrored.Filled.AltRoute,
-                        isDecisionNode = true,
-                        branchA = "Offline: Bypass Cloud -> Instant On-Device Result (<5ms)",
-                        branchB = "Online: Gemini / NVIDIA 2nd Multimodal Verification (~1.2s)"
-                    ),
-                    WorkflowNode(
-                        stepNumber = "06",
-                        title = "Diagnosis Dossier & Action Hub Presentation",
-                        subtitle = "Interactive Medical Result Screen",
-                        description = "Renders verified disease name, severity gauge, highlighted 15-liter knapsack pump dosage card, organic sanitation accordion, AI Salah chatbot link, and 1-click PDF download button.",
-                        techStack = "Jetpack Compose • Material 3",
-                        inputSpec = "Complete ScanRecord Entity",
-                        outputSpec = "Interactive Result Screen UI",
-                        latencySpec = "60 FPS Native UI",
-                        icon = Icons.Default.Verified
-                    )
-                )
-            ),
-            AppWorkflow(
-                id = "hybrid",
-                title = "Hybrid Offline/Online Fallback Engine",
-                shortName = "Offline / Cloud Hybrid",
-                category = "Resilience & Fallback Architecture",
-                icon = Icons.Default.SyncAlt,
-                summary = "Guarantees zero-failure operation in rural farmlands. If network drops or cloud APIs hit quota limits, the app seamlessly falls back to 100% on-device neural inference without user disruption.",
-                totalLatency = "0ms Downtime",
-                capabilityBadge = "🛡️ 100% Offline Resilient",
-                nodes = listOf(
-                    WorkflowNode(
-                        stepNumber = "01",
-                        title = "Connectivity State Monitoring",
-                        subtitle = "Real-Time Android Network Callbacks",
-                        description = "Continuously tracks network availability, cellular signal stability, and bandwidth via Android ConnectivityManager. Emits reactive StateFlow updates.",
-                        techStack = "ConnectivityManager • StateFlow",
-                        inputSpec = "System Network State Change Events",
-                        outputSpec = "NetworkStatus: Available | Lost | Metered",
-                        latencySpec = "< 1ms",
-                        icon = Icons.Default.Wifi
-                    ),
-                    WorkflowNode(
-                        stepNumber = "02",
-                        title = "Adaptive Path Router Decision",
-                        subtitle = "Conditional Traffic Branching",
-                        description = "Dynamically evaluates whether to dispatch cloud requests or execute 100% locally on-device based on real-time internet connectivity.",
-                        techStack = "NetworkMonitor • Dispatchers.Default",
-                        inputSpec = "NetworkStatus + User Preferences",
-                        outputSpec = "Selected Execution Pipeline",
-                        latencySpec = "< 1ms",
-                        icon = Icons.AutoMirrored.Filled.AltRoute,
-                        isDecisionNode = true,
-                        branchA = "No Internet: Route to Offline TFLite Engine (100% Local)",
-                        branchB = "Active Internet: Dispatch to Cloud API Pool"
-                    ),
-                    WorkflowNode(
-                        stepNumber = "03",
-                        title = "Multi-Key API Pool & Load Balancing",
-                        subtitle = "Dynamic Key Rotation & Failover",
-                        description = "Maintains a resilient pool of Gemini 2.5 Flash and NVIDIA Vision API keys. Distributes requests and automatically switches to backup keys if rate limits (HTTP 429) occur.",
-                        techStack = "AiConfigManager • OkHttp Interceptor",
-                        inputSpec = "Base64 Image Payload + Key Index",
-                        outputSpec = "HTTP 200 JSON Payload or Key Failover",
-                        latencySpec = "~950ms",
-                        icon = Icons.Default.Key
-                    ),
-                    WorkflowNode(
-                        stepNumber = "04",
-                        title = "Graceful Degradation & Local Fallback",
-                        subtitle = "Zero-Crash Exception Guard",
-                        description = "If the cloud times out (>8s) or network drops during upload, the catch block immediately saves the offline TFLite diagnosis and marks it with '⚡ Rapid On-Device Screening'.",
-                        techStack = "Kotlin Coroutines runCatching",
-                        inputSpec = "SocketTimeoutException / Network Drop",
-                        outputSpec = "Guaranteed Safe Offline Result",
-                        latencySpec = "< 5ms",
-                        icon = Icons.Default.Security
-                    )
-                )
-            ),
-            AppWorkflow(
-                id = "ai_salah",
-                title = "AI Salah Agronomist Consultation",
-                shortName = "AI Salah Chatbot",
-                category = "Conversational Agronomy AI",
-                icon = Icons.Default.Psychology,
-                summary = "AI Chatbot assistant that helps farmers understand exact tank dosages, crop mixing calculations, and seasonal spray advice in Hindi, Hinglish, and regional languages.",
-                totalLatency = "Streaming Responses (~900ms)",
-                capabilityBadge = "🎙️ Voice & Multilingual",
-                nodes = listOf(
-                    WorkflowNode(
-                        stepNumber = "01",
-                        title = "Contextual Diagnosis Payload Injection",
-                        subtitle = "Scan Metadata Memory Pre-Loading",
-                        description = "When farmer taps 'Consult AI Salah' from a diagnosis result, current scan details (crop, disease, severity, and knapsack dosage) are automatically injected into session memory.",
-                        techStack = "ScanRecord • SavedStateHandle",
-                        inputSpec = "Active Scan ID & Disease Meta",
-                        outputSpec = "Context Memory Key-Value Pairs",
-                        latencySpec = "< 2ms",
-                        icon = Icons.Default.DataArray
-                    ),
-                    WorkflowNode(
-                        stepNumber = "02",
-                        title = "Farmer Vernacular & Voice Input Processing",
-                        subtitle = "Speech-To-Text & Language Handling",
-                        description = "Accepts queries via text or microphone voice input in Hindi, Hinglish, Marathi, Bengali, Telugu, Tamil, and English. Converts voice to text via Android SpeechRecognizer.",
-                        techStack = "Android SpeechRecognizer • TextWatcher",
-                        inputSpec = "Microphone Audio Stream / User Text",
-                        outputSpec = "Sanitized Query String",
-                        latencySpec = "~250ms",
-                        icon = Icons.Default.Mic
-                    ),
-                    WorkflowNode(
-                        stepNumber = "03",
-                        title = "ICAR Agronomic System Prompt Engineering",
-                        subtitle = "Agricultural Domain Guardrails",
-                        description = "Injects strict Indian agronomy rules: standard 15-liter knapsack pump formulas, non-toxic organic alternatives, Pre-Harvest Interval (PHI) safety, and Kisan Helpline (1800-180-1551) advisory.",
-                        techStack = "Context Builder • Gemini Prompt Engine",
-                        inputSpec = "Farmer Prompt + Diagnosis Context",
-                        outputSpec = "Agronomist Guardrail Prompt",
-                        latencySpec = "< 5ms",
-                        icon = Icons.Default.Rule
-                    ),
-                    WorkflowNode(
-                        stepNumber = "04",
-                        title = "Multi-Turn Streaming Response & Audio Playback",
-                        subtitle = "Real-Time Chunk Rendering & Text-To-Speech",
-                        description = "Streams conversational agronomic advice word-by-word into chat UI. Tapping audio icon triggers Android TextToSpeech engine in the user's localized Indian dialect.",
-                        techStack = "Gemini Stream API • Android TextToSpeech",
-                        inputSpec = "Guardrail Prompt Stream",
-                        outputSpec = "Streaming Chat Bubble + Audio Playback",
-                        latencySpec = "First Token ~650ms",
-                        icon = Icons.Default.VolumeUp
-                    )
-                )
-            ),
-            AppWorkflow(
-                id = "pdf_engine",
-                title = "PDF Medical Prescription & Dossier Engine",
-                shortName = "PDF Prescription Engine",
-                category = "Document Rendering & Sharing",
-                icon = Icons.Default.Description,
-                summary = "Generates professional medical-prescription style A4 reports for Indian farmers to present directly to agricultural chemical retailers (Krishi Kendra / Agri Shops).",
-                totalLatency = "< 120ms Generation",
-                capabilityBadge = "📄 100% On-Device Offline PDF",
-                nodes = listOf(
-                    WorkflowNode(
-                        stepNumber = "01",
-                        title = "Dossier Aggregation & Extraction",
-                        subtitle = "Chemical & Organic Separation",
-                        description = "Extracts crop name, disease pathology, confidence score, and specimen photo path. Cleanly splits scan.treatment into pure chemical spray items and organic bio-remedies.",
-                        techStack = "ScanRecord • Kotlin String Parsers",
-                        inputSpec = "ScanRecord Database Entity",
-                        outputSpec = "Structured Prescription Data Map",
-                        latencySpec = "< 2ms",
-                        icon = Icons.Default.DataObject
-                    ),
-                    WorkflowNode(
-                        stepNumber = "02",
-                        title = "A4 Page Setup & Geometry Engine",
-                        subtitle = "ISO 216 Standard Canvas (595 x 842 points)",
-                        description = "Allocates native Android PdfDocument page. Computes responsive margins (Left: 28pt, Right: 567pt) with zero-overlap guarantees and vertical bounding budgets.",
-                        techStack = "android.graphics.pdf.PdfDocument",
-                        inputSpec = "595 x 842 Points A4 Geometry Target",
-                        outputSpec = "Native Canvas Reference",
-                        latencySpec = "< 4ms",
-                        icon = Icons.Default.AspectRatio
-                    ),
-                    WorkflowNode(
-                        stepNumber = "03",
-                        title = "Specimen Image Downsampling & Embedding",
-                        subtitle = "Memory-Safe Bitmap Sampling",
-                        description = "Safely loads high-resolution leaf photo with BitmapFactory inSampleSize downsampling. Renders specimen into a framed thumbnail (84x84 pt) on the right of the diagnosis card.",
-                        techStack = "BitmapFactory (inSampleSize) • Canvas",
-                        inputSpec = "High-Res JPEG / PNG File Path",
-                        outputSpec = "84x84 Scaled Embedded Bitmap",
-                        latencySpec = "~15ms",
-                        icon = Icons.Default.Image
-                    ),
-                    WorkflowNode(
-                        stepNumber = "04",
-                        title = "Collision-Free Typography & Dosage Engine",
-                        subtitle = "Hanging Indent & Water Droplet Badges",
-                        description = "Draws medical header banner, wrapped disease name (bounded to 388pt to prevent overlap), chemical RX box with 💧 15L Tank Dose badge, dedicated organic remedy box, and KVK helpline notice.",
-                        techStack = "Android Paint • Typeface • Custom Wrap Engine",
-                        inputSpec = "Parsed Prescription Bullets",
-                        outputSpec = "Collision-Free Vector Layout Canvas",
-                        latencySpec = "~25ms",
-                        icon = Icons.AutoMirrored.Filled.FormatAlignLeft
-                    ),
-                    WorkflowNode(
-                        stepNumber = "05",
-                        title = "FileProvider & 1-Click WhatsApp Sharing",
-                        subtitle = "Secure Content URI & Intent Dispatch",
-                        description = "Writes generated PDF to app cache directory. Creates a secure content:// URI via FileProvider and triggers Android ACTION_SEND sheet to share directly via WhatsApp, Telegram, or wireless printer.",
-                        techStack = "FileProvider • Intent.ACTION_SEND",
-                        inputSpec = "Rendered PDF Output Stream",
-                        outputSpec = "Secure content:// URI for Sharing",
-                        latencySpec = "~12ms",
-                        icon = Icons.Default.Share
-                    )
-                )
-            ),
-            AppWorkflow(
-                id = "weather_risk",
-                title = "Agro-Weather & Outbreak Risk Advisory",
-                shortName = "Weather & Spray Risk",
-                category = "Predictive Crop Intelligence",
-                icon = Icons.Default.WbSunny,
-                summary = "Correlates live temperature, humidity, and rainfall forecasts to calculate fungal spore germination risk and recommend ideal spray windows.",
-                totalLatency = "~450ms Refresh",
-                capabilityBadge = "🌤️ Hourly Spray Forecast",
-                nodes = listOf(
-                    WorkflowNode(
-                        stepNumber = "01",
-                        title = "GPS Geocoding & Field Coordinates",
-                        subtitle = "Low-Power Location Acquisition",
-                        description = "Retrieves farm coordinates using Google Fused Location Provider with battery-optimized coarse/fine location caching.",
-                        techStack = "FusedLocationProviderClient • Android GPS",
-                        inputSpec = "Device Hardware Location Sensor",
-                        outputSpec = "Latitude & Longitude Coordinates",
-                        latencySpec = "~150ms",
-                        icon = Icons.Default.MyLocation
-                    ),
-                    WorkflowNode(
-                        stepNumber = "02",
-                        title = "Agro-Meteorological Forecast Query",
-                        subtitle = "7-Day Hourly Climate Timeseries",
-                        description = "Queries Open-Meteo & IMD agro-climate endpoints for temperature, relative humidity, wind speed, and precipitation probability.",
-                        techStack = "WeatherManager • Retrofit / OkHttp",
-                        inputSpec = "GPS Coordinates (Lat/Long)",
-                        outputSpec = "Hourly Weather Timeseries JSON",
-                        latencySpec = "~350ms",
-                        icon = Icons.Default.Cloud
-                    ),
-                    WorkflowNode(
-                        stepNumber = "03",
-                        title = "Pathogen Outbreak Index Computation",
-                        subtitle = "Blight & Mildew Spore Germination Logic",
-                        description = "Correlates high relative humidity (>85%) and warm temperatures (18-26°C) to calculate Late Blight, Early Blight, and fungal spore infection risk levels.",
-                        techStack = "Agronomic Risk Matrix Algorithm",
-                        inputSpec = "Temperature + Humidity + Rain Probability",
-                        outputSpec = "Pathogen Risk Level: LOW | MODERATE | SEVERE",
-                        latencySpec = "< 2ms",
-                        icon = Icons.Default.Analytics
-                    ),
-                    WorkflowNode(
-                        stepNumber = "04",
-                        title = "Optimal Spray Window Recommendation",
-                        subtitle = "Wind & Rain Drift Prevention",
-                        description = "Identifies calm morning spray windows (6:30-9:30 AM with wind <10 km/h) to prevent chemical drift or rain wash-off, maximizing pesticide efficiency.",
-                        techStack = "Advisory Rule Engine",
-                        inputSpec = "Wind Velocity + Precipitation Forecast",
-                        outputSpec = "Actionable Farmer Spray Advice",
-                        latencySpec = "< 1ms",
-                        icon = Icons.Default.CheckCircle
-                    )
-                )
-            ),
-            AppWorkflow(
-                id = "mandi_rates",
-                title = "Live Mandi Bhav & APMC Rate Engine",
-                shortName = "Mandi Bhav & APMC",
-                category = "Market Logistics & Price Transparency",
-                icon = Icons.Default.Storefront,
-                summary = "Fetches real-time commodity prices from Indian mandis, tracks market yard trends, and calculates Minimum Support Price (MSP) profit margins.",
-                totalLatency = "~400ms Query",
-                capabilityBadge = "📊 Real-Time Gov Open Data",
-                nodes = listOf(
-                    WorkflowNode(
-                        stepNumber = "01",
-                        title = "Commodity & Market Selection",
-                        subtitle = "Target APMC Market Mapping",
-                        description = "Farmer selects crop commodity (e.g. Potato, Tomato, Wheat, Paddy) and chooses state or local APMC market yard.",
-                        techStack = "MandiViewModel • State Machine",
-                        inputSpec = "Commodity Name + State / APMC Code",
-                        outputSpec = "Target Market Query Parameters",
-                        latencySpec = "< 1ms",
-                        icon = Icons.Default.FilterAlt
-                    ),
-                    WorkflowNode(
-                        stepNumber = "02",
-                        title = "AGMARKNET / data.gov.in Data Synchronization",
-                        subtitle = "Government Open Data API Fetch",
-                        description = "Queries official daily arrivals, minimum price, maximum price, and prevailing modal rates per quintal directly from government open data portals.",
-                        techStack = "OkHttp • JSON Deserializer",
-                        inputSpec = "Government Portal Endpoint",
-                        outputSpec = "Sanitized Mandi Price Table",
-                        latencySpec = "~400ms",
-                        icon = Icons.Default.Sync
-                    ),
-                    WorkflowNode(
-                        stepNumber = "03",
-                        title = "MSP Variance & Market Trend Analysis",
-                        subtitle = "Profitability & Rate Trend Indicators",
-                        description = "Calculates price variance against central Minimum Support Price (MSP) benchmarks and displays green/red price trend indicators to help farmers decide when to sell.",
-                        techStack = "Economic Analysis Engine",
-                        inputSpec = "Modal Price vs Central MSP Reference",
-                        outputSpec = "Price Variance (+/- ₹/Quintal) & Trends",
-                        latencySpec = "< 2ms",
-                        icon = Icons.AutoMirrored.Filled.TrendingUp
-                    )
-                )
-            ),
-            AppWorkflow(
-                id = "background_alarms",
-                title = "Hardware Background Reminder & Auto-Update Engine",
-                shortName = "Alarms & Auto-Updater",
-                category = "System Timing & WorkManager",
-                icon = Icons.Default.Alarm,
-                summary = "Delivers precise spray reminders even on battery-optimizing Android 14/15 phones, combined with periodic 1-hour background WorkManager release checks.",
-                totalLatency = "Exact RTC_WAKEUP (0 Drift)",
-                capabilityBadge = "⏰ Hardware AlarmManager",
-                nodes = listOf(
-                    WorkflowNode(
-                        stepNumber = "01",
-                        title = "Farmer Schedule Registration",
-                        subtitle = "Spray & Inspection Timing Capture",
-                        description = "Farmer schedules 2nd spray (e.g. 7 days post-diagnosis) or weekly monitoring in their preferred native dialect (Hindi, Bengali, Marathi, etc.).",
-                        techStack = "RemindersViewModel • Room SQLite",
-                        inputSpec = "Due Timestamp + Localized Copy",
-                        outputSpec = "FarmReminder Database Record",
-                        latencySpec = "< 3ms",
-                        icon = Icons.Default.EditCalendar
-                    ),
-                    WorkflowNode(
-                        stepNumber = "02",
-                        title = "Hardware AlarmManager Registration",
-                        subtitle = "setExactAndAllowWhileIdle RTC_WAKEUP",
-                        description = "Registers hardware-level RTC alarm using setExactAndAllowWhileIdle(). Acquires CPU Partial WakeLock for 10 seconds to guarantee alert delivery during Android 14/15 Doze Mode.",
-                        techStack = "AlarmManager • PowerManager WakeLock",
-                        inputSpec = "Exact Due Epoch Millis",
-                        outputSpec = "OS Hardware Alarm PendingIntent",
-                        latencySpec = "< 5ms",
-                        icon = Icons.Default.Alarm
-                    ),
-                    WorkflowNode(
-                        stepNumber = "03",
-                        title = "Boot Auto-Recovery & Restore",
-                        subtitle = "RECEIVE_BOOT_COMPLETED Broadcast Hook",
-                        description = "When phone reboots, BootCompletedReceiver queries active non-completed reminders from Room DB and automatically reschedules every hardware alarm.",
-                        techStack = "BootCompletedReceiver • CoroutineScope",
-                        inputSpec = "ACTION_BOOT_COMPLETED Event",
-                        outputSpec = "Restored Hardware Alarms in AlarmManager",
-                        latencySpec = "< 15ms",
-                        icon = Icons.Default.RestartAlt
-                    ),
-                    WorkflowNode(
-                        stepNumber = "04",
-                        title = "1-Hour Background WorkManager Update Check",
-                        subtitle = "Network-Constrained Release Polling",
-                        description = "WorkManager checks Render API every 1 hour only when phone is actively connected to internet. Bypasses execution when offline to conserve battery.",
-                        techStack = "AppUpdateWorker • Constraints(CONNECTED)",
-                        inputSpec = "1-Hour Periodic Trigger",
-                        outputSpec = "Version Match / Newer Release Detected",
-                        latencySpec = "~450ms (When Online)",
-                        icon = Icons.Default.Update
-                    ),
-                    WorkflowNode(
-                        stepNumber = "05",
-                        title = "Deep-Link Push Notification Delivery",
-                        subtitle = "Targeted Routing to Update / Reminder Screens",
-                        description = "Renders high-priority notification with app logo. Tapping the update alert deep-links directly into the In-App Update Screen with safe Home backstack.",
-                        techStack = "NotificationManagerCompat • DeepLink Intent",
-                        inputSpec = "PendingNotification Data",
-                        outputSpec = "Status Bar Push Notification",
-                        latencySpec = "Instant OS Dispatch",
-                        icon = Icons.Default.NotificationsActive
-                    )
-                )
-            )
-        )
-    }
+    val workflows = remember { buildWorkflows() }
+    var selectedWorkflow by remember { mutableStateOf<AppWorkflow?>(null) }
 
-    // Selected workflow state (null = directory list, non-null = flowchart detail view)
-    var selectedWorkflowId by remember { mutableStateOf<String?>(null) }
-    val selectedWorkflow = workflows.firstOrNull { it.id == selectedWorkflowId }
-
-    // Intercept hardware/system back button to return to directory view if inspecting a flowchart
     BackHandler(enabled = selectedWorkflow != null) {
-        selectedWorkflowId = null
+        selectedWorkflow = null
     }
 
-    if (selectedWorkflow == null) {
-        // LEVEL 1: WORKFLOW DIRECTORY / SELECTION SCREEN
-        WorkflowsDirectoryView(
-            workflows = workflows,
-            onSelectWorkflow = { wf -> selectedWorkflowId = wf.id },
-            onNavigateBack = onNavigateBack
-        )
-    } else {
-        // LEVEL 2: DEDICATED ENGINEERING FLOWCHART VIEW WITH BLUEPRINT GRID
-        WorkflowFlowchartDetailView(
-            workflow = selectedWorkflow,
-            onBackToDirectory = { selectedWorkflowId = null }
-        )
-    }
-}
-
-/**
- * Level 1 View: Directory of all available engineering workflows presented as interactive option cards.
- */
-@Composable
-fun WorkflowsDirectoryView(
-    workflows: List<AppWorkflow>,
-    onSelectWorkflow: (AppWorkflow) -> Unit,
-    onNavigateBack: () -> Unit
-) {
     Scaffold(
         topBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        onClick = onNavigateBack,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                modifier = Modifier.size(20.dp)
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = selectedWorkflow?.title ?: "System Workflows",
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 18.sp
+                        )
+                        if (selectedWorkflow != null) {
+                            Text(
+                                text = "Pinch to zoom • Drag to pan • Press Play to trace packet",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "Engineering Systems",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 19.sp
+                },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        if (selectedWorkflow != null) selectedWorkflow = null else onNavigateBack()
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
+            )
+        }
+    ) { padding ->
+        val active = selectedWorkflow
+        if (active == null) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(vertical = 12.dp)
+            ) {
+                item {
+                    Text(
+                        text = "Select a pipeline to open its interactive flowchart & packet tracer.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                }
+
+                items(workflows, key = { it.id }) { wf ->
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable { selectedWorkflow = wf },
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(EmeraldPrimary.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(wf.icon, contentDescription = null, tint = EmeraldPrimary)
+                            }
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = wf.category.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = EmeraldPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.6.sp
+                                )
+                                Text(
+                                    text = wf.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = wf.summary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "${wf.nodes.size} nodes • ${wf.totalLatency}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = EmeraldPrimary.copy(alpha = 0.8f),
+                                modifier = Modifier.size(18.dp)
                             )
+                        }
+                    }
+                }
+            }
+        } else {
+            InteractiveFlowchartSimulator(
+                workflow = active,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            )
+        }
+    }
+}
+
+@Composable
+private fun InteractiveFlowchartSimulator(
+    workflow: AppWorkflow,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    var scale by remember(workflow.id) { mutableFloatStateOf(0.88f) }
+    var panOffset by remember(workflow.id) { mutableStateOf(Offset(24f, 24f)) }
+
+    // Cisco Packet Tracer Simulation State
+    var isPlaying by remember(workflow.id) { mutableStateOf(false) }
+    var activeEdgeIndex by remember(workflow.id) { mutableIntStateOf(0) }
+    var packetProgress by remember(workflow.id) { mutableFloatStateOf(0f) }
+    var inspectedNode by remember(workflow.id) { mutableStateOf(workflow.nodes.firstOrNull()) }
+
+    val nodeWidthDp = 196.dp
+    val nodeHeightDp = 78.dp
+    val nodeWidthPx = with(density) { nodeWidthDp.toPx() }
+    val nodeHeightPx = with(density) { nodeHeightDp.toPx() }
+
+    LaunchedEffect(isPlaying, workflow.id) {
+        if (isPlaying && workflow.edges.isNotEmpty()) {
+            while (isPlaying) {
+                val edge = workflow.edges[activeEdgeIndex]
+                inspectedNode = workflow.nodes.find { it.id == edge.fromId }
+                var t = 0f
+                while (t < 1f && isPlaying) {
+                    packetProgress = t
+                    delay(20)
+                    t += 0.025f
+                }
+                if (!isPlaying) break
+                packetProgress = 1f
+                inspectedNode = workflow.nodes.find { it.id == edge.toId }
+                delay(420)
+                activeEdgeIndex = (activeEdgeIndex + 1) % workflow.edges.size
+                packetProgress = 0f
+            }
+        }
+    }
+
+    val currentEdge = workflow.edges.getOrNull(activeEdgeIndex)
+    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
+    val edgeBaseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
+
+    Column(modifier = modifier) {
+        // Interactive Zoomable Grid Canvas
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clipToBounds()
+                .background(MaterialTheme.colorScheme.background)
+                .pointerInput(workflow.id) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        val newScale = (scale * zoom).coerceIn(0.45f, 2.2f)
+                        scale = newScale
+                        panOffset += pan
+                    }
+                }
+        ) {
+            // 1. Engineering Grid + Directed Edges + Animated Packet
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val stepPx = 28.dp.toPx() * scale
+                val offsetX = ((panOffset.x % stepPx) + stepPx) % stepPx
+                val offsetY = ((panOffset.y % stepPx) + stepPx) % stepPx
+
+                var gx = offsetX
+                while (gx < size.width) {
+                    drawLine(gridColor, Offset(gx, 0f), Offset(gx, size.height), strokeWidth = 1f)
+                    gx += stepPx
+                }
+                var gy = offsetY
+                while (gy < size.height) {
+                    drawLine(gridColor, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1f)
+                    gy += stepPx
+                }
+
+                // Draw Edges
+                workflow.edges.forEachIndexed { idx, edge ->
+                    val fromNode = workflow.nodes.find { it.id == edge.fromId } ?: return@forEachIndexed
+                    val toNode = workflow.nodes.find { it.id == edge.toId } ?: return@forEachIndexed
+
+                    val startX = (with(density) { fromNode.xDp.dp.toPx() } + nodeWidthPx / 2f) * scale + panOffset.x
+                    val startY = (with(density) { fromNode.yDp.dp.toPx() } + nodeHeightPx) * scale + panOffset.y
+                    val endX = (with(density) { toNode.xDp.dp.toPx() } + nodeWidthPx / 2f) * scale + panOffset.x
+                    val endY = with(density) { toNode.yDp.dp.toPx() } * scale + panOffset.y
+
+                    val isActiveEdge = isPlaying && idx == activeEdgeIndex
+                    val lineColor = if (isActiveEdge) EmeraldPrimary else edgeBaseColor
+                    val strokeW = if (isActiveEdge) 4f * scale else 2.2f * scale
+
+                    val midY = (startY + endY) / 2f
+                    val path = Path().apply {
+                        moveTo(startX, startY)
+                        cubicTo(startX, midY, endX, midY, endX, endY)
+                    }
+                    drawPath(
+                        path = path,
+                        color = lineColor,
+                        style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                    )
+
+                    // Arrowhead at (endX, endY)
+                    val angle = atan2((endY - midY).toDouble(), (endX - endX).toDouble())
+                    val arrowLen = 10f * scale
+                    val p1 = Offset(
+                        (endX - arrowLen * cos(angle - 0.5)).toFloat(),
+                        (endY - arrowLen * sin(angle - 0.5)).toFloat()
+                    )
+                    val p2 = Offset(
+                        (endX - arrowLen * cos(angle + 0.5)).toFloat(),
+                        (endY - arrowLen * sin(angle + 0.5)).toFloat()
+                    )
+                    drawLine(lineColor, Offset(endX, endY), p1, strokeWidth = strokeW, cap = StrokeCap.Round)
+                    drawLine(lineColor, Offset(endX, endY), p2, strokeWidth = strokeW, cap = StrokeCap.Round)
+
+                    // Animated Cisco Packet Tracer Dot along Cubic Bezier
+                    if (isActiveEdge) {
+                        val t = packetProgress.coerceIn(0f, 1f)
+                        val u = 1f - t
+                        val px = u * u * u * startX + 3 * u * u * t * startX + 3 * u * t * t * endX + t * t * t * endX
+                        val py = u * u * u * startY + 3 * u * u * t * midY + 3 * u * t * t * midY + t * t * t * endY
+
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(SolarGold, SolarGold.copy(alpha = 0.25f), Color.Transparent),
+                                center = Offset(px, py),
+                                radius = 22f * scale
+                            ),
+                            radius = 22f * scale,
+                            center = Offset(px, py)
                         )
-                        Text(
-                            text = "Interactive Architecture & Flowchart Directory",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 11.sp
-                            )
+                        drawCircle(
+                            color = SolarGold,
+                            radius = 7f * scale,
+                            center = Offset(px, py)
                         )
                     }
                 }
             }
-        }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Header Overview Card
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
-                ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+
+            // 2. Transformed Flowchart Nodes Layer
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationX = panOffset.x
+                        translationY = panOffset.y
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                    }
+            ) {
+                workflow.nodes.forEach { node ->
+                    val isActiveNode = inspectedNode?.id == node.id
+                    val isTargetHighlight = isPlaying && currentEdge?.toId == node.id && packetProgress >= 0.9f
+                    val borderColor = when {
+                        isTargetHighlight -> SolarGold
+                        isActiveNode -> EmeraldPrimary
+                        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    }
+
+                    Card(
+                        modifier = Modifier
+                            .offset {
+                                IntOffset(
+                                    with(density) { node.xDp.dp.toPx() }.roundToInt(),
+                                    with(density) { node.yDp.dp.toPx() }.roundToInt()
+                                )
+                            }
+                            .width(nodeWidthDp)
+                            .height(nodeHeightDp)
+                            .clickable {
+                                inspectedNode = node
+                            },
+                        shape = RoundedCornerShape(if (node.isDecision) 22.dp else 14.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isActiveNode) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
+                        ),
+                        border = BorderStroke(if (isActiveNode || isTargetHighlight) 2.dp else 1.dp, borderColor),
+                        elevation = CardDefaults.cardElevation(defaultElevation = if (isActiveNode) 8.dp else 2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(EmeraldPrimary.copy(alpha = 0.15f)),
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (node.isDecision) SolarGold.copy(alpha = 0.16f)
+                                        else EmeraldPrimary.copy(alpha = 0.14f)
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Schema,
+                                    imageVector = node.icon,
                                     contentDescription = null,
-                                    tint = EmeraldPrimary,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = if (node.isDecision) SolarGold else EmeraldPrimary,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "System Architecture Modules",
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
-                                    )
+                                    text = "${node.step} • ${node.latency}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (node.isDecision) SolarGold else EmeraldPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp
                                 )
                                 Text(
-                                    text = "${workflows.size} Decoupled Pipelines Active",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = EmeraldPrimary,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp
-                                    )
+                                    text = node.title,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = node.subtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    fontSize = 10.sp
                                 )
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Text(
-                            text = "Select any subsystem module below to open its dedicated engineering blueprint flowchart, stage-by-stage tensors, hardware delegates, and fault-tolerance branches.",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                                fontSize = 12.5.sp,
-                                lineHeight = 18.sp
-                            )
-                        )
                     }
                 }
             }
 
-            // Section Label
-            item {
-                Text(
-                    text = "SELECT A WORKFLOW TO INSPECT",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 0.8.sp
-                    ),
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                )
-            }
-
-            // 7 Workflow Option Cards
-            items(workflows) { wf ->
-                WorkflowOptionCard(
-                    workflow = wf,
-                    onClick = { onSelectWorkflow(wf) }
-                )
-            }
-        }
-    }
-}
-
-/**
- * Clickable option card representing a workflow subsystem in the directory list.
- */
-@Composable
-fun WorkflowOptionCard(
-    workflow: AppWorkflow,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Category & Capability Badge Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = EmeraldPrimary.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        text = workflow.category.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = EmeraldPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.5.sp
-                        ),
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer
-                ) {
-                    Text(
-                        text = workflow.capabilityBadge,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.5.sp
-                        ),
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Icon + Title & Short Summary
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            Brush.linearGradient(listOf(EmeraldPrimary.copy(alpha = 0.2f), EmeraldDark.copy(alpha = 0.3f)))
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = workflow.icon,
-                        contentDescription = null,
-                        tint = EmeraldPrimary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = workflow.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = workflow.summary,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.5.sp,
-                            lineHeight = 16.sp
-                        ),
-                        maxLines = 2
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
-                modifier = Modifier.padding(bottom = 10.dp)
-            )
-
-            // Bottom Specs & Call to action
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.AccountTree,
-                            contentDescription = null,
-                            tint = EmeraldPrimary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "${workflow.nodes.size} Stages",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp
-                            )
-                        )
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Speed,
-                            contentDescription = null,
-                            tint = EmeraldPrimary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = workflow.totalLatency,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp
-                            )
-                        )
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(EmeraldPrimary.copy(alpha = 0.1f))
-                        .padding(horizontal = 9.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = "Inspect Flowchart",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = EmeraldPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        )
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = null,
-                        tint = EmeraldPrimary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Level 2 View: Dedicated Engineering Blueprint Flowchart with technical grid background.
- */
-@Composable
-fun WorkflowFlowchartDetailView(
-    workflow: AppWorkflow,
-    onBackToDirectory: () -> Unit
-) {
-    Scaffold(
-        topBar = {
+            // 3. Top-Right Zoom Controls (+ / - / Reset)
             Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                shadowElevation = 4.dp
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { scale = (scale - 0.15f).coerceIn(0.45f, 2.2f) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(Icons.Default.ZoomOut, contentDescription = "Zoom Out", modifier = Modifier.size(18.dp))
+                    }
+                    Text(
+                        text = "${(scale * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                    IconButton(
+                        onClick = { scale = (scale + 0.15f).coerceIn(0.45f, 2.2f) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(Icons.Default.ZoomIn, contentDescription = "Zoom In", modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(
+                        onClick = {
+                            scale = 0.88f
+                            panOffset = Offset(24f, 24f)
+                        },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(Icons.Default.CenterFocusStrong, contentDescription = "Reset View", modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+
+        // Bottom Cisco Packet Tracer Control & Telemetry Panel
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
+            tonalElevation = 4.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Surface(
-                        onClick = onBackToDirectory,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back to Workflows",
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = workflow.title,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 16.sp
-                            ),
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "Engineering Blueprint Flowchart • ${workflow.nodes.size} Stages",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = EmeraldPrimary,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp
-                            )
-                        )
-                    }
-
-                    Surface(
-                        onClick = onBackToDirectory,
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Text(
-                            text = "All Workflows",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.5.sp
-                            ),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-            }
-        }
-    ) { innerPadding ->
-        // Engineering Technical CAD / Blueprint Grid Canvas
-        EngineeringGridBackground(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp)
-            ) {
-                // Header Blueprint Summary Card
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.5.dp, EmeraldPrimary.copy(alpha = 0.5f))
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = EmeraldPrimary.copy(alpha = 0.12f)
-                                ) {
-                                    Text(
-                                        text = "📐 SYSTEM BLUEPRINT: ${workflow.category.uppercase()}",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = EmeraldPrimary,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 9.5.sp
-                                        ),
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                                    )
-                                }
-
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = MaterialTheme.colorScheme.secondaryContainer
-                                ) {
-                                    Text(
-                                        text = workflow.capabilityBadge,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 9.5.sp
-                                        ),
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Text(
-                                text = workflow.summary,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                                    fontSize = 12.sp,
-                                    lineHeight = 17.sp
-                                )
-                            )
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.Speed,
-                                        contentDescription = null,
-                                        tint = EmeraldPrimary,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Latency: ${workflow.totalLatency}",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp
-                                        )
-                                    )
-                                }
-
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.AccountTree,
-                                        contentDescription = null,
-                                        tint = EmeraldPrimary,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "${workflow.nodes.size} Pipeline Nodes",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-
-                // 1. FLOWCHART START TERMINAL
-                item {
-                    FlowchartTerminalNode(
-                        label = "START: Pipeline Trigger & Specimen Intake",
-                        isStart = true
-                    )
-                    FlowchartConnectorPipe()
-                }
-
-                // 2. FLOWCHART NODES & PIPES
-                itemsIndexed(workflow.nodes) { index, node ->
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        FlowchartNodeCard(node = node)
-
-                        if (index < workflow.nodes.size - 1) {
-                            FlowchartConnectorArrow(
-                                isDecisionNode = node.isDecisionNode,
-                                branchA = node.branchA,
-                                branchB = node.branchB
-                            )
-                        } else {
-                            FlowchartConnectorPipe()
-                        }
-                    }
-                }
-
-                // 3. FLOWCHART END TERMINAL
-                item {
-                    FlowchartTerminalNode(
-                        label = "END: Pipeline Execution Completed (Action Ready)",
-                        isStart = false
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // Return Button
-                    Button(
-                        onClick = onBackToDirectory,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Back to All System Workflows",
+                            text = if (isPlaying && currentEdge != null) {
+                                "TRACING HOP ${activeEdgeIndex + 1}/${workflow.edges.size}: ${currentEdge.packetLabel}"
+                            } else {
+                                inspectedNode?.let { "${it.step} ${it.title} • ${it.tech}" } ?: workflow.title
+                            },
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                            color = if (isPlaying) SolarGold else EmeraldPrimary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = inspectedNode?.subtitle ?: workflow.summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        IconButton(
+                            onClick = {
+                                isPlaying = false
+                                activeEdgeIndex = 0
+                                packetProgress = 0f
+                                inspectedNode = workflow.nodes.firstOrNull()
+                            },
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), CircleShape)
+                        ) {
+                            Icon(Icons.Default.RestartAlt, contentDescription = "Reset Trace", modifier = Modifier.size(18.dp))
+                        }
+                        FilledIconButton(
+                            onClick = { isPlaying = !isPlaying },
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = EmeraldPrimary),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = Color.White
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-/**
- * Technical drafting graph-paper / blueprint grid canvas drawn on the background.
- */
-@Composable
-fun EngineeringGridBackground(
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit
-) {
-    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
-    val gridColor = if (isDark) Color(0xFF10B981).copy(alpha = 0.05f) else Color(0xFF0F172A).copy(alpha = 0.045f)
-    val dotColor = if (isDark) Color(0xFF10B981).copy(alpha = 0.14f) else Color(0xFF0F172A).copy(alpha = 0.09f)
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .drawBehind {
-                val step = 26.dp.toPx()
-                val width = size.width
-                val height = size.height
-
-                // Draw vertical technical lines
-                var x = 0f
-                while (x <= width) {
-                    drawLine(
-                        color = gridColor,
-                        start = androidx.compose.ui.geometry.Offset(x, 0f),
-                        end = androidx.compose.ui.geometry.Offset(x, height),
-                        strokeWidth = 1f
-                    )
-                    x += step
-                }
-
-                // Draw horizontal technical lines
-                var y = 0f
-                while (y <= height) {
-                    drawLine(
-                        color = gridColor,
-                        start = androidx.compose.ui.geometry.Offset(0f, y),
-                        end = androidx.compose.ui.geometry.Offset(width, y),
-                        strokeWidth = 1f
-                    )
-                    y += step
-                }
-
-                // Draw technical cross-dots at intersections every 2nd grid point
-                val dotStep = step * 2
-                var dotX = 0f
-                while (dotX <= width) {
-                    var dotY = 0f
-                    while (dotY <= height) {
-                        drawCircle(
-                            color = dotColor,
-                            radius = 1.8f,
-                            center = androidx.compose.ui.geometry.Offset(dotX, dotY)
-                        )
-                        dotY += dotStep
-                    }
-                    dotX += dotStep
-                }
-            }
-    ) {
-        content()
-    }
-}
-
-/**
- * Terminal start/end pill node in standard flowchart engineering syntax.
- */
-@Composable
-fun FlowchartTerminalNode(
-    label: String,
-    isStart: Boolean
-) {
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = if (isStart) EmeraldPrimary.copy(alpha = 0.15f) else Color(0xFF3B82F6).copy(alpha = 0.15f),
-            border = BorderStroke(
-                width = 1.5.dp,
-                color = if (isStart) EmeraldPrimary else Color(0xFF3B82F6)
-            ),
-            modifier = Modifier.padding(horizontal = 24.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(if (isStart) EmeraldPrimary else Color(0xFF3B82F6))
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (isStart) EmeraldPrimary else Color(0xFF3B82F6),
-                        fontSize = 11.5.sp,
-                        letterSpacing = 0.5.sp
-                    )
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun FlowchartConnectorPipe() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .width(2.5.dp)
-                .height(16.dp)
-                .background(EmeraldPrimary.copy(alpha = 0.7f))
-        )
-        Icon(
-            imageVector = Icons.Default.ArrowDownward,
-            contentDescription = null,
-            tint = EmeraldPrimary,
-            modifier = Modifier.size(16.dp)
-        )
-    }
-}
-
-@Composable
-fun FlowchartNodeCard(
-    node: WorkflowNode
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { expanded = !expanded },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (node.isDecisionNode) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f) else MaterialTheme.colorScheme.surface
+private fun buildWorkflows(): List<AppWorkflow> = listOf(
+    AppWorkflow(
+        id = "diagnosis",
+        title = "Crop Disease Diagnosis",
+        category = "Core AI Vision",
+        icon = Icons.Default.CameraAlt,
+        summary = "CameraX capture to TFLite NNAPI inference, cloud verification, and Room persistence.",
+        totalLatency = "~85ms Offline / 1.4s Cloud",
+        nodes = listOf(
+            FlowNode("n1", "01", "CameraX Capture", "RGB_8888 leaf specimen", "Android CameraX", "<20ms", Icons.Default.CameraAlt, 90f, 20f),
+            FlowNode("n2", "02", "Tensor Normalizer", "224x224 Float32 buffer", "Matrix + ByteBuffer", "~8ms", Icons.Default.Tune, 90f, 130f),
+            FlowNode("n3", "03", "TFLite Router", "Rice / Wheat / Base net", "TFLite NNAPI", "~45ms", Icons.Default.Memory, 90f, 240f, isDecision = true),
+            FlowNode("n4", "04", "Offline Dossier", "ICAR salt & dosage", "Room SQLite", "~10ms", Icons.Default.Storage, 10f, 360f),
+            FlowNode("n5", "05", "Cloud 2nd Opinion", "Gemini / NVIDIA Vision", "HTTPS Multimodal", "~1.3s", Icons.Default.AutoAwesome, 225f, 360f),
+            FlowNode("n6", "06", "Result & History", "Rx report saved locally", "Compose UI + Room", "Instant", Icons.Default.Verified, 115f, 480f)
         ),
-        border = BorderStroke(
-            width = if (node.isDecisionNode) 1.5.dp else 1.dp,
-            color = if (node.isDecisionNode) Color(0xFFF59E0B) else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+        edges = listOf(
+            FlowEdge("n1", "n2", "Bitmap -> 224x224 Tensor"),
+            FlowEdge("n2", "n3", "Float32 -> NNAPI Delegate"),
+            FlowEdge("n3", "n4", "Class ID -> ICAR Dossier"),
+            FlowEdge("n3", "n5", "Low Conf / Online -> Vision API"),
+            FlowEdge("n4", "n6", "Local Rx -> Result Screen"),
+            FlowEdge("n5", "n6", "Verified JSON -> Result Screen")
         )
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            // Header Row: Step Number, Title, Expand Icon
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Step Badge
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (node.isDecisionNode) Brush.linearGradient(listOf(Color(0xFFF59E0B), Color(0xFFD97706)))
-                            else Brush.linearGradient(listOf(EmeraldPrimary, EmeraldDark))
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = node.stepNumber,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 13.sp
-                        )
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (node.isDecisionNode) {
-                            Text(
-                                text = "◇ DECISION ROUTE",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = Color(0xFFD97706),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 9.sp
-                                )
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                        }
-                        Text(
-                            text = node.title,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
-                        )
-                    }
-                    Text(
-                        text = node.subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.5.sp
-                        )
-                    )
-                }
-
-                Icon(
-                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (expanded) "Collapse" else "Expand",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Tech Stack & Latency Pills
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = node.techStack,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = EmeraldPrimary.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        text = "⏱️ ${node.latencySpec}",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = EmeraldPrimary
-                        ),
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                    )
-                }
-            }
-
-            // Expandable Technical Deep-Dive
-            AnimatedVisibility(
-                visible = expanded,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Column(modifier = Modifier.padding(top = 12.dp)) {
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
-                        modifier = Modifier.padding(bottom = 10.dp)
-                    )
-
-                    Text(
-                        text = node.description,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Input & Output Spec Cards
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Row {
-                                Text(
-                                    text = "📥 Input: ",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                )
-                                Text(
-                                    text = node.inputSpec,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp
-                                    )
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row {
-                                Text(
-                                    text = "📤 Output: ",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
-                                        color = EmeraldPrimary
-                                    )
-                                )
-                                Text(
-                                    text = node.outputSpec,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun FlowchartConnectorArrow(
-    isDecisionNode: Boolean,
-    branchA: String?,
-    branchB: String?
-) {
-    if (isDecisionNode && branchA != null && branchB != null) {
-        // Dual-Branching Connector
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(2.5.dp)
-                    .height(14.dp)
-                    .background(Color(0xFFF59E0B))
-            )
-
-            // Branching Cards
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = EmeraldPrimary.copy(alpha = 0.1f),
-                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.4f)),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(modifier = Modifier.padding(8.dp)) {
-                        Text(
-                            text = "🌿 BRANCH A",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = EmeraldPrimary,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 9.sp
-                            )
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = branchA,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 10.sp,
-                                lineHeight = 14.sp
-                            )
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF0284C7).copy(alpha = 0.1f),
-                    border = BorderStroke(1.dp, Color(0xFF0284C7).copy(alpha = 0.4f)),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(modifier = Modifier.padding(8.dp)) {
-                        Text(
-                            text = "☁️ BRANCH B",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = Color(0xFF0284C7),
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 9.sp
-                            )
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = branchB,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 10.sp,
-                                lineHeight = 14.sp
-                            )
-                        )
-                    }
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .width(2.5.dp)
-                    .height(14.dp)
-                    .background(EmeraldPrimary)
-            )
-            Icon(
-                imageVector = Icons.Default.ArrowDownward,
-                contentDescription = null,
-                tint = EmeraldPrimary,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-    } else {
-        // Standard Straight Downward Connector
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(2.5.dp)
-                    .height(14.dp)
-                    .background(EmeraldPrimary.copy(alpha = 0.7f))
-            )
-            Icon(
-                imageVector = Icons.Default.ArrowDownward,
-                contentDescription = null,
-                tint = EmeraldPrimary,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-    }
-}
+    ),
+    AppWorkflow(
+        id = "backup",
+        title = "100 MB Cloud Backup & Sync",
+        category = "Storage & Sync",
+        icon = Icons.Default.CloudUpload,
+        summary = "Optional user-controlled backup with 100 MB quota, private image proxy, and conflict-free delete.",
+        totalLatency = "~650ms / scan",
+        nodes = listOf(
+            FlowNode("b1", "01", "Backup Toggle Gate", "Checks Auth & ON state", "CloudBackupPrefs", "1ms", Icons.Default.ToggleOn, 95f, 20f, isDecision = true),
+            FlowNode("b2", "02", "100 MB Quota Check", "Sums image_size_bytes", "Supabase REST", "~120ms", Icons.Default.DataUsage, 95f, 130f, isDecision = true),
+            FlowNode("b3", "03", "JPEG Compressor", "Max 1024px @ 80%", "BitmapFactory", "~40ms", Icons.Default.Compress, 95f, 240f),
+            FlowNode("b4", "04", "Private Media API", "Signed upload & proxy URL", "Vercel Serverless", "~420ms", Icons.Default.CloudDone, 95f, 350f),
+            FlowNode("b5", "05", "Metadata Upsert", "UUID + size + fileId", "Supabase DB", "~90ms", Icons.Default.Dns, 95f, 460f)
+        ),
+        edges = listOf(
+            FlowEdge("b1", "b2", "Backup ON -> Check Quota"),
+            FlowEdge("b2", "b3", "Under 100MB -> Compress"),
+            FlowEdge("b3", "b4", "JPEG Bytes -> /api/upload-image"),
+            FlowEdge("b4", "b5", "Proxy URL + Size -> public.scans")
+        )
+    ),
+    AppWorkflow(
+        id = "chat",
+        title = "AI Krishi Mitra Chat",
+        category = "Conversational AI",
+        icon = Icons.Default.Chat,
+        summary = "Voice/text farmer query enriched with last scan context and routed to Gemini or NVIDIA.",
+        totalLatency = "~1.1s",
+        nodes = listOf(
+            FlowNode("c1", "01", "Farmer Input", "Text, Voice, or Leaf Photo", "SpeechRecognizer", "Instant", Icons.Default.Mic, 95f, 20f),
+            FlowNode("c2", "02", "Context Builder", "Injects scan & language", "ChatViewModel", "~5ms", Icons.Default.Layers, 95f, 130f),
+            FlowNode("c3", "03", "AI Engine Router", "Gemini <-> NVIDIA fallback", "OkHttp Client", "~1.0s", Icons.Default.Psychology, 95f, 240f, isDecision = true),
+            FlowNode("c4", "04", "Localized Reply", "Streamed UI + TTS audio", "TextToSpeech", "Instant", Icons.Default.VolumeUp, 95f, 350f)
+        ),
+        edges = listOf(
+            FlowEdge("c1", "c2", "Query + Media -> Context"),
+            FlowEdge("c2", "c3", "Prompt Payload -> LLM API"),
+            FlowEdge("c3", "c4", "Advisory Markdown -> Voice/UI")
+        )
+    ),
+    AppWorkflow(
+        id = "weather",
+        title = "Weather & Spray Window",
+        category = "Agro-Meteorology",
+        icon = Icons.Default.WbSunny,
+        summary = "GPS coordinates to Open-Meteo hourly forecast and automated spray safety verdict.",
+        totalLatency = "~480ms",
+        nodes = listOf(
+            FlowNode("w1", "01", "Location / District", "GPS or saved farm pin", "FusedLocation", "~40ms", Icons.Default.LocationOn, 95f, 20f),
+            FlowNode("w2", "02", "Open-Meteo API", "Rain, wind & humidity", "REST JSON", "~420ms", Icons.Default.Cloud, 95f, 130f),
+            FlowNode("w3", "03", "Spray Rule Engine", "Wind < 15km/h & Rain < 30%", "WeatherManager", "~2ms", Icons.Default.Science, 95f, 240f, isDecision = true),
+            FlowNode("w4", "04", "Safe / Avoid Card", "Best spray hours badge", "Home Dashboard", "Instant", Icons.Default.CheckCircle, 95f, 350f)
+        ),
+        edges = listOf(
+            FlowEdge("w1", "w2", "Lat/Lon -> Open-Meteo"),
+            FlowEdge("w2", "w3", "Hourly Telemetry -> Rule Check"),
+            FlowEdge("w3", "w4", "Verdict -> Home Spray Banner")
+        )
+    ),
+    AppWorkflow(
+        id = "mandi",
+        title = "Live Mandi Bhav & APMC",
+        category = "Market Intelligence",
+        icon = Icons.AutoMirrored.Filled.TrendingUp,
+        summary = "State & commodity query to Agmarknet modal/min/max quintal rates.",
+        totalLatency = "~620ms",
+        nodes = listOf(
+            FlowNode("m1", "01", "Crop & State Filter", "Commodity selection", "MandiBhavScreen", "Instant", Icons.Default.FilterList, 95f, 20f),
+            FlowNode("m2", "02", "Agmarknet Client", "Live APMC market feed", "Data.gov.in API", "~600ms", Icons.Default.Public, 95f, 130f),
+            FlowNode("m3", "03", "Price Sorter", "Min / Modal / Max / Qtl", "AgmarknetClient", "~10ms", Icons.Default.Sort, 95f, 240f),
+            FlowNode("m4", "04", "Mandi Rate Cards", "Nearest high-price market", "Compose LazyList", "Instant", Icons.Default.Storefront, 95f, 350f)
+        ),
+        edges = listOf(
+            FlowEdge("m1", "m2", "Commodity -> Agmarknet API"),
+            FlowEdge("m2", "m3", "APMC JSON -> Price Comparator"),
+            FlowEdge("m3", "m4", "Sorted Rates -> Mandi Cards")
+        )
+    )
+)
