@@ -7,6 +7,7 @@ import com.fasaldrishti.app.data.ml.TFLiteDiseaseClassifier
 import com.fasaldrishti.app.data.remote.CloudScanItem
 import com.fasaldrishti.app.data.remote.GeminiClient
 import com.fasaldrishti.app.data.remote.NvidiaClient
+import com.fasaldrishti.app.data.remote.OpenRouterClient
 import com.fasaldrishti.app.data.remote.PredictApi
 import com.fasaldrishti.app.data.remote.SupabaseManager
 import com.fasaldrishti.app.domain.model.DiseaseInfo
@@ -37,6 +38,7 @@ class ScanRepositoryImpl(
     private val diseaseRepository: DiseaseRepository,
     private val geminiClient: GeminiClient? = null,
     private val nvidiaClient: NvidiaClient? = null,
+    private val openRouterClient: OpenRouterClient? = null,
     private val aiConfigManager: com.fasaldrishti.app.data.local.AiConfigManager? = null,
     private val scanSettingsManager: com.fasaldrishti.app.data.local.ScanSettingsManager? = null,
     private val cloudBackupPreferences: CloudBackupPreferences? = null
@@ -127,7 +129,35 @@ class ScanRepositoryImpl(
 
             var verificationSuccess = false
 
-            val primaryEngine = aiConfigManager?.configState?.value?.primaryProvider ?: com.fasaldrishti.app.data.local.AiProvider.GEMINI
+            val primaryEngine = aiConfigManager?.configState?.value?.primaryProvider ?: com.fasaldrishti.app.data.local.AiProvider.OPENROUTER
+
+            // Function to verify with OpenRouter
+            val verifyWithOpenRouter: suspend () -> Boolean = {
+                if (openRouterClient != null) {
+                    val res = openRouterClient.verifyCropDiagnosis(
+                        imageFile = imageFile,
+                        initialCropName = preliminaryCrop,
+                        initialDiseaseName = preliminaryDisease,
+                        initialConfidence = preliminaryConfidence
+                    )
+                    val verifiedData = res.getOrNull()
+                    if (verifiedData != null) {
+                        cropName = verifiedData.cropName
+                        diseaseName = verifiedData.diseaseName
+                        severity = verifiedData.severity
+                        confidence = verifiedData.confidence
+                        symptoms = verifiedData.symptoms
+                        treatment = verifiedData.treatment
+
+                        if (severity.equals("Invalid", ignoreCase = true) || cropName.contains("Non-Crop", ignoreCase = true)) {
+                            finalPredictedClass = "Invalid_Crop"
+                        } else {
+                            finalPredictedClass = "${cropName}___${diseaseName}".replace(" ", "_")
+                        }
+                        true
+                    } else false
+                } else false
+            }
 
             // Function to verify with Gemini
             val verifyWithGemini: suspend () -> Boolean = {
@@ -188,17 +218,17 @@ class ScanRepositoryImpl(
             val isOfflineEnabled = scanSettingsManager?.isOfflineModelEnabled?.value ?: true
             val isOnlineEnabled = scanSettingsManager?.isOnlineVerificationEnabled?.value ?: true
 
-            // Execute in user-configured priority order (Primary -> Secondary fallback) if online verification is enabled
+            // Execute in 3-provider priority order (Default: OpenRouter -> Gemini -> NVIDIA) if online verification is enabled
             if (isOnlineEnabled) {
-                if (primaryEngine == com.fasaldrishti.app.data.local.AiProvider.NVIDIA) {
-                    verificationSuccess = verifyWithNvidia()
-                    if (!verificationSuccess) {
-                        verificationSuccess = verifyWithGemini()
-                    }
-                } else {
-                    verificationSuccess = verifyWithGemini()
-                    if (!verificationSuccess) {
-                        verificationSuccess = verifyWithNvidia()
+                val order = when (primaryEngine) {
+                    com.fasaldrishti.app.data.local.AiProvider.NVIDIA -> listOf(verifyWithNvidia, verifyWithOpenRouter, verifyWithGemini)
+                    com.fasaldrishti.app.data.local.AiProvider.GEMINI -> listOf(verifyWithGemini, verifyWithOpenRouter, verifyWithNvidia)
+                    com.fasaldrishti.app.data.local.AiProvider.OPENROUTER -> listOf(verifyWithOpenRouter, verifyWithGemini, verifyWithNvidia)
+                }
+                for (verifier in order) {
+                    if (verifier()) {
+                        verificationSuccess = true
+                        break
                     }
                 }
             }
@@ -306,7 +336,7 @@ class ScanRepositoryImpl(
                 return@withContext Result.failure(Exception("Image file not found for verification"))
             }
 
-            val primaryEngine = aiConfigManager?.configState?.value?.primaryProvider ?: com.fasaldrishti.app.data.local.AiProvider.GEMINI
+            val primaryEngine = aiConfigManager?.configState?.value?.primaryProvider ?: com.fasaldrishti.app.data.local.AiProvider.OPENROUTER
 
             var verifiedCrop = scan.cropName
             var verifiedDisease = scan.diseaseName
@@ -317,6 +347,28 @@ class ScanRepositoryImpl(
             var verifiedClass = scan.predictedClass
 
             var success = false
+
+            val runOpenRouter: suspend () -> Boolean = {
+                if (openRouterClient != null) {
+                    val res = openRouterClient.verifyCropDiagnosis(
+                        imageFile = imageFile,
+                        initialCropName = scan.cropName,
+                        initialDiseaseName = scan.diseaseName,
+                        initialConfidence = scan.confidence
+                    )
+                    val data = res.getOrNull()
+                    if (data != null) {
+                        verifiedCrop = data.cropName
+                        verifiedDisease = data.diseaseName
+                        verifiedSeverity = data.severity
+                        verifiedConfidence = data.confidence
+                        verifiedSymptoms = data.symptoms
+                        verifiedTreatment = data.treatment
+                        verifiedClass = "${data.cropName}___${data.diseaseName}".replace(" ", "_")
+                        true
+                    } else false
+                } else false
+            }
 
             val runGemini: suspend () -> Boolean = {
                 if (geminiClient != null) {
@@ -362,16 +414,20 @@ class ScanRepositoryImpl(
                 } else false
             }
 
-            if (primaryEngine == com.fasaldrishti.app.data.local.AiProvider.NVIDIA) {
-                success = runNvidia()
-                if (!success) success = runGemini()
-            } else {
-                success = runGemini()
-                if (!success) success = runNvidia()
+            val order = when (primaryEngine) {
+                com.fasaldrishti.app.data.local.AiProvider.NVIDIA -> listOf(runNvidia, runOpenRouter, runGemini)
+                com.fasaldrishti.app.data.local.AiProvider.GEMINI -> listOf(runGemini, runOpenRouter, runNvidia)
+                com.fasaldrishti.app.data.local.AiProvider.OPENROUTER -> listOf(runOpenRouter, runGemini, runNvidia)
+            }
+            for (verifier in order) {
+                if (verifier()) {
+                    success = true
+                    break
+                }
             }
 
             if (!success) {
-                return@withContext Result.failure(Exception("All online AI engines (Gemini & NVIDIA) are currently unreachable. Please check your internet connection or API quota and try again."))
+                return@withContext Result.failure(Exception("All online AI engines (OpenRouter, Gemini & NVIDIA) are currently unreachable. Please check your internet connection or API quota and try again."))
             }
 
             val verifiedScanRecord = scan.copy(

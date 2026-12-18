@@ -54,6 +54,8 @@ class FasalDrishtiApp : Application() {
         private set
     lateinit var nvidiaClient: NvidiaClient
         private set
+    lateinit var openRouterClient: com.fasaldrishti.app.data.remote.OpenRouterClient
+        private set
     lateinit var scanTranslationManager: com.fasaldrishti.app.data.local.ScanTranslationManager
         private set
     lateinit var cloudBackupPreferences: com.fasaldrishti.app.data.local.CloudBackupPreferences
@@ -117,6 +119,11 @@ class FasalDrishtiApp : Application() {
             aiConfigManager = aiConfigManager
         )
         this.nvidiaClient = nvidiaClient
+        val openRouterClient = com.fasaldrishti.app.data.remote.OpenRouterClient(
+            supabaseManager = supabaseManager,
+            aiConfigManager = aiConfigManager
+        )
+        this.openRouterClient = openRouterClient
 
         // 7. Initialize Disease Repository
         diseaseRepository = DiseaseRepositoryImpl(
@@ -134,6 +141,7 @@ class FasalDrishtiApp : Application() {
             diseaseRepository = diseaseRepository,
             geminiClient = geminiClient,
             nvidiaClient = nvidiaClient,
+            openRouterClient = openRouterClient,
             aiConfigManager = aiConfigManager,
             scanSettingsManager = scanSettingsManager,
             cloudBackupPreferences = cloudBackupPreferences

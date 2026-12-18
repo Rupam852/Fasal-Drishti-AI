@@ -58,6 +58,10 @@ fun AiConfigScreen(
     // Local edit state for custom mode
     var isCustomMode by remember(configState.isCustomMode) { mutableStateOf(configState.isCustomMode) }
     var primaryProvider by remember(configState.primaryProvider) { mutableStateOf(configState.primaryProvider) }
+    var selectedOpenRouterModel by remember(configState.openRouterModel) { mutableStateOf(configState.openRouterModel) }
+    var openRouterApiKey by remember(configState.openRouterApiKey) { mutableStateOf(configState.openRouterApiKey) }
+    var isOpenRouterKeyVisible by remember { mutableStateOf(false) }
+
     var selectedGeminiModel by remember(configState.geminiModel) { mutableStateOf(configState.geminiModel) }
     var geminiApiKey by remember(configState.geminiApiKey) { mutableStateOf(configState.geminiApiKey) }
     var isGeminiKeyVisible by remember { mutableStateOf(false) }
@@ -67,6 +71,7 @@ fun AiConfigScreen(
     var isNvidiaKeyVisible by remember { mutableStateOf(false) }
 
     // Dropdown expanded states
+    var openRouterDropdownExpanded by remember { mutableStateOf(false) }
     var geminiDropdownExpanded by remember { mutableStateOf(false) }
     var nvidiaDropdownExpanded by remember { mutableStateOf(false) }
 
@@ -82,8 +87,11 @@ fun AiConfigScreen(
     // Function to ensure active configuration is always saved safely
     val handleNavigationBack = {
         if (isCustomMode) {
-            val isGeminiPrimary = primaryProvider == AiProvider.GEMINI
-            val primaryKey = if (isGeminiPrimary) geminiApiKey.trim() else nvidiaApiKey.trim()
+            val primaryKey = when (primaryProvider) {
+                AiProvider.OPENROUTER -> openRouterApiKey.trim()
+                AiProvider.GEMINI -> geminiApiKey.trim()
+                AiProvider.NVIDIA -> nvidiaApiKey.trim()
+            }
             
             if (primaryKey.isBlank()) {
                 // Key was left empty in custom mode. Revert safely to default mode to guarantee 0 scan errors!
@@ -93,7 +101,13 @@ fun AiConfigScreen(
                 val newConfig = AiConfigState(
                     isCustomMode = true,
                     primaryProvider = primaryProvider,
-                    secondaryProvider = if (primaryProvider == AiProvider.GEMINI) AiProvider.NVIDIA else AiProvider.GEMINI,
+                    secondaryProvider = when (primaryProvider) {
+                        AiProvider.OPENROUTER -> AiProvider.GEMINI
+                        AiProvider.GEMINI -> AiProvider.NVIDIA
+                        AiProvider.NVIDIA -> AiProvider.GEMINI
+                    },
+                    openRouterModel = selectedOpenRouterModel,
+                    openRouterApiKey = openRouterApiKey.trim(),
                     geminiModel = selectedGeminiModel,
                     geminiApiKey = geminiApiKey.trim(),
                     nvidiaModel = selectedNvidiaModel,
@@ -335,21 +349,32 @@ fun AiConfigScreen(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            // Default Engine 1: Gemini
+                            // Default Engine 1: OpenRouter
                             DefaultEngineItem(
-                                title = "Primary: Google Gemini Vision AI",
-                                subtitle = "gemini-3.5-flash-lite • Ultra-fast multimodal leaf diagnosis & treatment (1.4s)",
-                                icon = Icons.Default.Psychology,
-                                badge = "Active",
+                                title = "1st: OpenRouter Free Vision",
+                                subtitle = "Gemma 4 26B / Nemotron 3.5 VL • Fast free-tier auto-fallback",
+                                icon = Icons.Default.AutoAwesome,
+                                badge = "Primary",
                                 badgeColor = EmeraldPrimary
                             )
 
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            // Default Engine 2: NVIDIA NIM
+                            // Default Engine 2: Gemini
                             DefaultEngineItem(
-                                title = "Secondary: NVIDIA NIM Agronomy",
-                                subtitle = "nvidia/nemotron-3.5-bolt-e4b • Ultra-fast multimodal vision & diagnosis (~1.4s)",
+                                title = "2nd: Google Gemini Vision AI",
+                                subtitle = "gemini-3.5-flash-lite • Ultra-fast multimodal leaf diagnosis",
+                                icon = Icons.Default.Psychology,
+                                badge = "Fallback",
+                                badgeColor = EmeraldPrimary
+                            )
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            // Default Engine 3: NVIDIA NIM
+                            DefaultEngineItem(
+                                title = "3rd: NVIDIA NIM Agronomy",
+                                subtitle = "nvidia/nemotron-3.5-bolt-e4b • Multimodal vision backup",
                                 icon = Icons.Default.Memory,
                                 badge = "Standby",
                                 badgeColor = SolarGold
@@ -836,12 +861,128 @@ fun AiConfigScreen(
                     }
                 }
 
+                // 2C-2. OPENROUTER CUSTOM CONFIGURATION CARD
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                        border = BorderStroke(
+                            1.dp,
+                            if (primaryProvider == AiProvider.OPENROUTER) EmeraldPrimary.copy(alpha = 0.6f)
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "OpenRouter (Custom)",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                )
+                                FilterChip(
+                                    selected = primaryProvider == AiProvider.OPENROUTER,
+                                    onClick = { primaryProvider = AiProvider.OPENROUTER },
+                                    label = {
+                                        Text(
+                                            if (primaryProvider == AiProvider.OPENROUTER) "Primary" else "Set Primary",
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Text(
+                                text = "OpenRouter Model",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            ExposedDropdownMenuBox(
+                                expanded = openRouterDropdownExpanded,
+                                onExpandedChange = { openRouterDropdownExpanded = it }
+                            ) {
+                                OutlinedTextField(
+                                    value = selectedOpenRouterModel,
+                                    onValueChange = { selectedOpenRouterModel = it },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .menuAnchor(),
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = openRouterDropdownExpanded) },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = openRouterDropdownExpanded,
+                                    onDismissRequest = { openRouterDropdownExpanded = false }
+                                ) {
+                                    AiConfigManager.AVAILABLE_OPENROUTER_MODELS.forEach { model ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Column {
+                                                    Text(model.name, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                                    Text(model.description, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+                                                }
+                                            },
+                                            onClick = {
+                                                selectedOpenRouterModel = model.id
+                                                openRouterDropdownExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Text(
+                                text = "OpenRouter API Key",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            OutlinedTextField(
+                                value = openRouterApiKey,
+                                onValueChange = { openRouterApiKey = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Paste your OpenRouter key (sk-or-v1-...)") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                visualTransformation = if (isOpenRouterKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                trailingIcon = {
+                                    IconButton(onClick = { isOpenRouterKeyVisible = !isOpenRouterKeyVisible }) {
+                                        Icon(
+                                            imageVector = if (isOpenRouterKeyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                            contentDescription = "Toggle Key Visibility"
+                                        )
+                                    }
+                                },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = EmeraldPrimary,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                                )
+                            )
+                        }
+                    }
+                }
+
                 // 2D. SAVE CONFIGURATION BUTTON
                 item {
                     Button(
                         onClick = {
-                            val isGeminiPrimary = primaryProvider == AiProvider.GEMINI
-                            val primaryKey = if (isGeminiPrimary) geminiApiKey.trim() else nvidiaApiKey.trim()
+                            val primaryKey = when (primaryProvider) {
+                                AiProvider.OPENROUTER -> openRouterApiKey.trim()
+                                AiProvider.GEMINI -> geminiApiKey.trim()
+                                AiProvider.NVIDIA -> nvidiaApiKey.trim()
+                            }
 
                             if (primaryKey.isBlank()) {
                                 Toast.makeText(
@@ -853,7 +994,13 @@ fun AiConfigScreen(
                                 val newConfig = AiConfigState(
                                     isCustomMode = true,
                                     primaryProvider = primaryProvider,
-                                    secondaryProvider = if (primaryProvider == AiProvider.GEMINI) AiProvider.NVIDIA else AiProvider.GEMINI,
+                                    secondaryProvider = when (primaryProvider) {
+                                        AiProvider.OPENROUTER -> AiProvider.GEMINI
+                                        AiProvider.GEMINI -> AiProvider.NVIDIA
+                                        AiProvider.NVIDIA -> AiProvider.GEMINI
+                                    },
+                                    openRouterModel = selectedOpenRouterModel.trim(),
+                                    openRouterApiKey = openRouterApiKey.trim(),
                                     geminiModel = selectedGeminiModel,
                                     geminiApiKey = geminiApiKey.trim(),
                                     nvidiaModel = selectedNvidiaModel,

@@ -16,6 +16,7 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 enum class AiProvider(val displayName: String) {
+    OPENROUTER("OpenRouter"),
     GEMINI("Google Gemini"),
     NVIDIA("NVIDIA NIM")
 }
@@ -37,8 +38,10 @@ data class DiagnosticResult(
 
 data class AiConfigState(
     val isCustomMode: Boolean = false,
-    val primaryProvider: AiProvider = AiProvider.GEMINI,
-    val secondaryProvider: AiProvider = AiProvider.NVIDIA,
+    val primaryProvider: AiProvider = AiProvider.OPENROUTER,
+    val secondaryProvider: AiProvider = AiProvider.GEMINI,
+    val openRouterModel: String = "google/gemma-4-26b-a4b-it:free",
+    val openRouterApiKey: String = "",
     val geminiModel: String = "gemini-3.5-flash-lite",
     val geminiApiKey: String = "",
     val nvidiaModel: String = "nvidia/nemotron-3.5-bolt-e4b",
@@ -62,11 +65,20 @@ class AiConfigManager(private val context: Context) {
     companion object {
         private const val KEY_IS_CUSTOM_MODE = "is_custom_mode"
         private const val KEY_PRIMARY_PROVIDER = "primary_provider"
+        private const val KEY_OPENROUTER_MODEL = "openrouter_model"
+        private const val KEY_OPENROUTER_API_KEY = "openrouter_api_key"
         private const val KEY_GEMINI_MODEL = "gemini_model"
         private const val KEY_GEMINI_API_KEY = "gemini_api_key"
         private const val KEY_NVIDIA_MODEL = "nvidia_model"
         private const val KEY_NVIDIA_API_KEY = "nvidia_api_key"
         private const val KEY_LAST_DEFAULT_TEST = "last_default_test_timestamp"
+
+        val AVAILABLE_OPENROUTER_MODELS = listOf(
+            AiModelOption("google/gemma-4-26b-a4b-it:free", "Gemma 4 26B A4B (Free)", "Free Google multimodal vision model (Recommended)", true),
+            AiModelOption("nvidia/nemotron-3.5-super-vl:free", "Nemotron 3.5 Super VL (Free)", "Free NVIDIA multimodal vision model (1M ctx)"),
+            AiModelOption("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "Nemotron 3 Nano Omni (Free)", "Free omni-modal reasoning model"),
+            AiModelOption("openrouter/free", "OpenRouter Free Router", "Auto-routes to an available free vision model")
+        )
 
         val AVAILABLE_GEMINI_MODELS = listOf(
             AiModelOption("gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite", "Ultra-fast low-latency agronomy vision (Recommended • 1.4s)", true),
@@ -89,10 +101,16 @@ class AiConfigManager(private val context: Context) {
 
     private fun loadConfig(): AiConfigState {
         val isCustom = prefs.getBoolean(KEY_IS_CUSTOM_MODE, false)
-        val primaryStr = prefs.getString(KEY_PRIMARY_PROVIDER, AiProvider.GEMINI.name) ?: AiProvider.GEMINI.name
-        val primary = try { AiProvider.valueOf(primaryStr) } catch (_: Exception) { AiProvider.GEMINI }
-        val secondary = if (primary == AiProvider.GEMINI) AiProvider.NVIDIA else AiProvider.GEMINI
-        
+        val primaryStr = prefs.getString(KEY_PRIMARY_PROVIDER, AiProvider.OPENROUTER.name) ?: AiProvider.OPENROUTER.name
+        val primary = try { AiProvider.valueOf(primaryStr) } catch (_: Exception) { AiProvider.OPENROUTER }
+        val secondary = when (primary) {
+            AiProvider.OPENROUTER -> AiProvider.GEMINI
+            AiProvider.GEMINI -> AiProvider.NVIDIA
+            AiProvider.NVIDIA -> AiProvider.GEMINI
+        }
+
+        val openRouterModel = prefs.getString(KEY_OPENROUTER_MODEL, "google/gemma-4-26b-a4b-it:free") ?: "google/gemma-4-26b-a4b-it:free"
+        val openRouterKey = prefs.getString(KEY_OPENROUTER_API_KEY, "") ?: ""
         val geminiModel = prefs.getString(KEY_GEMINI_MODEL, "gemini-3.5-flash-lite") ?: "gemini-3.5-flash-lite"
         val geminiKey = prefs.getString(KEY_GEMINI_API_KEY, "") ?: ""
         val rawNvidiaModel = prefs.getString(KEY_NVIDIA_MODEL, "nvidia/nemotron-3.5-bolt-e4b") ?: "nvidia/nemotron-3.5-bolt-e4b"
@@ -108,6 +126,8 @@ class AiConfigManager(private val context: Context) {
             isCustomMode = isCustom,
             primaryProvider = primary,
             secondaryProvider = secondary,
+            openRouterModel = openRouterModel,
+            openRouterApiKey = openRouterKey,
             geminiModel = geminiModel,
             geminiApiKey = geminiKey,
             nvidiaModel = nvidiaModel,
@@ -117,12 +137,18 @@ class AiConfigManager(private val context: Context) {
 
     fun saveConfig(state: AiConfigState) {
         val primary = state.primaryProvider
-        val secondary = if (primary == AiProvider.GEMINI) AiProvider.NVIDIA else AiProvider.GEMINI
+        val secondary = when (primary) {
+            AiProvider.OPENROUTER -> AiProvider.GEMINI
+            AiProvider.GEMINI -> AiProvider.NVIDIA
+            AiProvider.NVIDIA -> AiProvider.GEMINI
+        }
         val sanitizedState = state.copy(secondaryProvider = secondary)
 
         prefs.edit()
             .putBoolean(KEY_IS_CUSTOM_MODE, sanitizedState.isCustomMode)
             .putString(KEY_PRIMARY_PROVIDER, sanitizedState.primaryProvider.name)
+            .putString(KEY_OPENROUTER_MODEL, sanitizedState.openRouterModel.trim())
+            .putString(KEY_OPENROUTER_API_KEY, sanitizedState.openRouterApiKey.trim())
             .putString(KEY_GEMINI_MODEL, sanitizedState.geminiModel)
             .putString(KEY_GEMINI_API_KEY, sanitizedState.geminiApiKey.trim())
             .putString(KEY_NVIDIA_MODEL, sanitizedState.nvidiaModel)
