@@ -142,7 +142,39 @@ fun AppNavHost(
             startDestination = Screen.Splash.route,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = innerPadding.calculateBottomPadding())
+                .padding(bottom = innerPadding.calculateBottomPadding()),
+            enterTransition = {
+                androidx.compose.animation.fadeIn(
+                    animationSpec = androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                ) + androidx.compose.animation.slideInHorizontally(
+                    initialOffsetX = { it / 12 },
+                    animationSpec = androidx.compose.animation.core.tween(280, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                )
+            },
+            exitTransition = {
+                androidx.compose.animation.fadeOut(
+                    animationSpec = androidx.compose.animation.core.tween(180)
+                ) + androidx.compose.animation.slideOutHorizontally(
+                    targetOffsetX = { -it / 16 },
+                    animationSpec = androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                )
+            },
+            popEnterTransition = {
+                androidx.compose.animation.fadeIn(
+                    animationSpec = androidx.compose.animation.core.tween(220)
+                ) + androidx.compose.animation.slideInHorizontally(
+                    initialOffsetX = { -it / 14 },
+                    animationSpec = androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                )
+            },
+            popExitTransition = {
+                androidx.compose.animation.fadeOut(
+                    animationSpec = androidx.compose.animation.core.tween(180)
+                ) + androidx.compose.animation.slideOutHorizontally(
+                    targetOffsetX = { it / 10 },
+                    animationSpec = androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                )
+            }
         ) {
             composable(Screen.Splash.route) {
                 val currentUser by authRepository.currentUser.collectAsState(initial = null)
@@ -468,6 +500,7 @@ fun AppNavHost(
                     onNavigateToAiConfig = { navController.navigate(Screen.AiConfig.route) },
                     onNavigateToScanSettings = { navController.navigate(Screen.ScanSettings.route) },
                     onNavigateToCloudBackup = { navController.navigate(Screen.CloudBackupSettings.route) },
+                    onNavigateToLanguageSettings = { navController.navigate(Screen.LanguageSettings.route) },
                     onNavigateToReminders = { navController.navigate(Screen.Reminders.route) },
                     hasUntranslatedReminders = hasUntranslated,
                     reminderRepository = reminderRepository
@@ -509,6 +542,13 @@ fun AppNavHost(
                     supabaseManager = supa,
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToLogin = { navController.navigate(Screen.Login.route) }
+                )
+            }
+
+            composable(Screen.LanguageSettings.route) {
+                com.fasaldrishti.app.ui.screens.settings.LanguageSettingsScreen(
+                    languageManager = languageManager,
+                    onBack = { navController.popBackStack() }
                 )
             }
 

@@ -565,21 +565,31 @@ fun ResultScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 12.dp)
+                                ) {
                                     SeverityBadge(severity = scan.severity)
                                     Spacer(modifier = Modifier.height(10.dp))
                                     Text(
                                         text = effectiveDiseaseName,
                                         style = MaterialTheme.typography.headlineMedium.copy(
                                             fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 21.sp
-                                        )
+                                            fontSize = 20.sp,
+                                            lineHeight = 25.sp
+                                        ),
+                                        maxLines = 3
                                     )
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(5.dp))
+                                    val formattedDate = remember(scan.timestamp) {
+                                        java.text.SimpleDateFormat("dd MMM yyyy • hh:mm a", java.util.Locale.getDefault())
+                                            .format(java.util.Date(scan.timestamp))
+                                    }
                                     Text(
-                                        text = "Diagnosed on: ${scan.timestamp}",
+                                        text = formattedDate,
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                                             fontSize = 12.sp
                                         )
                                     )
@@ -778,10 +788,11 @@ fun ResultScreen(
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
                                     )
                                     spreadAdvice?.let { adv ->
-                                        Text(
+                                        com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
+                                            title = "5-Day Spread Risk Report",
                                             text = adv,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            lineHeight = 18.sp
+                                            initiallyExpanded = false,
+                                            accentColor = riskColor
                                         )
                                     }
                                     Row(
@@ -793,12 +804,13 @@ fun ResultScreen(
                                                 if (app != null && !isPredictingRisk) {
                                                     predictingRiskScanIds = predictingRiskScanIds + scan.id
                                                     screenScope.launch {
-                                                        val prompt = "For ${scan.cropName} with $effectiveDiseaseName (severity ${scan.severity}), current humidity ${weather.humidity}%, rain chance ${weather.rainProbability}%, wind ${weather.windSpeed} km/h: give a 3-bullet spread risk forecast and immediate preventive steps for the next 5 days."
+                                                        val targetLang = app.languageManager.currentLanguage.value.englishName
+                                                        val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). For ${scan.cropName} with $effectiveDiseaseName (severity ${scan.severity}), humidity ${weather.humidity}%, rain chance ${weather.rainProbability}%, wind ${weather.windSpeed} km/h: give a concise 3-bullet spread risk forecast and immediate preventive steps for the next 5 days."
                                                         val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                             app = app,
                                                             contextTitle = "Spread Risk: $effectiveDiseaseName",
                                                             prompt = prompt,
-                                                            language = app.languageManager.currentLanguage.value.englishName
+                                                            language = targetLang
                                                         )
                                                         spreadAdviceByScan = spreadAdviceByScan + (scan.id to (res.getOrNull() ?: "Unable to fetch live AI forecast right now."))
                                                         predictingRiskScanIds = predictingRiskScanIds - scan.id
@@ -924,19 +936,23 @@ fun ResultScreen(
                                 .padding(horizontal = 20.dp)
                                 .clip(RoundedCornerShape(22.dp))
                                 .clickable {
-                                    val pdfFile = com.fasaldrishti.app.util.PdfPrescriptionGenerator.generatePrescriptionPdf(
-                                        context = context,
-                                        scan = scan,
-                                        customDiseaseName = effectiveDiseaseName,
-                                        customSymptoms = effectiveSymptoms,
-                                        customTreatment = effectiveTreatment,
-                                        customPrevention = effectivePrevention,
-                                        languageCode = uiState.currentLanguage.code
-                                    )
-                                    if (pdfFile != null) {
-                                        com.fasaldrishti.app.util.PdfPrescriptionGenerator.sharePrescription(context, pdfFile)
-                                    } else {
-                                        android.widget.Toast.makeText(context, "Failed to generate PDF", android.widget.Toast.LENGTH_SHORT).show()
+                                    screenScope.launch {
+                                        val pdfFile = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            com.fasaldrishti.app.util.PdfPrescriptionGenerator.generatePrescriptionPdf(
+                                                context = context,
+                                                scan = scan,
+                                                customDiseaseName = effectiveDiseaseName,
+                                                customSymptoms = effectiveSymptoms,
+                                                customTreatment = effectiveTreatment,
+                                                customPrevention = effectivePrevention,
+                                                languageCode = uiState.currentLanguage.code
+                                            )
+                                        }
+                                        if (pdfFile != null) {
+                                            com.fasaldrishti.app.util.PdfPrescriptionGenerator.sharePrescription(context, pdfFile)
+                                        } else {
+                                            android.widget.Toast.makeText(context, "Failed to generate PDF", android.widget.Toast.LENGTH_SHORT).show()
+                                        }
                                     }
                                 },
                             shape = RoundedCornerShape(22.dp),
@@ -972,7 +988,7 @@ fun ResultScreen(
                                     Spacer(modifier = Modifier.width(14.dp))
                                     Column {
                                         Text(
-                                            text = "Download PDF Prescription 📄",
+                                            text = "Download PDF Prescription",
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 15.sp,
@@ -1154,7 +1170,8 @@ fun ResultScreen(
                     .fillMaxWidth(0.92f)
                     .fillMaxHeight(0.78f),
                 shape = RoundedCornerShape(28.dp),
-                colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
                 border = BorderStroke(1.5.dp, EmeraldPrimary.copy(alpha = 0.5f))
             ) {
                 Column(

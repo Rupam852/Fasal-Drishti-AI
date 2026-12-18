@@ -30,6 +30,7 @@ sealed class Screen(val route: String) {
     object AiConfig : Screen("ai_config")
     object ScanSettings : Screen("scan_settings")
     object CloudBackupSettings : Screen("cloud_backup_settings")
+    object LanguageSettings : Screen("language_settings")
     object OfflineModelInfo : Screen("offline_model_info")
     object Reminders : Screen("reminders")
 }

@@ -269,35 +269,12 @@ fun MedicineScannerScreen(
             }
 
             resultText?.let { text ->
-                val bullets = remember(text) {
-                    text.lines()
-                        .map { it.trim() }
-                        .filter { it.isNotBlank() }
-                }
-                Text(
-                    text = "Label Analysis & Dosage",
-                    fontWeight = FontWeight.Bold,
-                    color = EmeraldPrimary,
-                    fontSize = 16.sp,
-                    modifier = Modifier.padding(start = 4.dp)
+                com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
+                    title = "Label Analysis & Dosage",
+                    text = text,
+                    initiallyExpanded = true,
+                    accentColor = EmeraldPrimary
                 )
-                bullets.forEach { line ->
-                    val cleaned = line.removePrefix("•").removePrefix("-").removePrefix("*").trim()
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = glassCardColors(),
-                        border = glassBorder(BorderStroke(1.dp, SolarGold.copy(alpha = 0.32f)))
-                    ) {
-                        Text(
-                            text = cleaned,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            lineHeight = 21.sp
-                        )
-                    }
-                }
             }
         }
     }

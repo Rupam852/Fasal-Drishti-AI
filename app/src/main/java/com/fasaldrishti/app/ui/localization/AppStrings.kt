@@ -122,7 +122,7 @@ data class Strings(
 
 val EnglishStrings = Strings(
     navHome = "Home",
-    navDoctor = "AI Salah",
+    navDoctor = "AI Advisor",
     navScan = "Scan",
     navHistory = "History",
     navProfile = "Profile",
@@ -153,13 +153,13 @@ val EnglishStrings = Strings(
     resultChemicalTreatment = "Chemical Prescription",
     resultPreventionTips = "Preventive Agronomy Advice",
     resultRescan = "Rescan",
-    resultConsultAiDoctor = "Consult AI Salah",
+    resultConsultAiDoctor = "Consult AI Advisor",
     resultShare = "Share Result",
 
-    chatTitle = "Fasal Drishti AI Salah",
+    chatTitle = "Fasal Drishti AI Advisor",
     chatSubtitle = "Multimodal Agronomist • Gemini, Groq, Cloudflare & NVIDIA",
     chatTypePlaceholder = "Ask question in any language...",
-    chatWelcomeMessage = "Namaste! I am your AI Agronomist Salahkar. Ask me anything about crop diseases, sprays, fertilizers, or soil care.",
+    chatWelcomeMessage = "Hello! I am your AI Agronomist Advisor. Ask me anything about crop diseases, sprays, fertilizers, or soil care.",
     chatClearHistoryTitle = "Clear AI Chat History?",
     chatClearHistoryConfirm = "Are you sure you want to permanently delete your on-device AI chat conversation?",
     chatClearHistoryButton = "Clear Chat",

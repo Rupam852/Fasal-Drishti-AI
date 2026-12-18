@@ -1169,7 +1169,8 @@ fun AiConfigScreen(
                     .fillMaxWidth(0.92f)
                     .padding(vertical = 24.dp),
                 shape = RoundedCornerShape(26.dp),
-                colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
                 border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.4f))
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {

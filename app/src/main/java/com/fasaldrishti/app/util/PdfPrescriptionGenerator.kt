@@ -11,12 +11,15 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.net.Uri
 import androidx.core.content.FileProvider
 import com.fasaldrishti.app.BuildConfig
 import com.fasaldrishti.app.R
 import com.fasaldrishti.app.domain.model.ScanRecord
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -171,37 +174,25 @@ object PdfPrescriptionGenerator {
 
         if (scan.imageUrl.isNotBlank()) {
             try {
-                val cleanPath = scan.imageUrl.removePrefix("file://")
-                val imgFile = File(cleanPath)
-                if (imgFile.exists()) {
-                    val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeFile(imgFile.absolutePath, boundsOpts)
-                    var sampleSize = 1
-                    while (boundsOpts.outWidth / (sampleSize * 2) >= 200) {
-                        sampleSize *= 2
+                val rawBmp = loadSpecimenBitmap(context, scan.imageUrl)
+                if (rawBmp != null) {
+                    val clipPath = Path().apply {
+                        addRoundRect(photoRect, 8f, 8f, Path.Direction.CW)
                     }
-                    val rawBmp = BitmapFactory.decodeFile(
-                        imgFile.absolutePath,
-                        BitmapFactory.Options().apply { inSampleSize = sampleSize }
-                    )
-                    if (rawBmp != null) {
-                        val clipPath = Path().apply {
-                            addRoundRect(photoRect, 8f, 8f, Path.Direction.CW)
-                        }
-                        canvas.save()
-                        canvas.clipPath(clipPath)
-                        canvas.drawBitmap(rawBmp, null, photoRect, paint)
-                        canvas.restore()
+                    canvas.save()
+                    canvas.clipPath(clipPath)
+                    canvas.drawBitmap(rawBmp, null, photoRect, paint)
+                    canvas.restore()
+                    rawBmp.recycle()
 
-                        // Thin subtle frame around rounded photo
-                        paint.color = Color.parseColor("#CBD5E1")
-                        paint.style = Paint.Style.STROKE
-                        paint.strokeWidth = 0.7f
-                        canvas.drawRoundRect(photoRect, 8f, 8f, paint)
-                        paint.style = Paint.Style.FILL
+                    // Thin subtle frame around rounded photo
+                    paint.color = Color.parseColor("#CBD5E1")
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = 0.7f
+                    canvas.drawRoundRect(photoRect, 8f, 8f, paint)
+                    paint.style = Paint.Style.FILL
 
-                        photoDrawn = true
-                    }
+                    photoDrawn = true
                 }
             } catch (_: Exception) {
                 photoDrawn = false
@@ -790,6 +781,63 @@ object PdfPrescriptionGenerator {
             }
         }
         return items
+    }
+
+    private fun loadSpecimenBitmap(context: Context, imageUrl: String): Bitmap? {
+        return when {
+            imageUrl.startsWith("http://", ignoreCase = true) ||
+                imageUrl.startsWith("https://", ignoreCase = true) -> {
+                var conn: HttpURLConnection? = null
+                try {
+                    conn = (URL(imageUrl).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 6000
+                        readTimeout = 8000
+                        doInput = true
+                        instanceFollowRedirects = true
+                    }
+                    val bytes = conn.inputStream.use { it.readBytes() }
+                    decodeSampledByteArray(bytes, 300)
+                } finally {
+                    conn?.disconnect()
+                }
+            }
+            imageUrl.startsWith("content://", ignoreCase = true) -> {
+                val uri = Uri.parse(imageUrl)
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: return null
+                decodeSampledByteArray(bytes, 300)
+            }
+            else -> {
+                val cleanPath = imageUrl.removePrefix("file://")
+                val imgFile = File(cleanPath)
+                if (!imgFile.exists()) return null
+                val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(imgFile.absolutePath, boundsOpts)
+                var sampleSize = 1
+                while (boundsOpts.outWidth / (sampleSize * 2) >= 240) {
+                    sampleSize *= 2
+                }
+                BitmapFactory.decodeFile(
+                    imgFile.absolutePath,
+                    BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                )
+            }
+        }
+    }
+
+    private fun decodeSampledByteArray(bytes: ByteArray, minWidth: Int): Bitmap? {
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, boundsOpts)
+        var sampleSize = 1
+        while (boundsOpts.outWidth / (sampleSize * 2) >= minWidth) {
+            sampleSize *= 2
+        }
+        return BitmapFactory.decodeByteArray(
+            bytes,
+            0,
+            bytes.size,
+            BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        )
     }
 
     private fun wrapSimple(text: String, maxWidth: Float, paint: Paint): List<String> {

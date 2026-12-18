@@ -45,6 +45,7 @@ fun SettingsScreen(
     onNavigateToAiConfig: () -> Unit = {},
     onNavigateToScanSettings: () -> Unit = {},
     onNavigateToCloudBackup: () -> Unit = {},
+    onNavigateToLanguageSettings: (() -> Unit)? = null,
     onNavigateToReminders: () -> Unit = {},
     hasUntranslatedReminders: Boolean = false,
     reminderRepository: com.fasaldrishti.app.domain.repository.ReminderRepository? = null
@@ -110,7 +111,10 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
-                        .clickable { showLanguageDialog = true },
+                        .clickable {
+                            val openLang = onNavigateToLanguageSettings
+                            if (openLang != null) openLang() else showLanguageDialog = true
+                        },
                     shape = RoundedCornerShape(24.dp),
                     colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
@@ -830,7 +834,8 @@ fun SettingsScreen(
                     .fillMaxWidth(0.92f)
                     .fillMaxHeight(0.78f),
                 shape = RoundedCornerShape(28.dp),
-                colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
                 border = BorderStroke(1.5.dp, EmeraldPrimary.copy(alpha = 0.5f))
             ) {
                 Column(

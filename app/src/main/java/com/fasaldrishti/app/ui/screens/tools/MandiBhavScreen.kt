@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -338,7 +339,7 @@ fun MandiBhavScreen(
                                 Spacer(modifier = Modifier.height(16.dp))
 
                                 Text(
-                                    text = "Select Your State / अपना राज्य चुनें",
+                                    text = "Select Your State",
                                     style = MaterialTheme.typography.titleLarge.copy(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 19.sp
@@ -349,7 +350,7 @@ fun MandiBhavScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
 
                                 Text(
-                                    text = "Apne rajya ke taaza mandi rate aur daily APMC bhav dekhne ke liye apna state select karein ya GPS se auto-detect karein.",
+                                    text = "Choose your state or auto-detect via GPS to view live APMC mandi prices.",
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                                         fontSize = 13.5.sp,
@@ -379,7 +380,7 @@ fun MandiBhavScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Choose State / राज्य चुनें",
+                                        text = "Choose State",
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 15.sp
                                     )
@@ -558,12 +559,13 @@ fun MandiBhavScreen(
                                                     val topSample = filteredRecords.take(8).joinToString("; ") {
                                                         "${it.commodity} @ ${it.market} (${it.district}): ₹${it.modalPrice}/Qtl"
                                                     }
-                                                    val prompt = "State: ${capturedState ?: "India"}. Farmer has $capturedQty quintals. Live APMC rates: $topSample. Tell briefly (3-4 bullets): which mandi gives the best estimated revenue, expected gross total, and whether to sell now or hold 3-5 days."
+                                                    val targetLang = app.languageManager.currentLanguage.value.englishName
+                                                    val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). State: ${capturedState ?: "India"}. Farmer has $capturedQty quintals. Live APMC rates: $topSample. Tell briefly (3-4 clean bullets, no excessive markdown): which mandi gives the best estimated revenue, expected gross total, and whether to sell now or hold 3-5 days."
                                                     val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                         app = app,
                                                         contextTitle = "Mandi Profit Advisor",
                                                         prompt = prompt,
-                                                        language = app.languageManager.currentLanguage.value.englishName
+                                                        language = targetLang
                                                     )
                                                     if (reqId == advisorRequestId) {
                                                         advisorReply = res.getOrNull() ?: "Unable to get live profit advice right now."
@@ -579,7 +581,11 @@ fun MandiBhavScreen(
                                     }
                                 }
                                 advisorReply?.let { reply ->
-                                    Text(reply, style = MaterialTheme.typography.bodySmall, lineHeight = 18.sp)
+                                    com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
+                                        title = "Profit Recommendation",
+                                        text = reply,
+                                        initiallyExpanded = false
+                                    )
                                 }
                             }
                         }
@@ -711,7 +717,13 @@ fun MandiBhavScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search crop or mandi in $currentState...") },
+                            placeholder = {
+                                Text(
+                                    text = "Search crop or mandi...",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             leadingIcon = {
                                 Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = EmeraldPrimary)
                             },

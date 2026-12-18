@@ -274,12 +274,13 @@ fun GovtSchemesScreen(
                                     if (app != null && !isSchemeMatching) {
                                         isSchemeMatching = true
                                         screenScope.launch {
-                                            val prompt = "Farmer profile — State: ${schemeStateInput.ifBlank { "India" }}, Land: ${schemeAcresInput.ifBlank { "2" }} acres, Crop: ${schemeCropInput.ifBlank { "Mixed crops" }}. List the top 4 Indian government schemes they are eligible for (e.g. PM-KISAN, PMFBY, KCC, state subsidies) with benefit amount, key documents, and short apply steps."
+                                            val targetLang = app.languageManager.currentLanguage.value.englishName
+                                            val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). Farmer profile — State: ${schemeStateInput.ifBlank { "India" }}, Land: ${schemeAcresInput.ifBlank { "2" }} acres, Crop: ${schemeCropInput.ifBlank { "Mixed crops" }}. List the top 4 Indian government schemes they are eligible for (e.g. PM-KISAN, PMFBY, KCC, state subsidies) with benefit amount, key documents, and short apply steps."
                                             val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                 app = app,
                                                 contextTitle = "Govt Scheme Matcher",
                                                 prompt = prompt,
-                                                language = app.languageManager.currentLanguage.value.englishName
+                                                language = targetLang
                                             )
                                             schemeMatchedText = res.getOrNull() ?: "Unable to match schemes right now. Check internet and retry."
                                             isSchemeMatching = false
@@ -293,7 +294,11 @@ fun GovtSchemesScreen(
                             }
                         }
                         schemeMatchedText?.let { txt ->
-                            Text(txt, style = MaterialTheme.typography.bodySmall, lineHeight = 18.sp)
+                            com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
+                                title = "Matched Eligible Schemes",
+                                text = txt,
+                                initiallyExpanded = false
+                            )
                         }
                     }
                 }
