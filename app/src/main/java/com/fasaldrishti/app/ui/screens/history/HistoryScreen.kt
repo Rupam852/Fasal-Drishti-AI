@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -24,9 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -285,6 +288,18 @@ fun HistoryScreen(
                 }
             }
         } else if (isGridView) {
+            val now = remember { System.currentTimeMillis() }
+            val dayMs = 24L * 3600L * 1000L
+            val grouped = remember(scans) {
+                scans.groupBy { scan ->
+                    val diff = now - scan.timestamp
+                    when {
+                        diff < dayMs -> "Today"
+                        diff < 7 * dayMs -> "This Week"
+                        else -> "Earlier"
+                    }
+                }
+            }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier
@@ -292,15 +307,34 @@ fun HistoryScreen(
                     .padding(innerPadding)
                     .padding(horizontal = 20.dp),
                 contentPadding = PaddingValues(top = 10.dp, bottom = 100.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(scans) { scan ->
-                    HistoryGridCard(
-                        scan = scan,
-                        onClick = { onNavigateToResult(scan.id) },
-                        onDelete = { scanToDelete = scan }
-                    )
+                listOf("Today", "This Week", "Earlier").forEach { label ->
+                    val groupItems = grouped[label].orEmpty()
+                    if (groupItems.isNotEmpty()) {
+                        item(
+                            key = "grid_hdr_$label",
+                            span = { GridItemSpan(maxLineSpan) }
+                        ) {
+                            Text(
+                                text = label.uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                ),
+                                modifier = Modifier.padding(top = 6.dp, bottom = 2.dp, start = 4.dp)
+                            )
+                        }
+                        items(groupItems, key = { it.id }) { scan ->
+                            HistoryGridCard(
+                                scan = scan,
+                                onClick = { onNavigateToResult(scan.id) },
+                                onDelete = { scanToDelete = scan }
+                            )
+                        }
+                    }
                 }
             }
         } else {
@@ -358,6 +392,17 @@ private fun HistoryGridCard(
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val confidencePct = (scan.confidence * 100).toInt().coerceIn(0, 100)
+    val relDate = remember(scan.timestamp) {
+        val diffHours = ((System.currentTimeMillis() - scan.timestamp) / (3600L * 1000L)).coerceAtLeast(0L)
+        when {
+            diffHours < 1L -> "Just now"
+            diffHours < 24L -> "${diffHours}h ago"
+            diffHours < 48L -> "Yesterday"
+            else -> "${diffHours / 24L}d ago"
+        }
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -366,13 +411,16 @@ private fun HistoryGridCard(
             .clickable { onClick() },
         shape = RoundedCornerShape(22.dp),
         colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+        )
     ) {
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(115.dp)
+                    .aspectRatio(1.12f)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 if (!scan.imageUrl.isNullOrBlank()) {
@@ -382,25 +430,68 @@ private fun HistoryGridCard(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        EmeraldPrimary.copy(alpha = 0.18f),
+                                        EmeraldDark.copy(alpha = 0.10f)
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Eco,
+                            contentDescription = null,
+                            tint = EmeraldDark.copy(alpha = 0.75f),
+                            modifier = Modifier.size(40.dp)
+                        )
+                    }
                 }
 
-                IconButton(
-                    onClick = onDelete,
+                // Bottom scrim for crisp date overlay
+                Box(
                     modifier = Modifier
-                        .padding(6.dp)
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.5f))
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = 0.58f)
+                                )
+                            )
+                        )
+                )
+
+                // Top-left crop pill
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color.Black.copy(alpha = 0.48f),
+                    modifier = Modifier
+                        .padding(8.dp)
                         .align(Alignment.TopStart)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.DeleteOutline,
-                        contentDescription = "Delete",
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
+                    Text(
+                        text = scan.cropName.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.5.sp,
+                            letterSpacing = 0.5.sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                     )
                 }
 
+                // Top-right severity badge
                 Box(
                     modifier = Modifier
                         .padding(8.dp)
@@ -408,32 +499,84 @@ private fun HistoryGridCard(
                 ) {
                     SeverityBadge(severity = scan.severity)
                 }
+
+                // Bottom-left relative time
+                Text(
+                    text = relDate,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = Color.White.copy(alpha = 0.92f),
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 10.sp
+                    ),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                )
             }
 
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = scan.cropName,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
-                    )
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
                 Text(
                     text = scan.diseaseName,
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.5.sp
+                        fontSize = 13.sp,
+                        lineHeight = 16.5.sp
                     ),
-                    maxLines = 1
+                    maxLines = 2,
+                    minLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "${(scan.confidence * 100).toInt()}% Match",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Sleek confidence bar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(confidencePct / 100f)
+                            .clip(CircleShape)
+                            .background(EmeraldPrimary)
                     )
-                )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "$confidencePct% Match",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 10.5.sp
+                        )
+                    )
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(26.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "Delete",
+                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.75f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
         }
     }
