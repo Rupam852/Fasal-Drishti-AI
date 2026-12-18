@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 14 84 82" width="512" height="512">
+  <defs>
+    <!-- 3D Emerald Glass Leaf Gradients -->
+    <linearGradient id="leafLeftBase" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#6EE7B7"/>
+      <stop offset="45%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="leafRightBase" x1="85%" y1="10%" x2="15%" y2="90%">
+      <stop offset="0%" stop-color="#A7F3D0"/>
+      <stop offset="40%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+
+    <!-- Specular Glass Highlights on Leaves -->
+    <linearGradient id="glassSpecL" x1="20%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <linearGradient id="glassSpecR" x1="80%" y1="0%" x2="30%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.78"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+
+    <!-- Stem 3D Gradient -->
+    <linearGradient id="stemGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="45%" stop-color="#6EE7B7"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+
+    <!-- Brushed 3D Metallic Gold Ring Gradients -->
+    <linearGradient id="goldBack" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#92400E"/>
+      <stop offset="50%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </linearGradient>
+    <linearGradient id="goldFront" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#B45309"/>
+      <stop offset="28%" stop-color="#FDE68A"/>
+      <stop offset="52%" stop-color="#F59E0B"/>
+      <stop offset="78%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="goldHorizon" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D97706" stop-opacity="0.2"/>
+      <stop offset="50%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 1. Back Half of 3D Golden Ring (Behind Stem) -->
+  <path d="M 31 75 A 23 6.5 0 0 1 77 75" fill="none" stroke="url(#goldBack)" stroke-width="3.6" stroke-linecap="round"/>
+
+  <!-- 2. Twin-Leaf Stem Rising Through Ring -->
+  <path d="M 52.5 85 C 52.5 72 52 63 48 54 L 51 52.5 C 53.5 58 54 62 54.5 64 C 55.5 58 57.5 51 61 46 L 64 48 C 58.5 56 56.5 67 56.5 85 Z" fill="url(#stemGrad)"/>
+
+  <!-- 3. Left Frosted-Glass Leaf -->
+  <path d="M 51 56 C 32 58 20 46 21 31 C 36 28 49 38 51 56 Z" fill="url(#leafLeftBase)" stroke="#A7F3D0" stroke-width="0.9" stroke-opacity="0.7"/>
+  <!-- Left Leaf Glossy Glass Highlight -->
+  <path d="M 48 51 C 34 51 25 43 24 33 C 35 32 44 39 48 51 Z" fill="url(#glassSpecL)"/>
+  <!-- Left Leaf Crisp Midrib -->
+  <path d="M 49 54 C 41 47 32 40 24 33" fill="none" stroke="#ECFDF5" stroke-width="1.15" stroke-linecap="round" stroke-opacity="0.75"/>
+
+  <!-- 4. Right Frosted-Glass Leaf (Larger Hero Leaf) -->
+  <path d="M 55 54 C 53 33 67 19 86 19 C 87 38 74 54 55 54 Z" fill="url(#leafRightBase)" stroke="#A7F3D0" stroke-width="0.95" stroke-opacity="0.75"/>
+  <!-- Right Leaf Glossy Glass Highlight -->
+  <path d="M 58 46 C 58 32 68 23 82 22 C 77 32 68 41 58 46 Z" fill="url(#glassSpecR)"/>
+  <!-- Right Leaf Crisp Midrib -->
+  <path d="M 56 52 C 63 41 73 30 83 22" fill="none" stroke="#ECFDF5" stroke-width="1.25" stroke-linecap="round" stroke-opacity="0.8"/>
+
+  <!-- 5. Front Half of 3D Metallic Golden Ring (In Front of Stem) -->
+  <path d="M 31 75 A 23 6.5 0 0 0 77 75" fill="none" stroke="url(#goldFront)" stroke-width="4.2" stroke-linecap="round"/>
+  <!-- Ring Top Specular Rim -->
+  <path d="M 33.5 76.2 A 21 5.2 0 0 0 74.5 76.2" fill="none" stroke="#FEF9C3" stroke-width="0.8" stroke-opacity="0.75" stroke-linecap="round"/>
+
+  <!-- 6. Precision Golden Horizon Arc -->
+  <path d="M 27 89 Q 54 80 81 89" fill="none" stroke="url(#goldHorizon)" stroke-width="2.1" stroke-linecap="round"/>
+</svg>
