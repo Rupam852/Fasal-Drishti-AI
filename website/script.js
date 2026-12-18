@@ -140,6 +140,10 @@ document.addEventListener('DOMContentLoaded', () => {
       dialog.removeAttribute('data-closing');
     }
     dialog.close();
+    if (!document.querySelector('dialog.fd-dialog[open]')) {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    }
   }
 
   function openDialog(dialog) {
@@ -147,9 +151,17 @@ document.addEventListener('DOMContentLoaded', () => {
     closeDrawer();
     dialog.removeAttribute('data-closing');
     if (!dialog.open) dialog.showModal();
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
   }
 
   document.querySelectorAll('dialog.fd-dialog').forEach((dialog) => {
+    dialog.addEventListener('close', () => {
+      if (!document.querySelector('dialog.fd-dialog[open]')) {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+      }
+    });
     dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
       closeTopLayer(dialog);

@@ -118,7 +118,7 @@ fun HistoryScreen(
                     shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
-                    shadowElevation = 2.dp
+                    shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 2.dp
                 ) {
                     OutlinedTextField(
                         value = searchQuery,

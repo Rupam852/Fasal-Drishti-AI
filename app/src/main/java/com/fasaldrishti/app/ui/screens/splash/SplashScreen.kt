@@ -12,13 +12,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -35,20 +32,13 @@ fun SplashScreen(
 ) {
     var startAnimation by remember { mutableStateOf(false) }
 
-    // 1. Progressive bottom-to-top reveal (0% -> 100%) without any scaling
-    val revealProgress by animateFloatAsState(
-        targetValue = if (startAnimation) 1f else 0f,
-        animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-        label = "LogoReveal"
-    )
-
-    // 2. Gentle leaf breeze sway pivoted at the stem base (starts softly as the plant forms)
+    // Gentle leaf breeze sway pivoted at the stem base (no creation/reveal or scaling animation)
     val infiniteTransition = rememberInfiniteTransition(label = "LeafBreeze")
     val swayAngle by infiniteTransition.animateFloat(
-        initialValue = -3.2f,
-        targetValue = 3.2f,
+        initialValue = -3.4f,
+        targetValue = 3.4f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 1350, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "LeafSway"
@@ -56,13 +46,13 @@ fun SplashScreen(
 
     val textAlpha by animateFloatAsState(
         targetValue = if (startAnimation) 1f else 0f,
-        animationSpec = tween(durationMillis = 900, delayMillis = 350, easing = LinearOutSlowInEasing),
+        animationSpec = tween(durationMillis = 650, easing = LinearOutSlowInEasing),
         label = "TextAlpha"
     )
 
     LaunchedEffect(Unit) {
         startAnimation = true
-        delay(2300)
+        delay(2100)
         onTimeout()
     }
 
@@ -91,32 +81,13 @@ fun SplashScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Transparent PNG Logo: reveals bottom-to-top, then leaves gently sway in a breeze
+            // Transparent PNG Logo with gentle leaf breeze motion only
             Box(
                 modifier = Modifier
                     .size(136.dp)
                     .graphicsLayer {
-                        val activeSway = if (revealProgress > 0.65f) {
-                            swayAngle * ((revealProgress - 0.65f) / 0.35f)
-                        } else 0f
-                        rotationZ = activeSway
+                        rotationZ = swayAngle
                         transformOrigin = TransformOrigin(0.5f, 0.88f)
-                    }
-                    .drawWithContent {
-                        val revealTop = size.height * (1f - revealProgress)
-                        clipRect(top = revealTop, bottom = size.height) {
-                            this@drawWithContent.drawContent()
-                        }
-                        if (revealProgress in 0.02f..0.98f) {
-                            drawLine(
-                                brush = Brush.horizontalGradient(
-                                    listOf(Color.Transparent, EmeraldPrimary, Color.White, EmeraldPrimary, Color.Transparent)
-                                ),
-                                start = Offset(0f, revealTop),
-                                end = Offset(size.width, revealTop),
-                                strokeWidth = 2.5.dp.toPx()
-                            )
-                        }
                     },
                 contentAlignment = Alignment.Center
             ) {

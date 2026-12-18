@@ -190,7 +190,7 @@ fun CropLibraryScreen(
                             shape = RoundedCornerShape(24.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
                             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
-                            shadowElevation = 2.dp,
+                            shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 2.dp,
                             modifier = Modifier.padding(start = 6.dp)
                         ) {
                             Row(
@@ -336,7 +336,7 @@ fun CropLibraryScreen(
                     shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
-                    shadowElevation = 2.dp
+                    shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 2.dp
                 ) {
                     OutlinedTextField(
                         value = searchQuery,

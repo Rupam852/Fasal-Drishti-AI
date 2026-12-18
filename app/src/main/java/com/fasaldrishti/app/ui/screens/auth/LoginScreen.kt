@@ -161,7 +161,7 @@ fun LoginScreen(
                     .wrapContentHeight(),
                 shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 24.dp,
+                shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 24.dp,
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
             ) {
                 Column(
@@ -226,7 +226,9 @@ private fun AuthButton(
         modifier = Modifier
             .fillMaxWidth()
             .height(54.dp)
-            .shadow(2.dp, RoundedCornerShape(28.dp))
+            .then(
+                if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) Modifier else Modifier.shadow(2.dp, RoundedCornerShape(28.dp))
+            )
             .clip(RoundedCornerShape(28.dp))
             .border(
                 width = 1.2.dp,

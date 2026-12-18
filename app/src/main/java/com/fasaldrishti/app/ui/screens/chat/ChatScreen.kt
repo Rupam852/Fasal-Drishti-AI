@@ -243,7 +243,7 @@ fun ChatScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 3.dp
+                shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 3.dp
             ) {
                 Row(
                     modifier = Modifier
@@ -600,7 +600,7 @@ fun ChatScreen(
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-                    shadowElevation = 4.dp
+                    shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 4.dp
                 ) {
                     Row(
                         modifier = Modifier
@@ -1064,7 +1064,7 @@ private fun ChatMessageBubble(
                 isError -> androidx.compose.foundation.BorderStroke(1.2.dp, CrimsonCoral.copy(alpha = 0.6f))
                 else -> androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
             },
-            shadowElevation = 2.dp,
+            shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 2.dp,
             modifier = Modifier.widthIn(max = 320.dp)
         ) {
             Column(modifier = Modifier.padding(14.dp)) {

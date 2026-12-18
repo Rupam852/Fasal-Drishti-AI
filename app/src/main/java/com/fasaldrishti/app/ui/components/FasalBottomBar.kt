@@ -86,7 +86,7 @@ fun FasalBottomBar(
                 ),
             shape = RoundedCornerShape(34.dp),
             color = if (isGlass) {
-                if (isDark) Color(0xB30E1E16) else Color(0xC2FFFFFF)
+                if (isDark) Color(0xD90D1D15) else Color(0xE0FFFFFF)
             } else {
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
             },
