@@ -35,6 +35,7 @@ import com.fasaldrishti.app.ui.components.GradientButton
 import com.fasaldrishti.app.ui.components.SeverityBadge
 import com.fasaldrishti.app.ui.theme.EmeraldDark
 import com.fasaldrishti.app.ui.theme.EmeraldPrimary
+import kotlinx.coroutines.launch
 
 @Composable
 fun HistoryScreen(
@@ -49,6 +50,15 @@ fun HistoryScreen(
 
     val filterOptions = listOf("All", "Healthy", "Diseased", "Tomato", "Potato", "Apple", "Corn", "Grape")
     var scanToDelete by remember { mutableStateOf<ScanRecord?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var activePendingDeleteId by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            activePendingDeleteId?.let { viewModel.commitDelete(it) }
+        }
+    }
 
     if (scanToDelete != null) {
         AlertDialog(
@@ -58,8 +68,35 @@ fun HistoryScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        scanToDelete?.let { viewModel.deleteScan(it.id) }
+                        val target = scanToDelete
                         scanToDelete = null
+                        if (target != null) {
+                            activePendingDeleteId?.let { previousId ->
+                                if (previousId != target.id) {
+                                    viewModel.commitDelete(previousId)
+                                }
+                            }
+                            activePendingDeleteId = target.id
+                            viewModel.stageDelete(target.id)
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "Scan deleted (${target.cropName})",
+                                    actionLabel = "UNDO",
+                                    duration = SnackbarDuration.Short
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    viewModel.undoDelete(target.id)
+                                    if (activePendingDeleteId == target.id) {
+                                        activePendingDeleteId = null
+                                    }
+                                } else {
+                                    viewModel.commitDelete(target.id)
+                                    if (activePendingDeleteId == target.id) {
+                                        activePendingDeleteId = null
+                                    }
+                                }
+                            }
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
@@ -75,6 +112,17 @@ fun HistoryScreen(
     }
 
     Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    actionColor = EmeraldPrimary,
+                    shape = RoundedCornerShape(14.dp)
+                )
+            }
+        },
         topBar = {
             Column(
                 modifier = Modifier

@@ -20,12 +20,18 @@ class HistoryViewModel(
     private val _isGridView = MutableStateFlow(false)
     val isGridView: StateFlow<Boolean> = _isGridView.asStateFlow()
 
+    private val _pendingDeleteIds = MutableStateFlow<Set<String>>(emptySet())
+    private val inFlightDeleteIds = mutableSetOf<String>()
+
     val filteredScans: StateFlow<List<ScanRecord>> = combine(
         scanRepository.getAllScans(),
         _searchQuery,
-        _selectedFilter
-    ) { scans, query, filter ->
+        _selectedFilter,
+        _pendingDeleteIds
+    ) { scans, query, filter, pendingIds ->
         scans.filter { scan ->
+            if (scan.id in pendingIds) return@filter false
+
             val matchesQuery = query.isBlank() ||
                     scan.diseaseName.contains(query, ignoreCase = true) ||
                     scan.cropName.contains(query, ignoreCase = true)
@@ -51,6 +57,26 @@ class HistoryViewModel(
 
     fun toggleViewMode() {
         _isGridView.value = !_isGridView.value
+    }
+
+    fun stageDelete(id: String) {
+        _pendingDeleteIds.value = _pendingDeleteIds.value + id
+    }
+
+    fun undoDelete(id: String) {
+        _pendingDeleteIds.value = _pendingDeleteIds.value - id
+    }
+
+    fun commitDelete(id: String) {
+        if (id !in _pendingDeleteIds.value || !inFlightDeleteIds.add(id)) return
+        viewModelScope.launch {
+            try {
+                scanRepository.deleteScan(id)
+            } finally {
+                inFlightDeleteIds.remove(id)
+                _pendingDeleteIds.value = _pendingDeleteIds.value - id
+            }
+        }
     }
 
     fun deleteScan(id: String) {
