@@ -382,7 +382,7 @@ fun SettingsScreen(
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "Default / Custom Gemini & NVIDIA AI Models",
+                                    text = "Gemini, Groq, Cloudflare & NVIDIA AI Models",
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                         fontSize = 12.sp

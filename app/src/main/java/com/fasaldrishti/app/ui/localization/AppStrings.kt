@@ -157,7 +157,7 @@ val EnglishStrings = Strings(
     resultShare = "Share Result",
 
     chatTitle = "Fasal Drishti AI Salah",
-    chatSubtitle = "Multimodal Agronomist • Gemini & NVIDIA NIM",
+    chatSubtitle = "Multimodal Agronomist • Gemini, Groq, Cloudflare & NVIDIA",
     chatTypePlaceholder = "Ask question in any language...",
     chatWelcomeMessage = "Namaste! I am your AI Agronomist Salahkar. Ask me anything about crop diseases, sprays, fertilizers, or soil care.",
     chatClearHistoryTitle = "Clear AI Chat History?",
@@ -235,7 +235,7 @@ val HindiStrings = Strings(
     resultShare = "रिपोर्ट शेयर करें",
 
     chatTitle = "फसल दृष्टि AI सलाह",
-    chatSubtitle = "कृषि विशेषज्ञ AI • Gemini एवं NVIDIA NIM",
+    chatSubtitle = "कृषि विशेषज्ञ AI • Gemini, Groq, Cloudflare एवं NVIDIA",
     chatTypePlaceholder = "अपनी भाषा में कोई भी सवाल पूछें...",
     chatWelcomeMessage = "नमस्ते! मैं आपका AI फसल सलाहकार हूँ। फसल रोग, दवा, खाद या कीटनाशक के बारे में कुछ भी पूछें।",
     chatClearHistoryTitle = "चैट इतिहास मिटाएं?",
@@ -343,7 +343,7 @@ val BengaliStrings = Strings(
     resultShare = "শেয়ার করুন",
 
     chatTitle = "ফসল দৃষ্টি AI পরামর্শ",
-    chatSubtitle = "কৃষি বিশেষজ্ঞ AI • Gemini ও NVIDIA",
+    chatSubtitle = "কৃষি বিশেষজ্ঞ AI • Gemini, Groq, Cloudflare ও NVIDIA",
     chatTypePlaceholder = "আপনার ভাষায় প্রশ্ন লিখুন...",
     chatWelcomeMessage = "নমস্কার! আমি আপনার AI কৃষি পরামর্শদাতা। ফসলের রোগ, সার বা কীটনাশক সম্পর্কে যেকোনো প্রশ্ন করুন।",
     chatClearHistoryTitle = "চ্যাট হিস্ট্রি মুছবেন?",
@@ -429,7 +429,7 @@ val PunjabiStrings = Strings(
     resultShare = "ਸਾਂਝਾ ਕਰੋ",
 
     chatTitle = "ਫਸਲ ਦ੍ਰਿਸ਼ਟੀ AI ਸਲਾਹ",
-    chatSubtitle = "ਖੇਤੀ ਮਾਹਰ AI • Gemini ਅਤੇ NVIDIA",
+    chatSubtitle = "ਖੇਤੀ ਮਾਹਰ AI • Gemini, Groq, Cloudflare ਅਤੇ NVIDIA",
     chatTypePlaceholder = "ਆਪਣੀ ਭਾਸ਼ਾ ਵਿੱਚ ਸਵਾਲ ਪੁੱਛੋ...",
     chatWelcomeMessage = "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਤੁਹਾਡਾ AI ਖੇਤੀ ਡਾਕਟਰ ਹਾਂ। ਫਸਲ ਦੀ ਬਿਮਾਰੀ ਜਾਂ ਖਾਦ ਬਾਰੇ ਕੁਝ ਵੀ ਪੁੱਛੋ।",
     chatClearHistoryTitle = "ਗੱਲਬਾਤ ਇਤਿਹਾਸ ਮਿਟਾਓ?",
@@ -508,7 +508,7 @@ val MarathiStrings = Strings(
     resultShare = "शेअर करा",
 
     chatTitle = "फसल दृष्टी AI सल्ला",
-    chatSubtitle = "कृषी तज्ज्ञ AI • Gemini आणि NVIDIA",
+    chatSubtitle = "कृषी तज्ज्ञ AI • Gemini, Groq, Cloudflare आणि NVIDIA",
     chatTypePlaceholder = "तुमच्या भाषेत कोणताही प्रश्न विचारा...",
     chatWelcomeMessage = "नमस्कार! मी तुमचा AI पीक सल्लागार आहे. पिकांचे रोग, खते किंवा कीटकनाशकांविषयी काहीही विचारा।",
     chatClearHistoryTitle = "चॅट इतिहास हटवायचा?",
@@ -587,7 +587,7 @@ val TeluguStrings = Strings(
     resultShare = "షేర్ చేయండి",
 
     chatTitle = "ఫసల్ దృష్టి AI సలహా",
-    chatSubtitle = "వ్యవసాయ నిపుణుడు AI • Gemini & NVIDIA",
+    chatSubtitle = "వ్యవసాయ నిపుణుడు AI • Gemini, Groq, Cloudflare & NVIDIA",
     chatTypePlaceholder = "మీ భాషలో ఏదైనా ప్రశ్న అడగండి...",
     chatWelcomeMessage = "నమస్కారం! నేను మీ AI పంటల సలహాదారుని. పంటల తెగుళ్లు, ఎరువులు లేదా పురుగుమందుల గురించి ఏదైనా అడగండి.",
     chatClearHistoryTitle = "చాట్ చరిత్రను తొలగించాలా?",
@@ -666,7 +666,7 @@ val TamilStrings = Strings(
     resultShare = "பகிர்",
 
     chatTitle = "பசல் திருஷ்டி AI ஆலோசனை",
-    chatSubtitle = "வேளாண் நிபுணர் AI • Gemini & NVIDIA",
+    chatSubtitle = "வேளாண் நிபுணர் AI • Gemini, Groq, Cloudflare & NVIDIA",
     chatTypePlaceholder = "உங்கள் மொழியில் கேள்விகளைக் கேளுங்கள்...",
     chatWelcomeMessage = "வணக்கம்! நான் உங்கள் AI வேளாண் ஆலோசகர். பயிர் நோய்கள், உரங்கள் பற்றி எது வேண்டுமானாலும் கேளுங்கள்.",
     chatClearHistoryTitle = "அரட்டை வரலாற்றை நீக்கவா?",
@@ -745,7 +745,7 @@ val GujaratiStrings = Strings(
     resultShare = "શેર કરો",
 
     chatTitle = "ફસલ દ્રષ્ટિ AI સલાહ",
-    chatSubtitle = "કૃષિ નિષ્ણાત AI • Gemini અને NVIDIA",
+    chatSubtitle = "કૃષિ નિષ્ણાત AI • Gemini, Groq, Cloudflare અને NVIDIA",
     chatTypePlaceholder = "તમારી ભાષામાં કોઈ પણ પ્રશ્ન પૂછો...",
     chatWelcomeMessage = "નમસ્તે! હું તમારો AI પાક સલાહકાર છું. પાકના રોગ, ખાતર કે દવા વિશે કંઈ પણ પૂછો.",
     chatClearHistoryTitle = "ચૅટ ઇતિહાસ સાફ કરવો?",
@@ -824,7 +824,7 @@ val KannadaStrings = Strings(
     resultShare = "ಹಂಚಿಕೊಳ್ಳಿ",
 
     chatTitle = "ಫಸಲ್ ದೃಷ್ಟಿ AI ಸಲಹೆ",
-    chatSubtitle = "ಕೃಷಿ ತಜ್ಞ AI • Gemini & NVIDIA",
+    chatSubtitle = "ಕೃಷಿ ತಜ್ಞ AI • Gemini, Groq, Cloudflare & NVIDIA",
     chatTypePlaceholder = "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಯಾವುದೇ ಪ್ರಶ್ನೆ ಕೇಳಿ...",
     chatWelcomeMessage = "ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ AI ಬೆಳೆ ಸಲಹೆಗಾರ. ಬೆಳೆ ರೋಗ, ರಸಗೊಬ್ಬರ ಅಥವಾ ಕೀಟನಾಶಕಗಳ ಬಗ್ಗೆ ಏನನ್ನಾದರೂ ಕೇಳಿ.",
     chatClearHistoryTitle = "ಸಂಭಾಷಣೆ ಇತಿಹಾಸ ಅಳಿಸಬೇಕೆ?",
@@ -903,7 +903,7 @@ val OdiaStrings = Strings(
     resultShare = "ସେୟାର୍ କରନ୍ତୁ",
 
     chatTitle = "ଫସଲ ଦୃଷ୍ଟି AI ପରାମର୍ଶ",
-    chatSubtitle = "କୃଷି ବିଶେଷଜ୍ଞ AI • Gemini ଓ NVIDIA",
+    chatSubtitle = "କୃଷି ବିଶେଷଜ୍ଞ AI • Gemini, Groq, Cloudflare ଓ NVIDIA",
     chatTypePlaceholder = "ଆପଣଙ୍କ ଭାଷାରେ ପ୍ରଶ୍ନ ପଚାରନ୍ତୁ...",
     chatWelcomeMessage = "ନମସ୍କାର! ମୁଁ ଆପଣଙ୍କ AI କୃଷି ପରାମର୍ଶଦାତା। ଫସଲ ରୋଗ, ଖତ ବା କୀଟନାଶକ ବିଷୟରେ ଯାହା ବି ପଚାରନ୍ତୁ।",
     chatClearHistoryTitle = "ଚାଟ୍ ଇତିହାସ ଲିଭାଇବେ?",

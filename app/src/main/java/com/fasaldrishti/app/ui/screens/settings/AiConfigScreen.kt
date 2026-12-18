@@ -517,8 +517,8 @@ fun AiConfigScreen(
 
                             // Choice 1: Gemini Primary, NVIDIA Secondary
                             PriorityOptionCard(
-                                title = "Google Gemini (Primary) ➔ NVIDIA NIM (Secondary)",
-                                subtitle = "Fastest multimodal diagnosis with NVIDIA fallback",
+                                title = "Google Gemini (Primary) ➔ Groq ➔ Cloudflare ➔ NVIDIA",
+                                subtitle = "Fastest 4-engine multimodal cascade with automatic failover",
                                 isSelected = primaryProvider == AiProvider.GEMINI,
                                 onClick = { primaryProvider = AiProvider.GEMINI }
                             )
@@ -527,8 +527,8 @@ fun AiConfigScreen(
 
                             // Choice 2: NVIDIA Primary, Gemini Secondary
                             PriorityOptionCard(
-                                title = "NVIDIA NIM (Primary) ➔ Google Gemini (Secondary)",
-                                subtitle = "Specialized vision LLM first with Gemini fallback",
+                                title = "NVIDIA NIM (Primary) ➔ Groq ➔ Cloudflare ➔ Gemini",
+                                subtitle = "NVIDIA vision LLM first with 3-engine fallback cascade",
                                 isSelected = primaryProvider == AiProvider.NVIDIA,
                                 onClick = { primaryProvider = AiProvider.NVIDIA }
                             )

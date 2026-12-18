@@ -583,7 +583,7 @@ private fun buildWorkflows(): List<AppWorkflow> = listOf(
             FlowNode("n2", "02", "Tensor Normalizer", "224x224 Float32 buffer", "Matrix + ByteBuffer", "~8ms", Icons.Default.Tune, 90f, 130f),
             FlowNode("n3", "03", "TFLite Router", "Rice / Wheat / Base net", "TFLite NNAPI", "~45ms", Icons.Default.Memory, 90f, 240f, isDecision = true),
             FlowNode("n4", "04", "Offline Dossier", "ICAR salt & dosage", "Room SQLite", "~10ms", Icons.Default.Storage, 10f, 360f),
-            FlowNode("n5", "05", "Cloud 2nd Opinion", "Gemini / NVIDIA Vision", "HTTPS Multimodal", "~1.3s", Icons.Default.AutoAwesome, 225f, 360f),
+            FlowNode("n5", "05", "Cloud 2nd Opinion", "Gemini / Groq / CF / NVIDIA", "HTTPS Multimodal", "~1.1s", Icons.Default.AutoAwesome, 225f, 360f),
             FlowNode("n6", "06", "Result & History", "Rx report saved locally", "Compose UI + Room", "Instant", Icons.Default.Verified, 115f, 480f)
         ),
         edges = listOf(
@@ -621,12 +621,12 @@ private fun buildWorkflows(): List<AppWorkflow> = listOf(
         title = "AI Krishi Mitra Chat",
         category = "Conversational AI",
         icon = Icons.Default.Chat,
-        summary = "Voice/text farmer query enriched with last scan context and routed to Gemini or NVIDIA.",
+        summary = "Voice/text farmer query enriched with last scan context and routed across Gemini, Groq, Cloudflare & NVIDIA.",
         totalLatency = "~1.1s",
         nodes = listOf(
             FlowNode("c1", "01", "Farmer Input", "Text, Voice, or Leaf Photo", "SpeechRecognizer", "Instant", Icons.Default.Mic, 95f, 20f),
             FlowNode("c2", "02", "Context Builder", "Injects scan & language", "ChatViewModel", "~5ms", Icons.Default.Layers, 95f, 130f),
-            FlowNode("c3", "03", "AI Engine Router", "Gemini <-> NVIDIA fallback", "OkHttp Client", "~1.0s", Icons.Default.Psychology, 95f, 240f, isDecision = true),
+            FlowNode("c3", "03", "AI Engine Router", "Gemini/Groq/CF/NVIDIA", "Round-Robin Cascade", "~0.9s", Icons.Default.Psychology, 95f, 240f, isDecision = true),
             FlowNode("c4", "04", "Localized Reply", "Streamed UI + TTS audio", "TextToSpeech", "Instant", Icons.Default.VolumeUp, 95f, 350f)
         ),
         edges = listOf(

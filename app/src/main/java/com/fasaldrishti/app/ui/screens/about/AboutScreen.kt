@@ -292,7 +292,7 @@ fun AboutScreen(
                             )
                         }
                         Text(
-                            text = "• On-Device AI: TensorFlow Lite (NNAPI) for offline leaf screening.\n• Cloud Verification: Gemini & NVIDIA Vision second-opinion.\n• Public Portals: ICAR dosage guides, Agmarknet APMC rates & Open-Meteo weather.",
+                            text = "• On-Device AI: TensorFlow Lite (NNAPI) for offline leaf screening.\n• Cloud Verification: 4-Engine AI cascade (Gemini, Groq, Cloudflare & NVIDIA Vision).\n• Public Portals: ICAR dosage guides, Agmarknet APMC rates & Open-Meteo weather.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
                             lineHeight = 19.sp
