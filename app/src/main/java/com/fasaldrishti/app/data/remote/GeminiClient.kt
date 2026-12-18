@@ -26,9 +26,9 @@ class GeminiClient(
 ) {
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .writeTimeout(15, TimeUnit.SECONDS)
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(20, TimeUnit.SECONDS)
         .build()
 
     private val baseUrl = "https://generativelanguage.googleapis.com/v1beta/models"
@@ -57,7 +57,7 @@ class GeminiClient(
         if (remoteModel.isNotBlank() && !remoteModel.contains("3.7-flash") && !remoteModel.contains("2.5-flash")) {
             return remoteModel
         }
-        return "gemini-3.5-flash"
+        return "gemini-3.5-flash-lite"
     }
 
     /**
@@ -70,7 +70,7 @@ class GeminiClient(
         val width = originalBitmap.width
         val height = originalBitmap.height
         val maxDim = max(width, height)
-        val targetDim = 1024
+        val targetDim = 768
 
         val resizedBitmap = if (maxDim > targetDim) {
             val scale = targetDim.toFloat() / maxDim
@@ -200,8 +200,8 @@ class GeminiClient(
             // Cascading fallback across tested active Gemini models (prioritizing 1.4s ultra-fast models)
             val modelsToTry = listOf(
                 primaryModel,
-                "gemini-3.5-flash",
                 "gemini-3.5-flash-lite",
+                "gemini-3.5-flash",
                 "gemini-flash-latest",
                 "gemini-3.8-flash"
             ).distinct()
@@ -381,8 +381,8 @@ class GeminiClient(
 
             val modelsToTry = listOf(
                 primaryModel,
-                "gemini-3.5-flash",
                 "gemini-3.5-flash-lite",
+                "gemini-3.5-flash",
                 "gemini-flash-latest",
                 "gemini-3.8-flash"
             ).distinct()
@@ -521,8 +521,8 @@ class GeminiClient(
 
             val modelsToTry = listOf(
                 primaryModel,
-                "gemini-3.5-flash",
                 "gemini-3.5-flash-lite",
+                "gemini-3.5-flash",
                 "gemini-flash-latest",
                 "gemini-3.8-flash"
             ).distinct()

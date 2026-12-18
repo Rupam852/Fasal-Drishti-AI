@@ -27,9 +27,9 @@ class NvidiaClient(
 ) {
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(35, TimeUnit.SECONDS)
-        .readTimeout(35, TimeUnit.SECONDS)
-        .writeTimeout(35, TimeUnit.SECONDS)
+        .connectTimeout(25, TimeUnit.SECONDS)
+        .readTimeout(40, TimeUnit.SECONDS)
+        .writeTimeout(25, TimeUnit.SECONDS)
         .build()
 
     private val apiUrl = "https://integrate.api.nvidia.com/v1/chat/completions"
@@ -64,7 +64,7 @@ class NvidiaClient(
         val width = originalBitmap.width
         val height = originalBitmap.height
         val maxDim = kotlin.math.max(width, height)
-        val targetDim = 1024
+        val targetDim = 768
 
         val resizedBitmap = if (maxDim > targetDim) {
             val scale = targetDim.toFloat() / maxDim
