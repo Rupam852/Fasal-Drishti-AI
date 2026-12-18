@@ -82,8 +82,8 @@ create policy "Allow update to profiles"
 -- 4. Scans Table (Stores all user disease scan records)
 create table if not exists public.scans (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users(id) on delete cascade,
-  image_url text not null,
+  user_id text not null default 'guest',
+  image_url text not null default '',
   predicted_class text not null,
   confidence numeric(5, 4) not null,
   crop_name text not null,

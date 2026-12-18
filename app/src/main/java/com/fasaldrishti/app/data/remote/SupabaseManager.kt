@@ -252,10 +252,11 @@ class SupabaseManager(private val context: Context) {
     suspend fun syncScanRecordToCloud(scan: com.fasaldrishti.app.domain.model.ScanRecord) = withContext(Dispatchers.IO) {
         try {
             _syncStatus.value = SyncStatus.UPLOADING
-            val userId = _currentUser.value?.id ?: prefs.getString("user_id", "guest")
+            val userId = _currentUser.value?.id ?: prefs.getString("user_id", "guest") ?: "guest"
             val json = JSONObject().apply {
                 put("id", scan.id)
                 put("user_id", userId)
+                put("image_url", scan.imageUrl)
                 put("crop_name", scan.cropName)
                 put("disease_name", scan.diseaseName)
                 put("predicted_class", scan.predictedClass)
@@ -274,7 +275,11 @@ class SupabaseManager(private val context: Context) {
                 .post(json.toString().toRequestBody("application/json".toMediaType()))
                 .build()
 
-            client.newCall(request).execute().close()
+            client.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    android.util.Log.e("SupabaseManager", "syncScanRecordToCloud failed (${resp.code}): ${resp.body?.string()}")
+                }
+            }
         } catch (_: Exception) {
         } finally {
             delay(1200) // Keep indicator smoothly visible
@@ -304,6 +309,7 @@ class SupabaseManager(private val context: Context) {
                 for (i in 0 until jsonArray.length()) {
                     val item = jsonArray.getJSONObject(i)
                     val id = item.optString("id", UUID.randomUUID().toString())
+                    val imageUrl = item.optString("image_url", "")
                     val cropName = item.optString("crop_name", "Crop")
                     val diseaseName = item.optString("disease_name", "Disease")
                     val predictedClass = item.optString("predicted_class", "Class")
@@ -324,7 +330,7 @@ class SupabaseManager(private val context: Context) {
 
                     val entity = ScanEntity(
                         id = id,
-                        imageUrl = "",
+                        imageUrl = imageUrl,
                         predictedClass = predictedClass,
                         confidence = confidence,
                         cropName = cropName,
@@ -373,8 +379,56 @@ class SupabaseManager(private val context: Context) {
         } catch (_: Exception) {}
     }
 
-    suspend fun uploadCropImage(imageFile: File): Result<String> {
-        return Result.success(imageFile.absolutePath)
+    suspend fun uploadCropImage(imageFile: File): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            if (!imageFile.exists()) {
+                return@withContext Result.failure(Exception("Image file does not exist"))
+            }
+
+            // Compress image cleanly (max 1024px, JPEG 80%) to keep Backblaze B2 fast and lightweight
+            val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(imageFile.absolutePath, options)
+            var inSampleSize = 1
+            while (options.outWidth / inSampleSize > 1024 || options.outHeight / inSampleSize > 1024) {
+                inSampleSize *= 2
+            }
+            val decodeOpts = android.graphics.BitmapFactory.Options().apply { this.inSampleSize = inSampleSize }
+            val bitmap = android.graphics.BitmapFactory.decodeFile(imageFile.absolutePath, decodeOpts)
+            val jpegBytes = if (bitmap != null) {
+                val baos = java.io.ByteArrayOutputStream()
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, baos)
+                bitmap.recycle()
+                baos.toByteArray()
+            } else {
+                imageFile.readBytes()
+            }
+
+            val userId = (_currentUser.value?.id ?: prefs.getString("user_id", "guest") ?: "guest")
+                .replace(Regex("[^a-zA-Z0-9_-]"), "_")
+            val fileName = "scans/${userId}_${System.currentTimeMillis()}.jpg"
+
+            val request = Request.Builder()
+                .url("https://fasaldrishti-ai.vercel.app/api/upload-image")
+                .addHeader("X-File-Name", fileName)
+                .post(jpegBytes.toRequestBody("image/jpeg".toMediaType()))
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                val bodyStr = response.body?.string() ?: ""
+                if (response.isSuccessful) {
+                    val url = JSONObject(bodyStr).optString("url", "")
+                    if (url.isNotBlank()) {
+                        return@withContext Result.success(url)
+                    }
+                } else {
+                    android.util.Log.w("SupabaseManager", "B2 upload failed (${response.code}): $bodyStr")
+                }
+            }
+            Result.success(imageFile.absolutePath)
+        } catch (e: Exception) {
+            android.util.Log.w("SupabaseManager", "B2 upload error, using local fallback", e)
+            Result.success(imageFile.absolutePath)
+        }
     }
 
     /**
