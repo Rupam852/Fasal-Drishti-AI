@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.screens.tools
 
+import com.fasaldrishti.app.ui.theme.glassAwareShadow
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -222,7 +224,7 @@ fun FertilizerCalculatorScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -289,7 +291,7 @@ fun FertilizerCalculatorScreen(
                                     onDismissRequest = { expanded = false },
                                     modifier = Modifier
                                         .width(180.dp)
-                                        .shadow(8.dp, RoundedCornerShape(18.dp))
+                                        .glassAwareShadow(8.dp, RoundedCornerShape(18.dp))
                                         .clip(RoundedCornerShape(18.dp))
                                         .background(MaterialTheme.colorScheme.surface)
                                         .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), RoundedCornerShape(18.dp))
@@ -413,7 +415,7 @@ fun FertilizerCalculatorScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {

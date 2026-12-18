@@ -278,7 +278,7 @@ fun SoilHealthScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -392,7 +392,7 @@ fun SoilHealthScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                         border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.4f))
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {

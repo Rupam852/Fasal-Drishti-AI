@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.screens.settings
 
+import com.fasaldrishti.app.ui.theme.glassAwareShadow
+
 import androidx.activity.compose.BackHandler
 import android.widget.Toast
 import androidx.compose.animation.*
@@ -175,7 +177,7 @@ fun AiConfigScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -296,7 +298,7 @@ fun AiConfigScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                         border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
@@ -438,7 +440,7 @@ fun AiConfigScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -481,7 +483,7 @@ fun AiConfigScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                         border = BorderStroke(
                             1.dp,
                             if (primaryProvider == AiProvider.GEMINI) EmeraldPrimary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
@@ -552,7 +554,7 @@ fun AiConfigScreen(
                                     expanded = geminiDropdownExpanded,
                                     onDismissRequest = { geminiDropdownExpanded = false },
                                     modifier = Modifier
-                                        .shadow(8.dp, RoundedCornerShape(20.dp))
+                                        .glassAwareShadow(8.dp, RoundedCornerShape(20.dp))
                                         .clip(RoundedCornerShape(20.dp))
                                         .background(MaterialTheme.colorScheme.surface)
                                         .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), RoundedCornerShape(20.dp))
@@ -660,7 +662,7 @@ fun AiConfigScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                         border = BorderStroke(
                             1.dp,
                             if (primaryProvider == AiProvider.NVIDIA) SolarGold.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
@@ -731,7 +733,7 @@ fun AiConfigScreen(
                                     expanded = nvidiaDropdownExpanded,
                                     onDismissRequest = { nvidiaDropdownExpanded = false },
                                     modifier = Modifier
-                                        .shadow(8.dp, RoundedCornerShape(20.dp))
+                                        .glassAwareShadow(8.dp, RoundedCornerShape(20.dp))
                                         .clip(RoundedCornerShape(20.dp))
                                         .background(MaterialTheme.colorScheme.surface)
                                         .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), RoundedCornerShape(20.dp))
@@ -949,7 +951,7 @@ fun AiConfigScreen(
                     .fillMaxWidth(0.92f)
                     .padding(vertical = 24.dp),
                 shape = RoundedCornerShape(26.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                 border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.4f))
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {

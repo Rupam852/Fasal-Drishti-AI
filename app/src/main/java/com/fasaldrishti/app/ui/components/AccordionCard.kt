@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.components
 
+import com.fasaldrishti.app.ui.theme.glassAwareShadow
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -47,7 +49,7 @@ fun AccordionCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(4.dp, RoundedCornerShape(22.dp))
+            .glassAwareShadow(4.dp, RoundedCornerShape(22.dp))
             .clip(RoundedCornerShape(22.dp))
             .clickable { expanded = !expanded },
         shape = RoundedCornerShape(22.dp),

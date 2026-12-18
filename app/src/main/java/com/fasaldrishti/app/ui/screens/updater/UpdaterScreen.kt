@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.screens.updater
 
+import com.fasaldrishti.app.ui.theme.glassAwareShadow
+
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -83,9 +85,9 @@ fun UpdaterScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(8.dp, RoundedCornerShape(26.dp)),
+                        .glassAwareShadow(8.dp, RoundedCornerShape(26.dp)),
                     shape = RoundedCornerShape(26.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
                     Column(
@@ -97,7 +99,7 @@ fun UpdaterScreen(
                         Box(
                             modifier = Modifier
                                 .size(88.dp)
-                                .shadow(12.dp, CircleShape, spotColor = if (updateInfo.hasUpdate) SolarGold else EmeraldPrimary)
+                                .glassAwareShadow(12.dp, CircleShape, spotColor = if (updateInfo.hasUpdate) SolarGold else EmeraldPrimary)
                                 .clip(CircleShape)
                                 .background(
                                     if (updateInfo.hasUpdate) {
@@ -188,7 +190,7 @@ fun UpdaterScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
@@ -269,7 +271,7 @@ fun UpdaterScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
                     Row(

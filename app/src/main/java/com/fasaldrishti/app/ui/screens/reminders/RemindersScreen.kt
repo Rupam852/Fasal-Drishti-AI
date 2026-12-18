@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.screens.reminders
 
+import com.fasaldrishti.app.ui.theme.glassAwareShadow
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -172,7 +174,7 @@ fun RemindersScreen(
                             onDismissRequest = { showLanguageMenu = false },
                             modifier = Modifier
                                 .width(220.dp)
-                                .shadow(10.dp, RoundedCornerShape(22.dp))
+                                .glassAwareShadow(10.dp, RoundedCornerShape(22.dp))
                                 .clip(RoundedCornerShape(22.dp))
                                 .background(MaterialTheme.colorScheme.surface)
                                 .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f), RoundedCornerShape(22.dp))
@@ -745,8 +747,8 @@ private fun ReminderCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+        elevation = com.fasaldrishti.app.ui.theme.glassCardElevation(defaultElevation = 2.dp),
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
             if (isOverdue) Color(0xFFEF4444).copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
@@ -843,7 +845,7 @@ private fun ReminderCard(
                             onDismissRequest = { showMenu = false },
                             modifier = Modifier
                                 .width(190.dp)
-                                .shadow(10.dp, RoundedCornerShape(18.dp))
+                                .glassAwareShadow(10.dp, RoundedCornerShape(18.dp))
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(MaterialTheme.colorScheme.surface)
                                 .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f), RoundedCornerShape(18.dp))

@@ -1,5 +1,7 @@
 package com.fasaldrishti.app.ui.screens.result
 
+import com.fasaldrishti.app.ui.theme.glassAwareShadow
+
 import android.content.Intent
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
@@ -431,9 +433,9 @@ fun ResultScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 20.dp)
-                                .shadow(6.dp, RoundedCornerShape(26.dp)),
+                                .glassAwareShadow(6.dp, RoundedCornerShape(26.dp)),
                             shape = RoundedCornerShape(26.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                             border = BorderStroke(1.5.dp, CrimsonCoral.copy(alpha = 0.6f))
                         ) {
                             Column(modifier = Modifier.padding(22.dp)) {
@@ -543,7 +545,7 @@ fun ResultScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 20.dp)
-                                .shadow(6.dp, RoundedCornerShape(26.dp)),
+                                .glassAwareShadow(6.dp, RoundedCornerShape(26.dp)),
                             shape = RoundedCornerShape(26.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surface
@@ -715,7 +717,7 @@ fun ResultScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 20.dp)
-                                .shadow(8.dp, RoundedCornerShape(24.dp), spotColor = EmeraldPrimary.copy(alpha = 0.35f))
+                                .glassAwareShadow(8.dp, RoundedCornerShape(24.dp), spotColor = EmeraldPrimary.copy(alpha = 0.35f))
                                 .clip(RoundedCornerShape(24.dp))
                                 .clickable {
                                     val contextMsg = "Condition: $effectiveDiseaseName (${(scan.confidence * 100).toInt()}% confidence, Severity: ${scan.severity})"
@@ -806,9 +808,9 @@ fun ResultScreen(
                                     }
                                 },
                             shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                             border = BorderStroke(1.2.dp, EmeraldPrimary.copy(alpha = 0.5f)),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                            elevation = com.fasaldrishti.app.ui.theme.glassCardElevation(defaultElevation = 4.dp)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -904,9 +906,9 @@ fun ResultScreen(
                                     }
                                 },
                             shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                             border = BorderStroke(1.2.dp, if (reminderScheduled) EmeraldPrimary else Color(0xFF0284C7).copy(alpha = 0.5f)),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                            elevation = com.fasaldrishti.app.ui.theme.glassCardElevation(defaultElevation = 4.dp)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -1020,7 +1022,7 @@ fun ResultScreen(
                     .fillMaxWidth(0.92f)
                     .fillMaxHeight(0.78f),
                 shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                 border = BorderStroke(1.5.dp, EmeraldPrimary.copy(alpha = 0.5f))
             ) {
                 Column(
@@ -1169,7 +1171,7 @@ fun ResultScreen(
                 modifier = Modifier
                     .fillMaxWidth(0.86f)
                     .clip(RoundedCornerShape(28.dp))
-                    .shadow(20.dp, RoundedCornerShape(28.dp), spotColor = EmeraldPrimary),
+                    .glassAwareShadow(20.dp, RoundedCornerShape(28.dp), spotColor = EmeraldPrimary),
                 shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
@@ -1185,7 +1187,7 @@ fun ResultScreen(
                     Box(
                         modifier = Modifier
                             .size(76.dp)
-                            .shadow(12.dp, CircleShape, spotColor = EmeraldPrimary)
+                            .glassAwareShadow(12.dp, CircleShape, spotColor = EmeraldPrimary)
                             .clip(CircleShape)
                             .background(
                                 brush = Brush.radialGradient(listOf(EmeraldPrimary, EmeraldDark))

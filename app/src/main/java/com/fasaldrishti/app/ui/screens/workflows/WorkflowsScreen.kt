@@ -402,7 +402,7 @@ private fun InteractiveFlowchartSimulator(
                             containerColor = if (isActiveNode) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
                         ),
                         border = BorderStroke(if (isActiveNode || isTargetHighlight) 2.dp else 1.dp, borderColor),
-                        elevation = CardDefaults.cardElevation(defaultElevation = if (isActiveNode) 8.dp else 2.dp)
+                        elevation = com.fasaldrishti.app.ui.theme.glassCardElevation(defaultElevation = if (isActiveNode) 8.dp else 2.dp)
                     ) {
                         Row(
                             modifier = Modifier
