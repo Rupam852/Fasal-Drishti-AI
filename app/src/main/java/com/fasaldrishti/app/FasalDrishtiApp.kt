@@ -54,7 +54,9 @@ class FasalDrishtiApp : Application() {
         private set
     lateinit var nvidiaClient: NvidiaClient
         private set
-    lateinit var openRouterClient: com.fasaldrishti.app.data.remote.OpenRouterClient
+    lateinit var groqClient: com.fasaldrishti.app.data.remote.GroqClient
+        private set
+    lateinit var cloudflareAiClient: com.fasaldrishti.app.data.remote.CloudflareAiClient
         private set
     lateinit var scanTranslationManager: com.fasaldrishti.app.data.local.ScanTranslationManager
         private set
@@ -119,11 +121,16 @@ class FasalDrishtiApp : Application() {
             aiConfigManager = aiConfigManager
         )
         this.nvidiaClient = nvidiaClient
-        val openRouterClient = com.fasaldrishti.app.data.remote.OpenRouterClient(
+        val groqClient = com.fasaldrishti.app.data.remote.GroqClient(
             supabaseManager = supabaseManager,
             aiConfigManager = aiConfigManager
         )
-        this.openRouterClient = openRouterClient
+        this.groqClient = groqClient
+        val cloudflareAiClient = com.fasaldrishti.app.data.remote.CloudflareAiClient(
+            supabaseManager = supabaseManager,
+            aiConfigManager = aiConfigManager
+        )
+        this.cloudflareAiClient = cloudflareAiClient
 
         // 7. Initialize Disease Repository
         diseaseRepository = DiseaseRepositoryImpl(
@@ -141,7 +148,8 @@ class FasalDrishtiApp : Application() {
             diseaseRepository = diseaseRepository,
             geminiClient = geminiClient,
             nvidiaClient = nvidiaClient,
-            openRouterClient = openRouterClient,
+            groqClient = groqClient,
+            cloudflareAiClient = cloudflareAiClient,
             aiConfigManager = aiConfigManager,
             scanSettingsManager = scanSettingsManager,
             cloudBackupPreferences = cloudBackupPreferences

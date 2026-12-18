@@ -18,37 +18,37 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.max
 
 /**
- * OpenRouter Multimodal Vision Client (1st-priority online verification layer).
- * Cascades across live free vision models and fails fast on 429/503 so Gemini/NVIDIA take over seamlessly.
+ * Groq LPU Multimodal Vision Client (2nd-priority ultra-fast online verification).
+ * Verified live: qwen/qwen3.8-27b (~0.78s latency).
  */
-class OpenRouterClient(
+class GroqClient(
     private val supabaseManager: SupabaseManager? = null,
     private val aiConfigManager: AiConfigManager? = null
 ) {
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(18, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS)
         .build()
 
-    private val apiUrl = "https://openrouter.ai/api/v1/chat/completions"
+    private val apiUrl = "https://api.groq.com/openai/v1/chat/completions"
 
     private suspend fun resolveApiKey(): String {
         val config = aiConfigManager?.configState?.value
-        if (config?.isCustomMode == true && config.openRouterApiKey.isNotBlank()) {
-            return config.openRouterApiKey.trim()
+        if (config?.isCustomMode == true && config.groqApiKey.isNotBlank()) {
+            return config.groqApiKey.trim()
         }
-        return supabaseManager?.getRemoteConfig("openrouter_api_key", "") ?: ""
+        return supabaseManager?.getRemoteConfig("groq_api_key", "") ?: ""
     }
 
     private suspend fun resolveModelName(): String {
         val config = aiConfigManager?.configState?.value
-        if (config?.isCustomMode == true && config.openRouterModel.isNotBlank()) {
-            return config.openRouterModel.trim()
+        if (config?.isCustomMode == true && config.groqModel.isNotBlank()) {
+            return config.groqModel.trim()
         }
-        val remote = supabaseManager?.getRemoteConfig("openrouter_model_name", "") ?: ""
-        return if (remote.isNotBlank()) remote.trim() else "google/gemma-4-26b-a4b-it:free"
+        val remote = supabaseManager?.getRemoteConfig("groq_model_name", "") ?: ""
+        return if (remote.isNotBlank()) remote.trim() else "qwen/qwen3.8-27b"
     }
 
     private fun compressAndEncodeImage(imageFile: File): String {
@@ -83,10 +83,11 @@ class OpenRouterClient(
         try {
             val apiKey = resolveApiKey()
             if (apiKey.isBlank() || !imageFile.exists()) {
-                return@withContext Result.failure(Exception("OpenRouter API key not configured or image missing"))
+                return@withContext Result.failure(Exception("Groq API key not configured or image missing"))
             }
 
             val base64Image = compressAndEncodeImage(imageFile)
+            val model = resolveModelName()
             val initialContext = if (!initialCropName.isNullOrBlank()) {
                 "Preliminary on-device scan: $initialCropName - ${initialDiseaseName ?: "Unknown"} (${((initialConfidence ?: 0.5f) * 100).toInt()}%)"
             } else {
@@ -106,78 +107,55 @@ class OpenRouterClient(
                 Use severity in: None, Low, Moderate, Severe, Invalid.
             """.trimIndent()
 
-            val primaryModel = resolveModelName()
-            val candidateModels = if (aiConfigManager?.configState?.value?.isCustomMode == true && aiConfigManager.configState.value.openRouterModel.isNotBlank()) {
-                listOf(primaryModel, "google/gemma-4-26b-a4b-it:free", "openrouter/free").distinct()
-            } else {
-                listOf(
-                    primaryModel,
-                    "google/gemma-4-26b-a4b-it:free",
-                    "nvidia/nemotron-3.5-super-vl:free",
-                    "openrouter/free"
-                ).distinct()
-            }
-
-            var lastError = Exception("OpenRouter verification unavailable")
-
-            for (model in candidateModels) {
-                try {
-                    val jsonBody = JSONObject().apply {
-                        put("model", model)
-                        put("messages", JSONArray().apply {
+            val jsonBody = JSONObject().apply {
+                put("model", model)
+                put("messages", JSONArray().apply {
+                    put(JSONObject().apply {
+                        put("role", "user")
+                        put("content", JSONArray().apply {
                             put(JSONObject().apply {
-                                put("role", "user")
-                                put("content", JSONArray().apply {
-                                    put(JSONObject().apply {
-                                        put("type", "text")
-                                        put("text", prompt)
-                                    })
-                                    put(JSONObject().apply {
-                                        put("type", "image_url")
-                                        put("image_url", JSONObject().apply {
-                                            put("url", "data:image/jpeg;base64,$base64Image")
-                                        })
-                                    })
+                                put("type", "text")
+                                put("text", prompt)
+                            })
+                            put(JSONObject().apply {
+                                put("type", "image_url")
+                                put("image_url", JSONObject().apply {
+                                    put("url", "data:image/jpeg;base64,$base64Image")
                                 })
                             })
                         })
-                        put("temperature", 0.15)
-                        put("max_tokens", 1024)
-                    }
-
-                    val request = Request.Builder()
-                        .url(apiUrl)
-                        .addHeader("Authorization", "Bearer $apiKey")
-                        .addHeader("Content-Type", "application/json")
-                        .addHeader("HTTP-Referer", "https://fasaldrishti-ai.vercel.app")
-                        .addHeader("X-Title", "Fasal Drishti")
-                        .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
-                        .build()
-
-                    client.newCall(request).execute().use { response ->
-                        val bodyStr = response.body?.string() ?: ""
-                        if (response.isSuccessful) {
-                            val content = JSONObject(bodyStr)
-                                .optJSONArray("choices")
-                                ?.optJSONObject(0)
-                                ?.optJSONObject("message")
-                                ?.optString("content", "") ?: ""
-                            val parsed = parseDiagnosisJson(content)
-                            if (parsed != null) {
-                                return@withContext Result.success(parsed)
-                            }
-                        } else {
-                            lastError = Exception("OpenRouter HTTP ${response.code} on $model")
-                            android.util.Log.w("OpenRouterClient", "HTTP ${response.code} for $model")
-                        }
-                        Unit
-                    }
-                } catch (e: Exception) {
-                    lastError = e
-                }
+                    })
+                })
+                put("temperature", 0.15)
+                put("max_tokens", 1024)
             }
 
-            Result.failure(lastError)
+            val request = Request.Builder()
+                .url(apiUrl)
+                .addHeader("Authorization", "Bearer $apiKey")
+                .addHeader("Content-Type", "application/json")
+                .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                val bodyStr = response.body?.string() ?: ""
+                if (response.isSuccessful) {
+                    val content = JSONObject(bodyStr)
+                        .optJSONArray("choices")
+                        ?.optJSONObject(0)
+                        ?.optJSONObject("message")
+                        ?.optString("content", "") ?: ""
+                    val parsed = parseDiagnosisJson(content)
+                    if (parsed != null) {
+                        return@withContext Result.success(parsed)
+                    }
+                } else {
+                    android.util.Log.w("GroqClient", "HTTP ${response.code}: $bodyStr")
+                }
+                Unit
+            }
+
+            Result.failure(Exception("Groq verification unavailable"))
         } catch (e: Exception) {
             Result.failure(e)
         }

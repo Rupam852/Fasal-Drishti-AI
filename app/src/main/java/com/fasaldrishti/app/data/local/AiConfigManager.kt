@@ -16,8 +16,9 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 enum class AiProvider(val displayName: String) {
-    OPENROUTER("OpenRouter"),
     GEMINI("Google Gemini"),
+    GROQ("Groq LPU"),
+    CLOUDFLARE("Cloudflare Workers AI"),
     NVIDIA("NVIDIA NIM")
 }
 
@@ -38,12 +39,15 @@ data class DiagnosticResult(
 
 data class AiConfigState(
     val isCustomMode: Boolean = false,
-    val primaryProvider: AiProvider = AiProvider.OPENROUTER,
-    val secondaryProvider: AiProvider = AiProvider.GEMINI,
-    val openRouterModel: String = "google/gemma-4-26b-a4b-it:free",
-    val openRouterApiKey: String = "",
+    val primaryProvider: AiProvider = AiProvider.GEMINI,
+    val secondaryProvider: AiProvider = AiProvider.GROQ,
     val geminiModel: String = "gemini-3.5-flash-lite",
     val geminiApiKey: String = "",
+    val groqModel: String = "qwen/qwen3.8-27b",
+    val groqApiKey: String = "",
+    val cloudflareAccountId: String = "",
+    val cloudflareApiToken: String = "",
+    val cloudflareModel: String = "@cf/meta/llama-4-scout-17b-16e-instruct",
     val nvidiaModel: String = "nvidia/nemotron-3.5-bolt-e4b",
     val nvidiaApiKey: String = ""
 )
@@ -65,19 +69,24 @@ class AiConfigManager(private val context: Context) {
     companion object {
         private const val KEY_IS_CUSTOM_MODE = "is_custom_mode"
         private const val KEY_PRIMARY_PROVIDER = "primary_provider"
-        private const val KEY_OPENROUTER_MODEL = "openrouter_model"
-        private const val KEY_OPENROUTER_API_KEY = "openrouter_api_key"
+        private const val KEY_GROQ_MODEL = "groq_model"
+        private const val KEY_GROQ_API_KEY = "groq_api_key"
+        private const val KEY_CF_ACCOUNT_ID = "cloudflare_account_id"
+        private const val KEY_CF_API_TOKEN = "cloudflare_api_token"
+        private const val KEY_CF_MODEL = "cloudflare_model"
         private const val KEY_GEMINI_MODEL = "gemini_model"
         private const val KEY_GEMINI_API_KEY = "gemini_api_key"
         private const val KEY_NVIDIA_MODEL = "nvidia_model"
         private const val KEY_NVIDIA_API_KEY = "nvidia_api_key"
         private const val KEY_LAST_DEFAULT_TEST = "last_default_test_timestamp"
 
-        val AVAILABLE_OPENROUTER_MODELS = listOf(
-            AiModelOption("google/gemma-4-26b-a4b-it:free", "Gemma 4 26B A4B (Free)", "Free Google multimodal vision model (Recommended)", true),
-            AiModelOption("nvidia/nemotron-3.5-super-vl:free", "Nemotron 3.5 Super VL (Free)", "Free NVIDIA multimodal vision model (1M ctx)"),
-            AiModelOption("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "Nemotron 3 Nano Omni (Free)", "Free omni-modal reasoning model"),
-            AiModelOption("openrouter/free", "OpenRouter Free Router", "Auto-routes to an available free vision model")
+        val AVAILABLE_GROQ_MODELS = listOf(
+            AiModelOption("qwen/qwen3.8-27b", "Qwen 3.8 27B Vision", "Ultra-fast LPU vision & diagnosis (Verified • ~0.78s)", true)
+        )
+
+        val AVAILABLE_CLOUDFLARE_MODELS = listOf(
+            AiModelOption("@cf/meta/llama-4-scout-17b-16e-instruct", "Llama 4 Scout 17B Vision", "10,000 Neurons/day free edge vision (Verified • ~1.42s)", true),
+            AiModelOption("@cf/meta/llama-3.2-11b-vision-instruct", "Llama 3.2 11B Vision", "Requires one-time agreement acceptance on CF dashboard")
         )
 
         val AVAILABLE_GEMINI_MODELS = listOf(
@@ -101,16 +110,20 @@ class AiConfigManager(private val context: Context) {
 
     private fun loadConfig(): AiConfigState {
         val isCustom = prefs.getBoolean(KEY_IS_CUSTOM_MODE, false)
-        val primaryStr = prefs.getString(KEY_PRIMARY_PROVIDER, AiProvider.OPENROUTER.name) ?: AiProvider.OPENROUTER.name
-        val primary = try { AiProvider.valueOf(primaryStr) } catch (_: Exception) { AiProvider.OPENROUTER }
+        val primaryStr = prefs.getString(KEY_PRIMARY_PROVIDER, AiProvider.GEMINI.name) ?: AiProvider.GEMINI.name
+        val primary = try { AiProvider.valueOf(primaryStr) } catch (_: Exception) { AiProvider.GEMINI }
         val secondary = when (primary) {
-            AiProvider.OPENROUTER -> AiProvider.GEMINI
-            AiProvider.GEMINI -> AiProvider.NVIDIA
+            AiProvider.GEMINI -> AiProvider.GROQ
+            AiProvider.GROQ -> AiProvider.GEMINI
+            AiProvider.CLOUDFLARE -> AiProvider.GEMINI
             AiProvider.NVIDIA -> AiProvider.GEMINI
         }
 
-        val openRouterModel = prefs.getString(KEY_OPENROUTER_MODEL, "google/gemma-4-26b-a4b-it:free") ?: "google/gemma-4-26b-a4b-it:free"
-        val openRouterKey = prefs.getString(KEY_OPENROUTER_API_KEY, "") ?: ""
+        val groqModel = prefs.getString(KEY_GROQ_MODEL, "qwen/qwen3.8-27b") ?: "qwen/qwen3.8-27b"
+        val groqKey = prefs.getString(KEY_GROQ_API_KEY, "") ?: ""
+        val cfAccountId = prefs.getString(KEY_CF_ACCOUNT_ID, "") ?: ""
+        val cfToken = prefs.getString(KEY_CF_API_TOKEN, "") ?: ""
+        val cfModel = prefs.getString(KEY_CF_MODEL, "@cf/meta/llama-4-scout-17b-16e-instruct") ?: "@cf/meta/llama-4-scout-17b-16e-instruct"
         val geminiModel = prefs.getString(KEY_GEMINI_MODEL, "gemini-3.5-flash-lite") ?: "gemini-3.5-flash-lite"
         val geminiKey = prefs.getString(KEY_GEMINI_API_KEY, "") ?: ""
         val rawNvidiaModel = prefs.getString(KEY_NVIDIA_MODEL, "nvidia/nemotron-3.5-bolt-e4b") ?: "nvidia/nemotron-3.5-bolt-e4b"
@@ -126,10 +139,13 @@ class AiConfigManager(private val context: Context) {
             isCustomMode = isCustom,
             primaryProvider = primary,
             secondaryProvider = secondary,
-            openRouterModel = openRouterModel,
-            openRouterApiKey = openRouterKey,
             geminiModel = geminiModel,
             geminiApiKey = geminiKey,
+            groqModel = groqModel,
+            groqApiKey = groqKey,
+            cloudflareAccountId = cfAccountId,
+            cloudflareApiToken = cfToken,
+            cloudflareModel = cfModel,
             nvidiaModel = nvidiaModel,
             nvidiaApiKey = nvidiaKey
         )
@@ -138,8 +154,9 @@ class AiConfigManager(private val context: Context) {
     fun saveConfig(state: AiConfigState) {
         val primary = state.primaryProvider
         val secondary = when (primary) {
-            AiProvider.OPENROUTER -> AiProvider.GEMINI
-            AiProvider.GEMINI -> AiProvider.NVIDIA
+            AiProvider.GEMINI -> AiProvider.GROQ
+            AiProvider.GROQ -> AiProvider.GEMINI
+            AiProvider.CLOUDFLARE -> AiProvider.GEMINI
             AiProvider.NVIDIA -> AiProvider.GEMINI
         }
         val sanitizedState = state.copy(secondaryProvider = secondary)
@@ -147,10 +164,13 @@ class AiConfigManager(private val context: Context) {
         prefs.edit()
             .putBoolean(KEY_IS_CUSTOM_MODE, sanitizedState.isCustomMode)
             .putString(KEY_PRIMARY_PROVIDER, sanitizedState.primaryProvider.name)
-            .putString(KEY_OPENROUTER_MODEL, sanitizedState.openRouterModel.trim())
-            .putString(KEY_OPENROUTER_API_KEY, sanitizedState.openRouterApiKey.trim())
             .putString(KEY_GEMINI_MODEL, sanitizedState.geminiModel)
             .putString(KEY_GEMINI_API_KEY, sanitizedState.geminiApiKey.trim())
+            .putString(KEY_GROQ_MODEL, sanitizedState.groqModel.trim())
+            .putString(KEY_GROQ_API_KEY, sanitizedState.groqApiKey.trim())
+            .putString(KEY_CF_ACCOUNT_ID, sanitizedState.cloudflareAccountId.trim())
+            .putString(KEY_CF_API_TOKEN, sanitizedState.cloudflareApiToken.trim())
+            .putString(KEY_CF_MODEL, sanitizedState.cloudflareModel.trim())
             .putString(KEY_NVIDIA_MODEL, sanitizedState.nvidiaModel)
             .putString(KEY_NVIDIA_API_KEY, sanitizedState.nvidiaApiKey.trim())
             .apply()

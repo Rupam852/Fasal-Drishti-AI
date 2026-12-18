@@ -58,9 +58,14 @@ fun AiConfigScreen(
     // Local edit state for custom mode
     var isCustomMode by remember(configState.isCustomMode) { mutableStateOf(configState.isCustomMode) }
     var primaryProvider by remember(configState.primaryProvider) { mutableStateOf(configState.primaryProvider) }
-    var selectedOpenRouterModel by remember(configState.openRouterModel) { mutableStateOf(configState.openRouterModel) }
-    var openRouterApiKey by remember(configState.openRouterApiKey) { mutableStateOf(configState.openRouterApiKey) }
-    var isOpenRouterKeyVisible by remember { mutableStateOf(false) }
+    var selectedGroqModel by remember(configState.groqModel) { mutableStateOf(configState.groqModel) }
+    var groqApiKey by remember(configState.groqApiKey) { mutableStateOf(configState.groqApiKey) }
+    var isGroqKeyVisible by remember { mutableStateOf(false) }
+
+    var cloudflareAccountId by remember(configState.cloudflareAccountId) { mutableStateOf(configState.cloudflareAccountId) }
+    var cloudflareApiToken by remember(configState.cloudflareApiToken) { mutableStateOf(configState.cloudflareApiToken) }
+    var selectedCloudflareModel by remember(configState.cloudflareModel) { mutableStateOf(configState.cloudflareModel) }
+    var isCfTokenVisible by remember { mutableStateOf(false) }
 
     var selectedGeminiModel by remember(configState.geminiModel) { mutableStateOf(configState.geminiModel) }
     var geminiApiKey by remember(configState.geminiApiKey) { mutableStateOf(configState.geminiApiKey) }
@@ -71,7 +76,7 @@ fun AiConfigScreen(
     var isNvidiaKeyVisible by remember { mutableStateOf(false) }
 
     // Dropdown expanded states
-    var openRouterDropdownExpanded by remember { mutableStateOf(false) }
+    var groqDropdownExpanded by remember { mutableStateOf(false) }
     var geminiDropdownExpanded by remember { mutableStateOf(false) }
     var nvidiaDropdownExpanded by remember { mutableStateOf(false) }
 
@@ -88,8 +93,9 @@ fun AiConfigScreen(
     val handleNavigationBack = {
         if (isCustomMode) {
             val primaryKey = when (primaryProvider) {
-                AiProvider.OPENROUTER -> openRouterApiKey.trim()
                 AiProvider.GEMINI -> geminiApiKey.trim()
+                AiProvider.GROQ -> groqApiKey.trim()
+                AiProvider.CLOUDFLARE -> cloudflareApiToken.trim()
                 AiProvider.NVIDIA -> nvidiaApiKey.trim()
             }
             
@@ -101,15 +107,14 @@ fun AiConfigScreen(
                 val newConfig = AiConfigState(
                     isCustomMode = true,
                     primaryProvider = primaryProvider,
-                    secondaryProvider = when (primaryProvider) {
-                        AiProvider.OPENROUTER -> AiProvider.GEMINI
-                        AiProvider.GEMINI -> AiProvider.NVIDIA
-                        AiProvider.NVIDIA -> AiProvider.GEMINI
-                    },
-                    openRouterModel = selectedOpenRouterModel,
-                    openRouterApiKey = openRouterApiKey.trim(),
+                    secondaryProvider = if (primaryProvider == AiProvider.GEMINI) AiProvider.GROQ else AiProvider.GEMINI,
                     geminiModel = selectedGeminiModel,
                     geminiApiKey = geminiApiKey.trim(),
+                    groqModel = selectedGroqModel,
+                    groqApiKey = groqApiKey.trim(),
+                    cloudflareAccountId = cloudflareAccountId.trim(),
+                    cloudflareApiToken = cloudflareApiToken.trim(),
+                    cloudflareModel = selectedCloudflareModel,
                     nvidiaModel = selectedNvidiaModel,
                     nvidiaApiKey = nvidiaApiKey.trim()
                 )
@@ -349,32 +354,43 @@ fun AiConfigScreen(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            // Default Engine 1: OpenRouter
+                            // Default Engine 1: Google Gemini
                             DefaultEngineItem(
-                                title = "1st: OpenRouter Free Vision",
-                                subtitle = "Gemma 4 26B / Nemotron 3.5 VL • Fast free-tier auto-fallback",
-                                icon = Icons.Default.AutoAwesome,
+                                title = "1st: Google Gemini Vision AI",
+                                subtitle = "gemini-3.5-flash-lite • Primary multimodal leaf diagnosis",
+                                icon = Icons.Default.Psychology,
                                 badge = "Primary",
                                 badgeColor = EmeraldPrimary
                             )
 
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            // Default Engine 2: Gemini
+                            // Default Engine 2: Groq LPU
                             DefaultEngineItem(
-                                title = "2nd: Google Gemini Vision AI",
-                                subtitle = "gemini-3.5-flash-lite • Ultra-fast multimodal leaf diagnosis",
-                                icon = Icons.Default.Psychology,
-                                badge = "Fallback",
+                                title = "2nd: Groq LPU Vision",
+                                subtitle = "qwen/qwen3.8-27b • Ultra-fast LPU diagnosis (~0.78s)",
+                                icon = Icons.Default.Bolt,
+                                badge = "Fast Backup",
                                 badgeColor = EmeraldPrimary
                             )
 
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            // Default Engine 3: NVIDIA NIM
+                            // Default Engine 3: Cloudflare Workers AI
                             DefaultEngineItem(
-                                title = "3rd: NVIDIA NIM Agronomy",
-                                subtitle = "nvidia/nemotron-3.5-bolt-e4b • Multimodal vision backup",
+                                title = "3rd: Cloudflare Workers AI",
+                                subtitle = "llama-4-scout-17b-16e • 10,000 Neurons/day edge backup",
+                                icon = Icons.Default.CloudDone,
+                                badge = "Edge Backup",
+                                badgeColor = SolarGold
+                            )
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            // Default Engine 4: NVIDIA NIM
+                            DefaultEngineItem(
+                                title = "4th: NVIDIA NIM Agronomy",
+                                subtitle = "nvidia/nemotron-3.5-bolt-e4b • Final vision safety net",
                                 icon = Icons.Default.Memory,
                                 badge = "Standby",
                                 badgeColor = SolarGold
@@ -861,7 +877,7 @@ fun AiConfigScreen(
                     }
                 }
 
-                // 2C-2. OPENROUTER CUSTOM CONFIGURATION CARD
+                // 2C-2. GROQ & CLOUDFLARE CUSTOM CONFIGURATION CARDS
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -869,7 +885,7 @@ fun AiConfigScreen(
                         colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                         border = BorderStroke(
                             1.dp,
-                            if (primaryProvider == AiProvider.OPENROUTER) EmeraldPrimary.copy(alpha = 0.6f)
+                            if (primaryProvider == AiProvider.GROQ) EmeraldPrimary.copy(alpha = 0.6f)
                             else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
                         )
                     ) {
@@ -884,91 +900,129 @@ fun AiConfigScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "OpenRouter (Custom)",
+                                    text = "Groq LPU (Custom)",
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                 )
                                 FilterChip(
-                                    selected = primaryProvider == AiProvider.OPENROUTER,
-                                    onClick = { primaryProvider = AiProvider.OPENROUTER },
-                                    label = {
-                                        Text(
-                                            if (primaryProvider == AiProvider.OPENROUTER) "Primary" else "Set Primary",
-                                            fontSize = 11.sp
-                                        )
-                                    }
+                                    selected = primaryProvider == AiProvider.GROQ,
+                                    onClick = { primaryProvider = AiProvider.GROQ },
+                                    label = { Text(if (primaryProvider == AiProvider.GROQ) "Primary" else "Set Primary", fontSize = 11.sp) }
                                 )
                             }
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Text(
-                                text = "OpenRouter Model",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             ExposedDropdownMenuBox(
-                                expanded = openRouterDropdownExpanded,
-                                onExpandedChange = { openRouterDropdownExpanded = it }
+                                expanded = groqDropdownExpanded,
+                                onExpandedChange = { groqDropdownExpanded = it }
                             ) {
                                 OutlinedTextField(
-                                    value = selectedOpenRouterModel,
-                                    onValueChange = { selectedOpenRouterModel = it },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .menuAnchor(),
-                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = openRouterDropdownExpanded) },
+                                    value = selectedGroqModel,
+                                    onValueChange = { selectedGroqModel = it },
+                                    modifier = Modifier.fillMaxWidth().menuAnchor(),
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = groqDropdownExpanded) },
                                     singleLine = true,
                                     shape = RoundedCornerShape(12.dp)
                                 )
                                 ExposedDropdownMenu(
-                                    expanded = openRouterDropdownExpanded,
-                                    onDismissRequest = { openRouterDropdownExpanded = false }
+                                    expanded = groqDropdownExpanded,
+                                    onDismissRequest = { groqDropdownExpanded = false }
                                 ) {
-                                    AiConfigManager.AVAILABLE_OPENROUTER_MODELS.forEach { model ->
+                                    AiConfigManager.AVAILABLE_GROQ_MODELS.forEach { model ->
                                         DropdownMenuItem(
-                                            text = {
-                                                Column {
-                                                    Text(model.name, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                                    Text(model.description, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
-                                                }
-                                            },
+                                            text = { Text("${model.name} (${model.id})", fontSize = 12.sp) },
                                             onClick = {
-                                                selectedOpenRouterModel = model.id
-                                                openRouterDropdownExpanded = false
+                                                selectedGroqModel = model.id
+                                                groqDropdownExpanded = false
                                             }
                                         )
                                     }
                                 }
                             }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            Text(
-                                text = "OpenRouter API Key",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
                             OutlinedTextField(
-                                value = openRouterApiKey,
-                                onValueChange = { openRouterApiKey = it },
+                                value = groqApiKey,
+                                onValueChange = { groqApiKey = it },
                                 modifier = Modifier.fillMaxWidth(),
-                                placeholder = { Text("Paste your OpenRouter key (sk-or-v1-...)") },
+                                placeholder = { Text("Paste your Groq API key (gsk_...)") },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
-                                visualTransformation = if (isOpenRouterKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                visualTransformation = if (isGroqKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
                                 trailingIcon = {
-                                    IconButton(onClick = { isOpenRouterKeyVisible = !isOpenRouterKeyVisible }) {
+                                    IconButton(onClick = { isGroqKeyVisible = !isGroqKeyVisible }) {
                                         Icon(
-                                            imageVector = if (isOpenRouterKeyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                            imageVector = if (isGroqKeyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                                             contentDescription = "Toggle Key Visibility"
                                         )
                                     }
-                                },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = EmeraldPrimary,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                                }
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                        border = BorderStroke(
+                            1.dp,
+                            if (primaryProvider == AiProvider.CLOUDFLARE) SolarGold.copy(alpha = 0.6f)
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Cloudflare Workers AI (Custom)",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                 )
+                                FilterChip(
+                                    selected = primaryProvider == AiProvider.CLOUDFLARE,
+                                    onClick = { primaryProvider = AiProvider.CLOUDFLARE },
+                                    label = { Text(if (primaryProvider == AiProvider.CLOUDFLARE) "Primary" else "Set Primary", fontSize = 11.sp) }
+                                )
+                            }
+                            OutlinedTextField(
+                                value = cloudflareAccountId,
+                                onValueChange = { cloudflareAccountId = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Cloudflare Account ID") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            OutlinedTextField(
+                                value = cloudflareApiToken,
+                                onValueChange = { cloudflareApiToken = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Cloudflare API Token") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                visualTransformation = if (isCfTokenVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                                trailingIcon = {
+                                    IconButton(onClick = { isCfTokenVisible = !isCfTokenVisible }) {
+                                        Icon(
+                                            imageVector = if (isCfTokenVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                            contentDescription = "Toggle Token Visibility"
+                                        )
+                                    }
+                                }
+                            )
+                            OutlinedTextField(
+                                value = selectedCloudflareModel,
+                                onValueChange = { selectedCloudflareModel = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("@cf/meta/llama-4-scout-17b-16e-instruct") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp)
                             )
                         }
                     }
@@ -979,8 +1033,9 @@ fun AiConfigScreen(
                     Button(
                         onClick = {
                             val primaryKey = when (primaryProvider) {
-                                AiProvider.OPENROUTER -> openRouterApiKey.trim()
                                 AiProvider.GEMINI -> geminiApiKey.trim()
+                                AiProvider.GROQ -> groqApiKey.trim()
+                                AiProvider.CLOUDFLARE -> cloudflareApiToken.trim()
                                 AiProvider.NVIDIA -> nvidiaApiKey.trim()
                             }
 
@@ -994,15 +1049,14 @@ fun AiConfigScreen(
                                 val newConfig = AiConfigState(
                                     isCustomMode = true,
                                     primaryProvider = primaryProvider,
-                                    secondaryProvider = when (primaryProvider) {
-                                        AiProvider.OPENROUTER -> AiProvider.GEMINI
-                                        AiProvider.GEMINI -> AiProvider.NVIDIA
-                                        AiProvider.NVIDIA -> AiProvider.GEMINI
-                                    },
-                                    openRouterModel = selectedOpenRouterModel.trim(),
-                                    openRouterApiKey = openRouterApiKey.trim(),
+                                    secondaryProvider = if (primaryProvider == AiProvider.GEMINI) AiProvider.GROQ else AiProvider.GEMINI,
                                     geminiModel = selectedGeminiModel,
                                     geminiApiKey = geminiApiKey.trim(),
+                                    groqModel = selectedGroqModel.trim(),
+                                    groqApiKey = groqApiKey.trim(),
+                                    cloudflareAccountId = cloudflareAccountId.trim(),
+                                    cloudflareApiToken = cloudflareApiToken.trim(),
+                                    cloudflareModel = selectedCloudflareModel.trim(),
                                     nvidiaModel = selectedNvidiaModel,
                                     nvidiaApiKey = nvidiaApiKey.trim()
                                 )

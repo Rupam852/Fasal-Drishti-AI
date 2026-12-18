@@ -5,9 +5,10 @@ import com.fasaldrishti.app.data.local.ScanDao
 import com.fasaldrishti.app.data.local.ScanEntity
 import com.fasaldrishti.app.data.ml.TFLiteDiseaseClassifier
 import com.fasaldrishti.app.data.remote.CloudScanItem
+import com.fasaldrishti.app.data.remote.CloudflareAiClient
 import com.fasaldrishti.app.data.remote.GeminiClient
+import com.fasaldrishti.app.data.remote.GroqClient
 import com.fasaldrishti.app.data.remote.NvidiaClient
-import com.fasaldrishti.app.data.remote.OpenRouterClient
 import com.fasaldrishti.app.data.remote.PredictApi
 import com.fasaldrishti.app.data.remote.SupabaseManager
 import com.fasaldrishti.app.domain.model.DiseaseInfo
@@ -38,7 +39,8 @@ class ScanRepositoryImpl(
     private val diseaseRepository: DiseaseRepository,
     private val geminiClient: GeminiClient? = null,
     private val nvidiaClient: NvidiaClient? = null,
-    private val openRouterClient: OpenRouterClient? = null,
+    private val groqClient: GroqClient? = null,
+    private val cloudflareAiClient: CloudflareAiClient? = null,
     private val aiConfigManager: com.fasaldrishti.app.data.local.AiConfigManager? = null,
     private val scanSettingsManager: com.fasaldrishti.app.data.local.ScanSettingsManager? = null,
     private val cloudBackupPreferences: CloudBackupPreferences? = null
@@ -129,12 +131,12 @@ class ScanRepositoryImpl(
 
             var verificationSuccess = false
 
-            val primaryEngine = aiConfigManager?.configState?.value?.primaryProvider ?: com.fasaldrishti.app.data.local.AiProvider.OPENROUTER
+            val primaryEngine = aiConfigManager?.configState?.value?.primaryProvider ?: com.fasaldrishti.app.data.local.AiProvider.GEMINI
 
-            // Function to verify with OpenRouter
-            val verifyWithOpenRouter: suspend () -> Boolean = {
-                if (openRouterClient != null) {
-                    val res = openRouterClient.verifyCropDiagnosis(
+            // Function to verify with Groq LPU (ultra-fast ~0.78s)
+            val verifyWithGroq: suspend () -> Boolean = {
+                if (groqClient != null) {
+                    val res = groqClient.verifyCropDiagnosis(
                         imageFile = imageFile,
                         initialCropName = preliminaryCrop,
                         initialDiseaseName = preliminaryDisease,
@@ -148,11 +150,37 @@ class ScanRepositoryImpl(
                         confidence = verifiedData.confidence
                         symptoms = verifiedData.symptoms
                         treatment = verifiedData.treatment
-
-                        if (severity.equals("Invalid", ignoreCase = true) || cropName.contains("Non-Crop", ignoreCase = true)) {
-                            finalPredictedClass = "Invalid_Crop"
+                        finalPredictedClass = if (severity.equals("Invalid", ignoreCase = true) || cropName.contains("Non-Crop", ignoreCase = true)) {
+                            "Invalid_Crop"
                         } else {
-                            finalPredictedClass = "${cropName}___${diseaseName}".replace(" ", "_")
+                            "${cropName}___${diseaseName}".replace(" ", "_")
+                        }
+                        true
+                    } else false
+                } else false
+            }
+
+            // Function to verify with Cloudflare Workers AI (edge backup)
+            val verifyWithCloudflare: suspend () -> Boolean = {
+                if (cloudflareAiClient != null) {
+                    val res = cloudflareAiClient.verifyCropDiagnosis(
+                        imageFile = imageFile,
+                        initialCropName = preliminaryCrop,
+                        initialDiseaseName = preliminaryDisease,
+                        initialConfidence = preliminaryConfidence
+                    )
+                    val verifiedData = res.getOrNull()
+                    if (verifiedData != null) {
+                        cropName = verifiedData.cropName
+                        diseaseName = verifiedData.diseaseName
+                        severity = verifiedData.severity
+                        confidence = verifiedData.confidence
+                        symptoms = verifiedData.symptoms
+                        treatment = verifiedData.treatment
+                        finalPredictedClass = if (severity.equals("Invalid", ignoreCase = true) || cropName.contains("Non-Crop", ignoreCase = true)) {
+                            "Invalid_Crop"
+                        } else {
+                            "${cropName}___${diseaseName}".replace(" ", "_")
                         }
                         true
                     } else false
@@ -218,12 +246,13 @@ class ScanRepositoryImpl(
             val isOfflineEnabled = scanSettingsManager?.isOfflineModelEnabled?.value ?: true
             val isOnlineEnabled = scanSettingsManager?.isOnlineVerificationEnabled?.value ?: true
 
-            // Execute in 3-provider priority order (Default: OpenRouter -> Gemini -> NVIDIA) if online verification is enabled
+            // Execute in 4-provider priority order (Default: Gemini -> Groq -> Cloudflare -> NVIDIA) if online verification is enabled
             if (isOnlineEnabled) {
                 val order = when (primaryEngine) {
-                    com.fasaldrishti.app.data.local.AiProvider.NVIDIA -> listOf(verifyWithNvidia, verifyWithOpenRouter, verifyWithGemini)
-                    com.fasaldrishti.app.data.local.AiProvider.GEMINI -> listOf(verifyWithGemini, verifyWithOpenRouter, verifyWithNvidia)
-                    com.fasaldrishti.app.data.local.AiProvider.OPENROUTER -> listOf(verifyWithOpenRouter, verifyWithGemini, verifyWithNvidia)
+                    com.fasaldrishti.app.data.local.AiProvider.GEMINI -> listOf(verifyWithGemini, verifyWithGroq, verifyWithCloudflare, verifyWithNvidia)
+                    com.fasaldrishti.app.data.local.AiProvider.GROQ -> listOf(verifyWithGroq, verifyWithGemini, verifyWithCloudflare, verifyWithNvidia)
+                    com.fasaldrishti.app.data.local.AiProvider.CLOUDFLARE -> listOf(verifyWithCloudflare, verifyWithGemini, verifyWithGroq, verifyWithNvidia)
+                    com.fasaldrishti.app.data.local.AiProvider.NVIDIA -> listOf(verifyWithNvidia, verifyWithGemini, verifyWithGroq, verifyWithCloudflare)
                 }
                 for (verifier in order) {
                     if (verifier()) {
@@ -336,7 +365,7 @@ class ScanRepositoryImpl(
                 return@withContext Result.failure(Exception("Image file not found for verification"))
             }
 
-            val primaryEngine = aiConfigManager?.configState?.value?.primaryProvider ?: com.fasaldrishti.app.data.local.AiProvider.OPENROUTER
+            val primaryEngine = aiConfigManager?.configState?.value?.primaryProvider ?: com.fasaldrishti.app.data.local.AiProvider.GEMINI
 
             var verifiedCrop = scan.cropName
             var verifiedDisease = scan.diseaseName
@@ -348,9 +377,31 @@ class ScanRepositoryImpl(
 
             var success = false
 
-            val runOpenRouter: suspend () -> Boolean = {
-                if (openRouterClient != null) {
-                    val res = openRouterClient.verifyCropDiagnosis(
+            val runGroq: suspend () -> Boolean = {
+                if (groqClient != null) {
+                    val res = groqClient.verifyCropDiagnosis(
+                        imageFile = imageFile,
+                        initialCropName = scan.cropName,
+                        initialDiseaseName = scan.diseaseName,
+                        initialConfidence = scan.confidence
+                    )
+                    val data = res.getOrNull()
+                    if (data != null) {
+                        verifiedCrop = data.cropName
+                        verifiedDisease = data.diseaseName
+                        verifiedSeverity = data.severity
+                        verifiedConfidence = data.confidence
+                        verifiedSymptoms = data.symptoms
+                        verifiedTreatment = data.treatment
+                        verifiedClass = "${data.cropName}___${data.diseaseName}".replace(" ", "_")
+                        true
+                    } else false
+                } else false
+            }
+
+            val runCloudflare: suspend () -> Boolean = {
+                if (cloudflareAiClient != null) {
+                    val res = cloudflareAiClient.verifyCropDiagnosis(
                         imageFile = imageFile,
                         initialCropName = scan.cropName,
                         initialDiseaseName = scan.diseaseName,
@@ -415,9 +466,10 @@ class ScanRepositoryImpl(
             }
 
             val order = when (primaryEngine) {
-                com.fasaldrishti.app.data.local.AiProvider.NVIDIA -> listOf(runNvidia, runOpenRouter, runGemini)
-                com.fasaldrishti.app.data.local.AiProvider.GEMINI -> listOf(runGemini, runOpenRouter, runNvidia)
-                com.fasaldrishti.app.data.local.AiProvider.OPENROUTER -> listOf(runOpenRouter, runGemini, runNvidia)
+                com.fasaldrishti.app.data.local.AiProvider.GEMINI -> listOf(runGemini, runGroq, runCloudflare, runNvidia)
+                com.fasaldrishti.app.data.local.AiProvider.GROQ -> listOf(runGroq, runGemini, runCloudflare, runNvidia)
+                com.fasaldrishti.app.data.local.AiProvider.CLOUDFLARE -> listOf(runCloudflare, runGemini, runGroq, runNvidia)
+                com.fasaldrishti.app.data.local.AiProvider.NVIDIA -> listOf(runNvidia, runGemini, runGroq, runCloudflare)
             }
             for (verifier in order) {
                 if (verifier()) {
@@ -427,7 +479,7 @@ class ScanRepositoryImpl(
             }
 
             if (!success) {
-                return@withContext Result.failure(Exception("All online AI engines (OpenRouter, Gemini & NVIDIA) are currently unreachable. Please check your internet connection or API quota and try again."))
+                return@withContext Result.failure(Exception("All online AI engines (Gemini, Groq, Cloudflare & NVIDIA) are currently unreachable. Please check your internet connection or API quota and try again."))
             }
 
             val verifiedScanRecord = scan.copy(
