@@ -104,8 +104,11 @@ export default async function handler(req, res) {
     }
 
     const uploaded = await putResp.json();
-    const baseDownload = (process.env.B2_PUBLIC_BASE_URL || authData.downloadUrl).replace(/\/+$/, '');
-    const publicUrl = `${baseDownload}/file/${bucketName}/${uploaded.fileName}`;
+    const host = req.headers['x-forwarded-host'] || req.headers.host || 'fasaldrishti-ai.vercel.app';
+    const proto = req.headers['x-forwarded-proto'] || 'https';
+    const publicUrl = process.env.B2_PUBLIC_BASE_URL
+      ? `${process.env.B2_PUBLIC_BASE_URL.replace(/\/+$/, '')}/file/${bucketName}/${uploaded.fileName}`
+      : `${proto}://${host}/api/image?file=${encodeURIComponent(uploaded.fileName)}`;
 
     return res.status(200).json({
       success: true,
