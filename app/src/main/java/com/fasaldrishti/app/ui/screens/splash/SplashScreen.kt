@@ -1,6 +1,7 @@
 package com.fasaldrishti.app.ui.screens.splash
 
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -16,11 +17,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fasaldrishti.app.ui.components.AppLogo
+import com.fasaldrishti.app.R
 import com.fasaldrishti.app.ui.theme.EmeraldPrimary
 import kotlinx.coroutines.delay
 
@@ -30,11 +35,23 @@ fun SplashScreen(
 ) {
     var startAnimation by remember { mutableStateOf(false) }
 
-    // Smooth progressive reveal (0% -> 100%) without any scale/bounce
+    // 1. Progressive bottom-to-top reveal (0% -> 100%) without any scaling
     val revealProgress by animateFloatAsState(
         targetValue = if (startAnimation) 1f else 0f,
-        animationSpec = tween(durationMillis = 1250, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
         label = "LogoReveal"
+    )
+
+    // 2. Gentle leaf breeze sway pivoted at the stem base (starts softly as the plant forms)
+    val infiniteTransition = rememberInfiniteTransition(label = "LeafBreeze")
+    val swayAngle by infiniteTransition.animateFloat(
+        initialValue = -3.2f,
+        targetValue = 3.2f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "LeafSway"
     )
 
     val textAlpha by animateFloatAsState(
@@ -45,7 +62,7 @@ fun SplashScreen(
 
     LaunchedEffect(Unit) {
         startAnimation = true
-        delay(2100)
+        delay(2300)
         onTimeout()
     }
 
@@ -55,7 +72,7 @@ fun SplashScreen(
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center
     ) {
-        // Subtle Ambient Radial Backdrop
+        // Subtle Ambient Radial Glow
         Box(
             modifier = Modifier
                 .size(340.dp)
@@ -74,32 +91,44 @@ fun SplashScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Progressive bottom-to-top reveal of the PNG logo (no scaling)
+            // Transparent PNG Logo: reveals bottom-to-top, then leaves gently sway in a breeze
             Box(
-                modifier = Modifier.drawWithContent {
-                    val revealTop = size.height * (1f - revealProgress)
-                    clipRect(top = revealTop, bottom = size.height) {
-                        this@drawWithContent.drawContent()
+                modifier = Modifier
+                    .size(136.dp)
+                    .graphicsLayer {
+                        val activeSway = if (revealProgress > 0.65f) {
+                            swayAngle * ((revealProgress - 0.65f) / 0.35f)
+                        } else 0f
+                        rotationZ = activeSway
+                        transformOrigin = TransformOrigin(0.5f, 0.88f)
                     }
-                    if (revealProgress in 0.02f..0.98f) {
-                        drawLine(
-                            brush = Brush.horizontalGradient(
-                                listOf(Color.Transparent, EmeraldPrimary, Color.White, EmeraldPrimary, Color.Transparent)
-                            ),
-                            start = Offset(0f, revealTop),
-                            end = Offset(size.width, revealTop),
-                            strokeWidth = 3.dp.toPx()
-                        )
-                    }
-                }
+                    .drawWithContent {
+                        val revealTop = size.height * (1f - revealProgress)
+                        clipRect(top = revealTop, bottom = size.height) {
+                            this@drawWithContent.drawContent()
+                        }
+                        if (revealProgress in 0.02f..0.98f) {
+                            drawLine(
+                                brush = Brush.horizontalGradient(
+                                    listOf(Color.Transparent, EmeraldPrimary, Color.White, EmeraldPrimary, Color.Transparent)
+                                ),
+                                start = Offset(0f, revealTop),
+                                end = Offset(size.width, revealTop),
+                                strokeWidth = 2.5.dp.toPx()
+                            )
+                        }
+                    },
+                contentAlignment = Alignment.Center
             ) {
-                AppLogo(
-                    size = 120.dp,
-                    animated = false
+                Image(
+                    painter = painterResource(id = R.drawable.logo_transparent),
+                    contentDescription = "Fasal Drishti Logo",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -137,9 +166,9 @@ fun SplashScreen(
                 .padding(bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val infiniteTransition = rememberInfiniteTransition(label = "Dots")
+            val dotsTransition = rememberInfiniteTransition(label = "Dots")
             (0..2).forEach { index ->
-                val dotAlpha by infiniteTransition.animateFloat(
+                val dotAlpha by dotsTransition.animateFloat(
                     initialValue = 0.25f,
                     targetValue = 1f,
                     animationSpec = infiniteRepeatable(

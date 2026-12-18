@@ -93,7 +93,9 @@ fun CloudBackupSettingsScreen(
         refreshQuotaAndList(false)
     }
 
-    val progress = (usedBytes.toFloat() / maxBytes.toFloat()).coerceIn(0f, 1f)
+    val rawProgress = (usedBytes.toFloat() / maxBytes.toFloat()).coerceIn(0f, 1f)
+    // Ensure non-zero usage (even a few KB) shows a visible minimum bar segment
+    val progress = if (usedBytes > 0L) rawProgress.coerceAtLeast(0.03f) else 0f
     val progressColor = when {
         progress >= 0.95f -> Color(0xFFEF4444)
         progress >= 0.80f -> Color(0xFFF59E0B)
