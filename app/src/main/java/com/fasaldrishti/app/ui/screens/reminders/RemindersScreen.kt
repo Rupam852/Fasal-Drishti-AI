@@ -30,6 +30,7 @@ import com.fasaldrishti.app.domain.model.FarmReminder
 import com.fasaldrishti.app.domain.model.ReminderType
 import com.fasaldrishti.app.ui.theme.EmeraldDark
 import com.fasaldrishti.app.ui.theme.EmeraldPrimary
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -68,6 +69,10 @@ fun RemindersScreen(
 
     var activeFilter by remember { mutableStateOf<ReminderType?>(null) }
     var showLanguageMenu by remember { mutableStateOf(false) }
+    var showAddDialog by remember { mutableStateOf(false) }
+    var showDiagnostics by remember { mutableStateOf(false) }
+    val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
+    val scope = rememberCoroutineScope()
 
     val languages = listOf(
         "en" to "English",
@@ -89,7 +94,107 @@ fun RemindersScreen(
         pendingReminders.filter { it.reminderType == activeFilter }
     }
 
+    if (showAddDialog) {
+        var cropInput by remember { mutableStateOf("") }
+        var titleInput by remember { mutableStateOf("") }
+        var typeChoice by remember { mutableStateOf(ReminderType.SPRAY) }
+        var daysAhead by remember { mutableStateOf(1) }
+
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("Add Farm Reminder", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = cropInput,
+                        onValueChange = { cropInput = it },
+                        label = { Text("Crop Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    OutlinedTextField(
+                        value = titleInput,
+                        onValueChange = { titleInput = it },
+                        label = { Text("Reminder Title") },
+                        placeholder = { Text("e.g. Neem Oil Spray") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = typeChoice == ReminderType.SPRAY,
+                            onClick = { typeChoice = ReminderType.SPRAY },
+                            label = { Text("Spray", fontSize = 12.sp) }
+                        )
+                        FilterChip(
+                            selected = typeChoice == ReminderType.INSPECTION,
+                            onClick = { typeChoice = ReminderType.INSPECTION },
+                            label = { Text("Inspection", fontSize = 12.sp) }
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(1 to "Tomorrow", 3 to "+3 Days", 7 to "+7 Days").forEach { (d, lbl) ->
+                            FilterChip(
+                                selected = daysAhead == d,
+                                onClick = { daysAhead = d },
+                                label = { Text(lbl, fontSize = 11.5.sp) }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val crop = cropInput.trim().ifBlank { "Crop" }
+                        val title = titleInput.trim().ifBlank {
+                            if (typeChoice == ReminderType.SPRAY) "Spray $crop" else "Inspect $crop"
+                        }
+                        val due = System.currentTimeMillis() + daysAhead * 24L * 3600_000L
+                        val newRem = FarmReminder(
+                            id = java.util.UUID.randomUUID().toString(),
+                            userId = app?.supabaseManager?.currentUser?.value?.id ?: "",
+                            cropName = crop,
+                            diseaseName = "",
+                            reminderType = typeChoice,
+                            titleEn = title,
+                            messageEn = "Scheduled reminder for $crop.",
+                            dueDate = due
+                        )
+                        if (app != null) {
+                            scope.launch {
+                                app.reminderRepository.saveReminder(newRem)
+                            }
+                        }
+                        showAddDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                ) {
+                    Text("Save", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showAddDialog = true },
+                containerColor = EmeraldPrimary,
+                contentColor = Color.Black,
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add Reminder")
+            }
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -489,37 +594,51 @@ fun RemindersScreen(
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(EmeraldPrimary.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Science,
-                                    contentDescription = null,
-                                    tint = EmeraldPrimary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = "Notification Live Testing",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                                )
-                                Text(
-                                    text = "Verify in-app & background notification delivery",
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 11.5.sp
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showDiagnostics = !showDiagnostics },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(EmeraldPrimary.copy(alpha = 0.15f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Science,
+                                        contentDescription = null,
+                                        tint = EmeraldPrimary,
+                                        modifier = Modifier.size(20.dp)
                                     )
-                                )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "Notification Live Testing",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    Text(
+                                        text = if (showDiagnostics) "Tap to hide diagnostics" else "Tap to test background delivery",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontSize = 11.5.sp
+                                        )
+                                    )
+                                }
                             }
+                            Icon(
+                                imageVector = if (showDiagnostics) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                contentDescription = "Toggle diagnostics",
+                                tint = EmeraldPrimary
+                            )
                         }
 
+                        if (showDiagnostics) {
                         Spacer(modifier = Modifier.height(16.dp))
 
                         // Test Button 1: Immediate in-app test
@@ -720,12 +839,13 @@ fun RemindersScreen(
                                 }
                             }
                         }
+                        }
                     }
                 }
             }
 
             item {
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(84.dp))
             }
         }
     }
@@ -783,6 +903,47 @@ private fun ReminderCard(
                             ),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
+                    }
+
+                    Spacer(modifier = Modifier.width(6.dp))
+                    val diffHours = (reminder.dueDate - currentTime) / 3600_000L
+                    val (urgBg, urgColor, urgText) = when {
+                        isOverdue -> Triple(Color(0xFFFEE2E2), Color(0xFFB91C1C), "OVERDUE")
+                        diffHours < 24L -> Triple(Color(0xFFFEF3C7), Color(0xFFB45309), "TODAY")
+                        else -> Triple(Color(0xFFD1FAE5), Color(0xFF047857), "IN ${(diffHours / 24L).coerceAtLeast(1L)}D")
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = urgBg
+                    ) {
+                        Text(
+                            text = urgText,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = urgColor,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 9.5.sp
+                            ),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        )
+                    }
+
+                    if (!reminder.isPaused) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.clickable { onPause(1) }
+                        ) {
+                            Text(
+                                text = "+1d",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.5.sp
+                                ),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.width(8.dp))
