@@ -705,7 +705,7 @@ fun CloudBackupSettingsScreen(
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Clear Cloud AI Data?", fontWeight = FontWeight.Bold) },
             text = {
-                Text("This removes ONLY your cloud-backed AI Tool Reports & Chat History from the 20 MB quota. Your Crop Scans and data on your phone stay safe.")
+                Text("This removes ONLY your cloud-backed AI Tool Reports & Chat History from the 20 MB quota and turns OFF Auto-Backup so it won't re-upload automatically. Your Crop Scans and data on your phone stay safe.")
             },
             confirmButton = {
                 Button(
@@ -728,8 +728,13 @@ fun CloudBackupSettingsScreen(
                             if (res.success) {
                                 aiUsedBytes = 0L
                                 aiLastSyncTime = 0L
+                                cloudBackupPreferences.setAiDataBackupEnabled(false)
                             }
-                            aiStatusMessage = res.message
+                            aiStatusMessage = if (res.success) {
+                                "Cloud AI backup cleared & Auto-Backup paused. Phone data is safe."
+                            } else {
+                                res.message
+                            }
                             isAiSyncing = false
                         }
                     },

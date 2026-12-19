@@ -50,6 +50,7 @@ fun ToolHistoryTopBarButton(
     }
     var showHistoryDialog by remember { mutableStateOf(false) }
     var selectedDetail by remember { mutableStateOf<ToolReportRecord?>(null) }
+    var pendingDelete by remember { mutableStateOf<ToolReportRecord?>(null) }
 
     Box(modifier = modifier) {
         Surface(
@@ -228,7 +229,7 @@ fun ToolHistoryTopBarButton(
                                             }
                                         }
                                         IconButton(
-                                            onClick = { manager.deleteReport(report.id) },
+                                            onClick = { pendingDelete = report },
                                             modifier = Modifier.size(32.dp)
                                         ) {
                                             Icon(
@@ -319,5 +320,33 @@ fun ToolHistoryTopBarButton(
                 }
             }
         }
+    }
+
+    pendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("Delete Saved Report?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Remove \"${target.title}\" from your history? If AI Auto-Backup is ON, it will also be removed from your cloud backup.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        manager.deleteReport(target.id)
+                        if (selectedDetail?.id == target.id) selectedDetail = null
+                        pendingDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Delete", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
