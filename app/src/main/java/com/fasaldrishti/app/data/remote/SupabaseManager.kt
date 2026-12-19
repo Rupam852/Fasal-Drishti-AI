@@ -288,6 +288,7 @@ class SupabaseManager(private val context: Context) {
                 put("severity", scan.severity)
                 put("symptoms", scan.symptoms)
                 put("treatment", scan.treatment)
+                put("is_verified", scan.isVerified)
                 put("created_at", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).format(java.util.Date(scan.timestamp)))
             }
             val request = Request.Builder()
@@ -353,6 +354,7 @@ class SupabaseManager(private val context: Context) {
                         val severity = item.optString("severity", "Moderate")
                         val symptoms = item.optString("symptoms", "")
                         val treatment = item.optString("treatment", "")
+                        val isVerified = item.optBoolean("is_verified", false)
                         val createdAtStr = item.optString("created_at", "")
 
                         var timestamp = System.currentTimeMillis()
@@ -375,6 +377,7 @@ class SupabaseManager(private val context: Context) {
                             symptoms = symptoms,
                             treatment = treatment,
                             timestamp = timestamp,
+                            isVerified = isVerified,
                             isSynced = true,
                             cloudDeleted = false,
                             imageSizeBytes = imageSizeBytes,

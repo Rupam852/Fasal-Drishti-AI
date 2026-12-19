@@ -57,6 +57,7 @@ fun ResultScreen(
     onNavigateToChat: (String) -> Unit,
     onScanAgain: () -> Unit,
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToReminders: () -> Unit = {},
     onSetSprayReminder: (cropName: String, diseaseName: String) -> Unit = { _, _ -> },
     scanSettingsManager: com.fasaldrishti.app.data.local.ScanSettingsManager? = null,
     networkMonitor: com.fasaldrishti.app.util.NetworkMonitor? = null
@@ -83,6 +84,7 @@ fun ResultScreen(
     var spreadAdviceByScan by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var predictingRiskScanIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var scheduledSprayScanIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var spraySuccessInfo by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     // Intercept system back gestures and back button to ensure clean return to Home
     androidx.activity.compose.BackHandler(onBack = onNavigateBack)
@@ -318,11 +320,24 @@ fun ResultScreen(
                             .weight(1f)
                             .height(52.dp),
                         shape = RoundedCornerShape(16.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
                         border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.5f))
                     ) {
-                        Icon(Icons.Default.CameraAlt, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Rescan", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Rescan",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
                     }
 
                     GradientButton(
@@ -771,19 +786,27 @@ fun ResultScreen(
                                             .firstOrNull { it.key.startsWith("${scan.id}_") }?.value as? String
                                         if (!sourceText.isNullOrBlank()) {
                                             predictingRiskScanIds = predictingRiskScanIds + cacheKey
-                                            val trPrompt = "Translate this 5-day crop spread risk forecast strictly into ${activeLang.englishName} only (keep bullets concise, no extra commentary):\n\n$sourceText"
-                                            val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
-                                                app = app,
-                                                contextTitle = "Translate Spread Risk",
-                                                prompt = trPrompt,
-                                                language = activeLang.englishName
-                                            )
-                                            val translated = res.getOrNull()
-                                            if (!translated.isNullOrBlank()) {
-                                                spreadPrefs.edit().putString(cacheKey, translated).apply()
-                                                spreadAdviceByScan = spreadAdviceByScan + (cacheKey to translated)
+                                            try {
+                                                val trPrompt = "Translate this 5-day crop spread risk forecast strictly into ${activeLang.englishName} only (keep bullets concise, no extra commentary):\n\n$sourceText"
+                                                val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
+                                                    app = app,
+                                                    contextTitle = "Translate Spread Risk",
+                                                    prompt = trPrompt,
+                                                    language = activeLang.englishName
+                                                )
+                                                val translated = res.getOrNull()
+                                                if (!translated.isNullOrBlank()) {
+                                                    spreadPrefs.edit().putString(cacheKey, translated).apply()
+                                                    spreadAdviceByScan = spreadAdviceByScan + (cacheKey to translated)
+                                                } else {
+                                                    // Fallback so card is never blank after switching language
+                                                    spreadAdviceByScan = spreadAdviceByScan + (cacheKey to sourceText)
+                                                }
+                                            } catch (_: Exception) {
+                                                spreadAdviceByScan = spreadAdviceByScan + (cacheKey to sourceText)
+                                            } finally {
+                                                predictingRiskScanIds = predictingRiskScanIds - cacheKey
                                             }
-                                            predictingRiskScanIds = predictingRiskScanIds - cacheKey
                                         }
                                     }
                                 }
@@ -835,10 +858,22 @@ fun ResultScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
                                     )
-                                    spreadAdvice?.let { adv ->
+                                    if (isPredictingRisk) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            com.fasaldrishti.app.ui.components.ShimmerBox(
+                                                modifier = Modifier.fillMaxWidth(0.92f).height(13.dp)
+                                            )
+                                            com.fasaldrishti.app.ui.components.ShimmerBox(
+                                                modifier = Modifier.fillMaxWidth(0.76f).height(13.dp)
+                                            )
+                                            com.fasaldrishti.app.ui.components.ShimmerBox(
+                                                modifier = Modifier.fillMaxWidth(0.58f).height(13.dp)
+                                            )
+                                        }
+                                    } else if (!spreadAdvice.isNullOrBlank()) {
                                         com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
                                             title = strings.spreadRiskReportTitle,
-                                            text = adv,
+                                            text = spreadAdvice,
                                             initiallyExpanded = false,
                                             accentColor = riskColor
                                         )
@@ -874,16 +909,25 @@ fun ResultScreen(
                                                 }
                                             },
                                             modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = RoundedCornerShape(12.dp),
+                                            enabled = !isPredictingRisk,
+                                            contentPadding = PaddingValues(horizontal = 8.dp)
                                         ) {
-                                            Text(
-                                                text = when {
-                                                    isPredictingRisk -> "..."
-                                                    !spreadAdvice.isNullOrBlank() -> "Regenerate"
-                                                    else -> strings.fiveDayRiskBtn
-                                                },
-                                                fontSize = 12.sp
-                                            )
+                                            if (isPredictingRisk) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(16.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = EmeraldPrimary
+                                                )
+                                            } else {
+                                                Text(
+                                                    text = if (!spreadAdvice.isNullOrBlank()) "Regenerate" else strings.fiveDayRiskBtn,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1
+                                                )
+                                            }
                                         }
                                         Button(
                                             onClick = {
@@ -905,14 +949,24 @@ fun ResultScreen(
                                                             dueDate = due
                                                         )
                                                         app.reminderRepository.saveReminder(reminder)
+                                                        val whenStr = java.text.SimpleDateFormat("dd MMM, hh:mm a", java.util.Locale.getDefault())
+                                                            .format(java.util.Date(due))
+                                                        spraySuccessInfo = scan.cropName to whenStr
                                                     }
                                                 }
                                             },
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(12.dp),
+                                            contentPadding = PaddingValues(horizontal = 8.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                                         ) {
-                                            Text(if (sprayScheduled) "${strings.scheduledLabel} ✓" else strings.autoSprayPlanBtn, fontSize = 12.sp)
+                                            Text(
+                                                text = if (sprayScheduled) "${strings.scheduledLabel} ✓" else strings.autoSprayPlanBtn,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.Black,
+                                                maxLines = 1
+                                            )
                                         }
                                     }
                                 }
@@ -1258,6 +1312,49 @@ fun ResultScreen(
                 }
             }
         }
+    }
+
+    // AUTO SPRAY PLAN SUCCESS POPUP
+    spraySuccessInfo?.let { (cropName, scheduledTime) ->
+        AlertDialog(
+            onDismissRequest = { spraySuccessInfo = null },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = EmeraldPrimary
+                    )
+                    Text("Spray Plan Scheduled", fontWeight = FontWeight.Bold)
+                }
+            },
+            text = {
+                Text(
+                    text = "A smart spray reminder for $cropName has been saved for $scheduledTime.\n\nYou can pause, snooze (+1d), mark done, or delete it anytime inside Farm Reminders.",
+                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp)
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        spraySuccessInfo = null
+                        onNavigateToReminders()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                ) {
+                    Text("Open Reminders", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { spraySuccessInfo = null }) {
+                    Text("Close")
+                }
+            }
+        )
     }
 
     // 5. TRANSLATION LANGUAGE SELECTION MODAL DIALOG

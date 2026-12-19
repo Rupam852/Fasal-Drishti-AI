@@ -439,6 +439,7 @@ fun AppNavHost(
                         }
                     },
                     onNavigateToSettings = { navController.navigate(Screen.ScanSettings.route) },
+                    onNavigateToReminders = { navController.navigate(Screen.Reminders.route) },
                     onSetSprayReminder = { crop, disease ->
                         remindersViewModel.addSprayReminder(crop, disease, 7)
                     },

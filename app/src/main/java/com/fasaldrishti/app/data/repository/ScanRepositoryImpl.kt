@@ -511,6 +511,15 @@ class ScanRepositoryImpl(
 
     override suspend fun saveScan(scan: ScanRecord) {
         scanDao.insertScan(ScanEntity.fromDomain(scan))
+        // If user performed 2nd online verification on an already-synced scan, update Supabase immediately
+        val user = supabaseManager.currentUser.value
+        val backupAllowed = cloudBackupPreferences?.isBackupEnabled?.value == true &&
+            user != null && !user.isGuest
+        if (backupAllowed && (scan.isSynced || scan.imageUrl.startsWith("http"))) {
+            CoroutineScope(Dispatchers.IO).launch {
+                supabaseManager.syncScanRecordToCloud(scan)
+            }
+        }
     }
 
     override suspend fun deleteScan(scanId: String) {

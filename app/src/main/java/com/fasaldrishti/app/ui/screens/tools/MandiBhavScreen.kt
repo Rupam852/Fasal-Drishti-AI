@@ -569,37 +569,97 @@ fun MandiBhavScreen(
                                                 )
                                             }
                                         }
-                                        DropdownMenu(
-                                            expanded = advisorLangMenuOpen,
-                                            onDismissRequest = { advisorLangMenuOpen = false }
-                                        ) {
-                                            com.fasaldrishti.app.data.local.AppLanguage.entries.forEach { lang ->
-                                                DropdownMenuItem(
-                                                    text = { Text("${lang.flag} ${lang.nativeName} (${lang.englishName})", fontSize = 12.5.sp) },
-                                                    onClick = {
-                                                        advisorLangMenuOpen = false
-                                                        val prevLang = advisorLang
-                                                        advisorLang = lang
-                                                        val existing = advisorReply
-                                                        if (app != null && lang != prevLang && !existing.isNullOrBlank() && !isAdvisorLoading) {
-                                                            val reqId = ++advisorRequestId
-                                                            isAdvisorLoading = true
-                                                            coroutineScope.launch {
-                                                                val trPrompt = "Translate this mandi profit recommendation strictly into ${lang.englishName} only (keep bullets concise, preserve ₹ numbers):\n\n$existing"
-                                                                val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
-                                                                    app = app,
-                                                                    contextTitle = "Translate Mandi Advice",
-                                                                    prompt = trPrompt,
-                                                                    language = lang.englishName
-                                                                )
-                                                                if (reqId == advisorRequestId) {
-                                                                    res.getOrNull()?.let { advisorReply = it }
-                                                                    isAdvisorLoading = false
+                                        if (advisorLangMenuOpen) {
+                                            androidx.compose.ui.window.Dialog(
+                                                onDismissRequest = { advisorLangMenuOpen = false },
+                                                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+                                            ) {
+                                                Card(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth(0.92f)
+                                                        .fillMaxHeight(0.74f),
+                                                    shape = RoundedCornerShape(26.dp),
+                                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+                                                    border = BorderStroke(1.2.dp, EmeraldPrimary.copy(alpha = 0.45f))
+                                                ) {
+                                                    Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+                                                        Row(
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Text(
+                                                                text = "Select Language",
+                                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
+                                                            )
+                                                            IconButton(onClick = { advisorLangMenuOpen = false }) {
+                                                                Icon(Icons.Default.Close, contentDescription = "Close")
+                                                            }
+                                                        }
+                                                        Spacer(modifier = Modifier.height(10.dp))
+                                                        LazyColumn(
+                                                            modifier = Modifier.weight(1f),
+                                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                        ) {
+                                                            items(com.fasaldrishti.app.data.local.AppLanguage.entries, key = { it.code }) { lang ->
+                                                                val isSelected = advisorLang == lang
+                                                                Surface(
+                                                                    shape = RoundedCornerShape(14.dp),
+                                                                    color = if (isSelected) EmeraldPrimary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                                                    border = BorderStroke(
+                                                                        if (isSelected) 1.5.dp else 1.dp,
+                                                                        if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                                                    ),
+                                                                    modifier = Modifier
+                                                                        .fillMaxWidth()
+                                                                        .clip(RoundedCornerShape(14.dp))
+                                                                        .clickable {
+                                                                            advisorLangMenuOpen = false
+                                                                            val prevLang = advisorLang
+                                                                            advisorLang = lang
+                                                                            val existing = advisorReply
+                                                                            if (app != null && lang != prevLang && !existing.isNullOrBlank() && !isAdvisorLoading) {
+                                                                                val reqId = ++advisorRequestId
+                                                                                isAdvisorLoading = true
+                                                                                coroutineScope.launch {
+                                                                                    val trPrompt = "Translate this mandi profit recommendation strictly into ${lang.englishName} only (keep bullets concise, preserve ₹ numbers):\n\n$existing"
+                                                                                    val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
+                                                                                        app = app,
+                                                                                        contextTitle = "Translate Mandi Advice",
+                                                                                        prompt = trPrompt,
+                                                                                        language = lang.englishName
+                                                                                    )
+                                                                                    if (reqId == advisorRequestId) {
+                                                                                        res.getOrNull()?.let { advisorReply = it }
+                                                                                        isAdvisorLoading = false
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                ) {
+                                                                    Row(
+                                                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                                                        verticalAlignment = Alignment.CenterVertically,
+                                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                                    ) {
+                                                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                                                            Text(lang.flag, fontSize = 20.sp)
+                                                                            Spacer(modifier = Modifier.width(12.dp))
+                                                                            Column {
+                                                                                Text(lang.nativeName, fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
+                                                                                Text(lang.englishName, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                                                            }
+                                                                        }
+                                                                        if (isSelected) {
+                                                                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(20.dp))
+                                                                        }
+                                                                    }
                                                                 }
                                                             }
                                                         }
                                                     }
-                                                )
+                                                }
                                             }
                                         }
                                     }
@@ -648,24 +708,46 @@ fun MandiBhavScreen(
                                             }
                                         },
                                         shape = RoundedCornerShape(12.dp),
+                                        enabled = !isAdvisorLoading,
                                         colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                                     ) {
-                                        Text(
-                                            text = when {
-                                                isAdvisorLoading -> "..."
-                                                !advisorReply.isNullOrBlank() -> "Regenerate"
-                                                else -> "Advise"
-                                            },
-                                            fontSize = 12.sp
-                                        )
+                                        if (isAdvisorLoading) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(16.dp),
+                                                strokeWidth = 2.dp,
+                                                color = Color.Black
+                                            )
+                                        } else {
+                                            Text(
+                                                text = if (!advisorReply.isNullOrBlank()) "Regenerate" else "Advise",
+                                                color = Color.Black,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 12.sp,
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
                                 }
-                                advisorReply?.let { reply ->
-                                    com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
-                                        title = "Profit Recommendation",
-                                        text = reply,
-                                        initiallyExpanded = false
-                                    )
+                                if (isAdvisorLoading) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        com.fasaldrishti.app.ui.components.ShimmerBox(
+                                            modifier = Modifier.fillMaxWidth(0.9f).height(13.dp)
+                                        )
+                                        com.fasaldrishti.app.ui.components.ShimmerBox(
+                                            modifier = Modifier.fillMaxWidth(0.75f).height(13.dp)
+                                        )
+                                        com.fasaldrishti.app.ui.components.ShimmerBox(
+                                            modifier = Modifier.fillMaxWidth(0.55f).height(13.dp)
+                                        )
+                                    }
+                                } else {
+                                    advisorReply?.let { reply ->
+                                        com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
+                                            title = "Profit Recommendation",
+                                            text = reply,
+                                            initiallyExpanded = false
+                                        )
+                                    }
                                 }
                             }
                         }

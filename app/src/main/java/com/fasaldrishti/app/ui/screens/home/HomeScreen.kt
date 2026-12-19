@@ -354,7 +354,7 @@ fun HomeScreen(
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = "DUAL CLOUD AI",
+                                            text = "4-ENGINE AUTO-FAILOVER",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 color = EmeraldPrimary,
                                                 fontWeight = FontWeight.Bold,
