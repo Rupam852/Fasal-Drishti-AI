@@ -773,7 +773,7 @@ fun ResultScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "AI Spread Risk Predictor",
+                                            text = strings.spreadRiskTitle,
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -828,7 +828,7 @@ fun ResultScreen(
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(12.dp)
                                         ) {
-                                            Text(if (isPredictingRisk) "Analyzing..." else "5-Day Risk", fontSize = 12.sp)
+                                            Text(if (isPredictingRisk) "..." else strings.fiveDayRiskBtn, fontSize = 12.sp)
                                         }
                                         Button(
                                             onClick = {
@@ -855,7 +855,7 @@ fun ResultScreen(
                                             shape = RoundedCornerShape(12.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                                         ) {
-                                            Text(if (sprayScheduled) "Scheduled ✓" else "Auto Spray Plan", fontSize = 12.sp)
+                                            Text(if (sprayScheduled) "${strings.scheduledLabel} ✓" else strings.autoSprayPlanBtn, fontSize = 12.sp)
                                         }
                                     }
                                 }
@@ -996,7 +996,7 @@ fun ResultScreen(
                                     Spacer(modifier = Modifier.width(14.dp))
                                     Column {
                                         Text(
-                                            text = "Download PDF Prescription",
+                                            text = strings.downloadPdfTitle,
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 15.sp,
@@ -1004,7 +1004,7 @@ fun ResultScreen(
                                             )
                                         )
                                         Text(
-                                            text = "Share with Agri Shop or on WhatsApp",
+                                            text = strings.downloadPdfSubtitle,
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                                                 fontSize = 12.sp
@@ -1029,7 +1029,7 @@ fun ResultScreen(
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = "Share",
+                                            text = strings.shareBtn,
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontWeight = FontWeight.Bold,
                                                 color = Color.Black,
@@ -1160,9 +1160,9 @@ fun ResultScreen(
                                     )
                                     Text(
                                         text = if (scan.isVerified) {
-                                            "Verified 4-Engine AI • Full Chemical Rx & Organic Bio-Care Guide"
+                                            strings.verifiedRxBadge
                                         } else {
-                                            "Offline On-Device Result • Enable online check for full AI Rx guide"
+                                            strings.offlineRxBadge
                                         },
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontWeight = FontWeight.SemiBold,

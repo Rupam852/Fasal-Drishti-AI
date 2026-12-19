@@ -117,7 +117,39 @@ data class Strings(
     val unrecognizedSymptoms: String = "This crop variety or disease pattern is not in the 62 offline leaf categories. To prevent crop damage from improper chemical sprays, specific identification is required.",
     val unrecognizedTreatment: String = "Please connect to internet and tap '2nd Online Verification' above to identify this condition using Multimodal AI, or consult Kisan Helpline (1800-180-1551).",
     val cameraOfflineAlertTitle: String = "Offline AI Mode Active",
-    val cameraOfflineAlertDesc: String = "Align a diseased crop leaf inside the frame in bright light. (62 crop diseases supported offline)"
+    val cameraOfflineAlertDesc: String = "Align a diseased crop leaf inside the frame in bright light. (62 crop diseases supported offline)",
+
+    // Agro Tools Hub (Home)
+    val toolMandiTitle: String = "Live Mandi Rates",
+    val toolMandiSubtitle: String = "Daily APMC Market Prices",
+    val toolFertilizerTitle: String = "Fertilizer Calc",
+    val toolFertilizerSubtitle: String = "NPK & Dosage Guide",
+    val toolSchemesTitle: String = "Govt Schemes",
+    val toolSchemesSubtitle: String = "PM-KISAN, KCC & Insurance",
+    val toolSoilTitle: String = "Soil & Crop Health",
+    val toolSoilSubtitle: String = "NPK & AI Crop Guide",
+    val toolMedicineTitle: String = "Medicine Scanner",
+    val toolMedicineSubtitle: String = "Bottle Label & Dosage AI",
+    val toolLibraryTitle: String = "Disease Library",
+    val toolLibrarySubtitle: String = "62+ Crops & Remedies",
+
+    // Result Screen New AI / PDF Cards
+    val spreadRiskTitle: String = "AI Spread Risk Predictor",
+    val fiveDayRiskBtn: String = "5-Day Risk",
+    val autoSprayPlanBtn: String = "Auto Spray Plan",
+    val scheduledLabel: String = "Scheduled",
+    val downloadPdfTitle: String = "Download PDF Prescription",
+    val downloadPdfSubtitle: String = "Share with Agri Shop or on WhatsApp",
+    val shareBtn: String = "Share",
+    val verifiedRxBadge: String = "Verified 4-Engine AI • Full Chemical Rx & Organic Bio-Care Guide",
+    val offlineRxBadge: String = "Offline On-Device Result • Enable online check for full AI Rx guide",
+
+    // History Screen
+    val historyTitle: String = "Field Scan History",
+    val historySearchHint: String = "Search crop or disease name...",
+    val historyEmptyTitle: String = "No scan records found",
+    val historyEmptySubtitle: String = "Scan your field crops to monitor health, disease spread, and yield.",
+    val historyStartScanning: String = "Start Scanning"
 )
 
 val EnglishStrings = Strings(
@@ -303,7 +335,33 @@ val HindiStrings = Strings(
     unrecognizedSymptoms = "यह फसल या रोग ऑफ़लाइन डेटाबेस (62 मुख्य पत्ती रोगों) में शामिल नहीं है। गलत कीटनाशक के छिड़काव से फसल के नुकसान से बचने के लिए, सटीक पहचान आवश्यक है।",
     unrecognizedTreatment = "कृपया इंटरनेट कनेक्ट करें और ऊपर दिए गए 'द्वितीय ऑनलाइन सत्यापन' बटन को दबाएं, या किसान कॉल सेंटर (1800-180-1551) अथवा नजदीकी KVK से सलाह लें।",
     cameraOfflineAlertTitle = "ऑफलाइन एआई मोड सक्रिय",
-    cameraOfflineAlertDesc = "फसल की पत्ती को कैमरे के फ्रेम में रखें और अच्छी रोशनी में फोटो लें। (62 फसल रोगों का ऑफलाइन इलाज उपलब्ध)"
+    cameraOfflineAlertDesc = "फसल की पत्ती को कैमरे के फ्रेम में रखें और अच्छी रोशनी में फोटो लें। (62 फसल रोगों का ऑफलाइन इलाज उपलब्ध)",
+    toolMandiTitle = "लाइव मंडी भाव",
+    toolMandiSubtitle = "दैनिक APMC बाजार मूल्य",
+    toolFertilizerTitle = "उर्वरक कैलकुलेटर",
+    toolFertilizerSubtitle = "NPK और खुराक गाइड",
+    toolSchemesTitle = "सरकारी योजनाएँ",
+    toolSchemesSubtitle = "PM-KISAN, KCC और बीमा",
+    toolSoilTitle = "मिट्टी और फसल स्वास्थ्य",
+    toolSoilSubtitle = "NPK और AI फसल गाइड",
+    toolMedicineTitle = "दवा स्कैनर",
+    toolMedicineSubtitle = "बोतल लेबल और खुराक AI",
+    toolLibraryTitle = "रोग पुस्तकालय",
+    toolLibrarySubtitle = "62+ फसलें और उपचार",
+    spreadRiskTitle = "AI फैलाव जोखिम अनुमानक",
+    fiveDayRiskBtn = "5-दिन का जोखिम",
+    autoSprayPlanBtn = "ऑटो स्प्रे योजना",
+    scheduledLabel = "शेड्यूल्ड",
+    downloadPdfTitle = "PDF प्रिस्क्रिप्शन डाउनलोड करें",
+    downloadPdfSubtitle = "कृषि दुकान या व्हाट्सऐप पर शेयर करें",
+    shareBtn = "शेयर",
+    verifiedRxBadge = "सत्यापित 4-इंजन AI • पूर्ण रासायनिक Rx और जैविक गाइड",
+    offlineRxBadge = "ऑफ़लाइन परिणाम • पूर्ण AI गाइड के लिए ऑनलाइन सत्यापन चालू करें",
+    historyTitle = "स्कैन इतिहास",
+    historySearchHint = "फसल या रोग का नाम खोजें...",
+    historyEmptyTitle = "कोई स्कैन रिकॉर्ड नहीं मिला",
+    historyEmptySubtitle = "फसल स्वास्थ्य और रोग निगरानी के लिए अपनी फसल स्कैन करें।",
+    historyStartScanning = "स्कैन शुरू करें"
 )
 
 val BengaliStrings = Strings(
@@ -389,7 +447,33 @@ val BengaliStrings = Strings(
     unrecognizedSymptoms = "এই ফসলের জাত বা রোগের ধরণটি অফলাইন ডাটাবেসে (৬২টি ফসল) নেই। ভুল রাসায়নিক স্প্রে থেকে ফসলের ক্ষতি রোধ করতে সঠিক শনাক্তকরণ প্রয়োজন।",
     unrecognizedTreatment = "দয়া করে ইন্টারনেট সংযোগ করুন এবং উপরের '২য় অনলাইন যাচাইকরণ' বোতামটি আলতো চাপুন, অথবা কিষাণ কল সেন্টারে (১৮০০-১৮০-১৫৫১) যোগাযোগ করুন।",
     cameraOfflineAlertTitle = "অফলাইন এআই সক্রিয়",
-    cameraOfflineAlertDesc = "আক্রান্ত ফসলের পাতাটি ক্যামেরার ফ্রেমের মাঝে রাখুন এবং পরিষ্কার আলোতে স্পষ্ট ছবি তুলুন। (৬২টি ফসলের রোগ অফলাইনে সনাক্তযোগ্য)"
+    cameraOfflineAlertDesc = "আক্রান্ত ফসলের পাতাটি ক্যামেরার ফ্রেমের মাঝে রাখুন এবং পরিষ্কার আলোতে স্পষ্ট ছবি তুলুন। (৬২টি ফসলের রোগ অফলাইনে সনাক্তযোগ্য)",
+    toolMandiTitle = "লাইভ বাজার দর",
+    toolMandiSubtitle = "দৈনিক APMC বাজার মূল্য",
+    toolFertilizerTitle = "সার ক্যালকুলেটর",
+    toolFertilizerSubtitle = "NPK ও মাত্রা গাইড",
+    toolSchemesTitle = "সরকারি প্রকল্প",
+    toolSchemesSubtitle = "PM-KISAN, KCC ও বিমা",
+    toolSoilTitle = "মাটি ও ফসল স্বাস্থ্য",
+    toolSoilSubtitle = "NPK ও AI ফসল গাইড",
+    toolMedicineTitle = "ওষুধ স্ক্যানার",
+    toolMedicineSubtitle = "বোতল লেবেল ও মাত্রা AI",
+    toolLibraryTitle = "রোগ লাইব্রেরি",
+    toolLibrarySubtitle = "৬২+ ফসল ও প্রতিকার",
+    spreadRiskTitle = "AI ছড়ানোর ঝুঁকি নির্ণায়ক",
+    fiveDayRiskBtn = "৫-দিনের ঝুঁকি",
+    autoSprayPlanBtn = "অটো স্প্রে প্ল্যান",
+    scheduledLabel = "নির্ধারিত",
+    downloadPdfTitle = "PDF প্রেসক্রিপশন ডাউনলোড করুন",
+    downloadPdfSubtitle = "কৃষি দোকান বা হোয়াটসঅ্যাপে শেয়ার করুন",
+    shareBtn = "শেয়ার",
+    verifiedRxBadge = "যাচাইকৃত 4-ইঞ্জিন AI • সম্পূর্ণ রাসায়নিক Rx ও জৈব গাইড",
+    offlineRxBadge = "অফলাইন ফলাফল • সম্পূর্ণ AI গাইডের জন্য অনলাইন যাচাই চালু করুন",
+    historyTitle = "স্ক্যান ইতিহাস",
+    historySearchHint = "ফসল বা রোগের নাম খুঁজুন...",
+    historyEmptyTitle = "কোনো স্ক্যান রেকর্ড পাওয়া যায়নি",
+    historyEmptySubtitle = "ফসলের স্বাস্থ্য ও রোগ নজরদারির জন্য স্ক্যান করুন।",
+    historyStartScanning = "স্ক্যান শুরু করুন"
 )
 
 val PunjabiStrings = Strings(
@@ -547,7 +631,33 @@ val MarathiStrings = Strings(
     backButton = "मागे",
     closeButton = "बंद करा",
     applyButton = "लागू करा",
-    offlineLeafModelNotice = "ऑफलाइन AI मॉडेल पिकांच्या पानांसाठी विशेषतः बनवले आहे. कंद किंवा फळांच्या अचूक परिणामासाठी पान स्कॅन करा किंवा 2nd ऑनलाइन पडताळणी वापरा."
+    offlineLeafModelNotice = "ऑफलाइन AI मॉडेल पिकांच्या पानांसाठी विशेषतः बनवले आहे. कंद किंवा फळांच्या अचूक परिणामासाठी पान स्कॅन करा किंवा 2nd ऑनलाइन पडताळणी वापरा.",
+    toolMandiTitle = "थेट बाजारभाव",
+    toolMandiSubtitle = "दैनिक APMC बाजार दर",
+    toolFertilizerTitle = "खत कॅल्क्युलेटर",
+    toolFertilizerSubtitle = "NPK आणि मात्रा मार्गदर्शन",
+    toolSchemesTitle = "सरकारी योजना",
+    toolSchemesSubtitle = "PM-KISAN, KCC आणि विमा",
+    toolSoilTitle = "माती व पीक आरोग्य",
+    toolSoilSubtitle = "NPK आणि AI पीक मार्गदर्शक",
+    toolMedicineTitle = "औषध स्कॅनर",
+    toolMedicineSubtitle = "बाटली लेबल व मात्रा AI",
+    toolLibraryTitle = "रोग माहितीकोश",
+    toolLibrarySubtitle = "६२+ पिके व उपाय",
+    spreadRiskTitle = "AI प्रसार धोका अंदाज",
+    fiveDayRiskBtn = "५-दिवस धोका",
+    autoSprayPlanBtn = "ऑटो फवारणी योजना",
+    scheduledLabel = "नियोजित",
+    downloadPdfTitle = "PDF प्रिस्क्रिप्शन डाउनलोड करा",
+    downloadPdfSubtitle = "कृषी दुकान किंवा व्हॉट्सॲपवर शेअर करा",
+    shareBtn = "शेअर",
+    verifiedRxBadge = "सत्यापित 4-इंजिन AI • संपूर्ण रासायनिक Rx व सेंद्रिय गाइड",
+    offlineRxBadge = "ऑफलाइन निकाल • संपूर्ण AI गाइडसाठी ऑनलाइन पडताळणी सुरू करा",
+    historyTitle = "स्कॅन इतिहास",
+    historySearchHint = "पीक किंवा रोगाचे नाव शोधा...",
+    historyEmptyTitle = "कोणताही स्कॅन आढळला नाही",
+    historyEmptySubtitle = "पीक आरोग्याचे निरीक्षण करण्यासाठी स्कॅन सुरू करा.",
+    historyStartScanning = "स्कॅन सुरू करा"
 )
 
 val TeluguStrings = Strings(

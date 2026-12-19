@@ -138,8 +138,9 @@ fun HistoryScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val appStrings = com.fasaldrishti.app.ui.localization.LocalAppStrings.current
                     Text(
-                        text = "Field Scan History",
+                        text = appStrings.historyTitle,
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 22.sp
@@ -174,7 +175,7 @@ fun HistoryScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { viewModel.onSearchQueryChanged(it) },
-                        placeholder = { Text("Search crop or disease name...") },
+                        placeholder = { Text(com.fasaldrishti.app.ui.localization.LocalAppStrings.current.historySearchHint) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Search,
@@ -262,7 +263,7 @@ fun HistoryScreen(
                     Spacer(modifier = Modifier.height(20.dp))
 
                     Text(
-                        text = "No scan records found",
+                        text = com.fasaldrishti.app.ui.localization.LocalAppStrings.current.historyEmptyTitle,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold
                         )
@@ -271,7 +272,7 @@ fun HistoryScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Scan your field crops to monitor health, disease spread, and yield.",
+                        text = com.fasaldrishti.app.ui.localization.LocalAppStrings.current.historyEmptySubtitle,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         ),
@@ -281,7 +282,7 @@ fun HistoryScreen(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     GradientButton(
-                        text = "Start Scanning",
+                        text = com.fasaldrishti.app.ui.localization.LocalAppStrings.current.historyStartScanning,
                         icon = Icons.Default.CameraAlt,
                         onClick = onNavigateToScan
                     )

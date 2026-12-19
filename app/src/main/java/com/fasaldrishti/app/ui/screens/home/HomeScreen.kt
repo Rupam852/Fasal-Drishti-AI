@@ -835,14 +835,14 @@ fun HomeScreen(
                                 }
                                 Column {
                                     Text(
-                                        text = "Live Mandi Rates",
+                                        text = strings.toolMandiTitle,
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
                                         )
                                     )
                                     Text(
-                                        text = "APMC Prices & AI Advice",
+                                        text = strings.toolMandiSubtitle,
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -893,14 +893,14 @@ fun HomeScreen(
                                 }
                                 Column {
                                     Text(
-                                        text = "Fertilizer Calculator",
+                                        text = strings.toolFertilizerTitle,
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
                                         )
                                     )
                                     Text(
-                                        text = "NPK & Water Dosage",
+                                        text = strings.toolFertilizerSubtitle,
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -957,14 +957,14 @@ fun HomeScreen(
                                 }
                                 Column {
                                     Text(
-                                        text = "Govt Schemes",
+                                        text = strings.toolSchemesTitle,
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
                                         )
                                     )
                                     Text(
-                                        text = "PM-Kisan, KCC & Bima",
+                                        text = strings.toolSchemesSubtitle,
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -1015,14 +1015,14 @@ fun HomeScreen(
                                 }
                                 Column {
                                     Text(
-                                        text = "Soil & Crop Health",
+                                        text = strings.toolSoilTitle,
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
                                         )
                                     )
                                     Text(
-                                        text = "NPK & AI Crop Guide",
+                                        text = strings.toolSoilSubtitle,
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -1079,12 +1079,12 @@ fun HomeScreen(
                                 }
                                 Column {
                                     Text(
-                                        text = "Medicine Scanner",
+                                        text = strings.toolMedicineTitle,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
                                         maxLines = 1
                                     )
                                     Text(
-                                        text = "Label Salt & Dose AI",
+                                        text = strings.toolMedicineSubtitle,
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -1135,12 +1135,12 @@ fun HomeScreen(
                                 }
                                 Column {
                                     Text(
-                                        text = "Disease Library",
+                                        text = strings.toolLibraryTitle,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
                                         maxLines = 1
                                     )
                                     Text(
-                                        text = "Offline Crop Guide",
+                                        text = strings.toolLibrarySubtitle,
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
