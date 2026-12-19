@@ -166,9 +166,21 @@ class FasalDrishtiApp : Application() {
         // Schedule background smart farm reminders
         com.fasaldrishti.app.worker.CropReminderWorker.schedule(this)
 
-        // Resume any pending cloud backup uploads in background if user enabled backup
-        if (cloudBackupPreferences.isBackupEnabled.value) {
+        // Resume any pending cloud backup uploads (100 MB Scans or 20 MB AI Data) in background
+        if (cloudBackupPreferences.isBackupEnabled.value || cloudBackupPreferences.isAiDataBackupEnabled.value) {
             com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(this)
+        }
+
+        // Auto-restore 20 MB AI Data & History on startup / reinstall when signed in
+        val savedToken = supabaseManager.getSavedAccessToken()
+        val signedInUser = supabaseManager.currentUser.value
+        if (!savedToken.isNullOrBlank() && signedInUser != null && !signedInUser.isGuest) {
+            CoroutineScope(Dispatchers.IO).launch {
+                runCatching {
+                    com.fasaldrishti.app.data.remote.AiDataBackupClient(this@FasalDrishtiApp)
+                        .restoreBackup(savedToken)
+                }
+            }
         }
 
         // 9. Initialize In-App Update Manager & run auto-check on startup

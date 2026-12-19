@@ -37,7 +37,8 @@ data class ToolReportRecord(
  * Stored strictly on-device in SharedPreferences JSON — never touches cloud backup quota.
  */
 class LocalToolHistoryManager(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     init {
         synchronized(LOCK) {
@@ -79,6 +80,13 @@ class LocalToolHistoryManager(context: Context) {
             val updated = (listOf(record) + _reportsFlow.value)
                 .take(MAX_REPORTS)
             persist(updated)
+        }
+        // Automatically queue background 20 MB AI backup if user enabled it
+        runCatching {
+            val backupPrefs = CloudBackupPreferences(appContext)
+            if (backupPrefs.isAiDataBackupEnabled.value) {
+                com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(appContext)
+            }
         }
         return record
     }

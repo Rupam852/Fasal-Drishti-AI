@@ -570,6 +570,10 @@ fun CloudBackupSettingsScreen(
                                         showGuestAlert = true
                                     } else {
                                         cloudBackupPreferences.setAiDataBackupEnabled(enabled)
+                                        if (enabled) {
+                                            com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(context)
+                                            aiStatusMessage = "Auto-backup enabled — syncing in background..."
+                                        }
                                     }
                                 },
                                 colors = SwitchDefaults.colors(

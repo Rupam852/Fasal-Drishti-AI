@@ -36,26 +36,56 @@ class CloudBackupWorker(
     override suspend fun doWork(): Result {
         val app = context.applicationContext as? FasalDrishtiApp ?: return Result.success()
         val user = app.supabaseManager.currentUser.value
-        val backupOn = app.cloudBackupPreferences.isBackupEnabled.value
-        if (!backupOn || user == null || user.isGuest) {
+        if (user == null || user.isGuest) {
             return Result.success()
         }
 
-        return try {
-            val res = app.scanRepository.syncPendingScansToCloud()
-            if (res.quotaExceeded) {
-                notifyQuotaFull(context)
-            }
-            if (res.failed > 0 && !res.quotaExceeded) {
-                Log.d(TAG, "Cloud backup had ${res.failed} failed scan(s); scheduling retry.")
-                Result.retry()
-            } else {
-                Result.success()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "CloudBackupWorker failed", e)
-            Result.retry()
+        val scanBackupOn = app.cloudBackupPreferences.isBackupEnabled.value
+        val aiBackupOn = app.cloudBackupPreferences.isAiDataBackupEnabled.value
+        if (!scanBackupOn && !aiBackupOn) {
+            return Result.success()
         }
+
+        var shouldRetry = false
+
+        // 1. 100 MB Crop Scans Backup (existing)
+        if (scanBackupOn) {
+            try {
+                val res = app.scanRepository.syncPendingScansToCloud()
+                if (res.quotaExceeded) {
+                    notifyQuotaFull(context)
+                }
+                if (res.failed > 0 && !res.quotaExceeded) {
+                    Log.d(TAG, "Cloud backup had ${res.failed} failed scan(s); scheduling retry.")
+                    shouldRetry = true
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Crop scan backup failed", e)
+                shouldRetry = true
+            }
+        }
+
+        // 2. 20 MB AI Data & History Backup (Tool Reports + Chat Text)
+        if (aiBackupOn) {
+            val token = app.supabaseManager.getSavedAccessToken()
+            if (!token.isNullOrBlank()) {
+                try {
+                    val aiClient = com.fasaldrishti.app.data.remote.AiDataBackupClient(app)
+                    val aiRes = aiClient.syncBackup(token)
+                    if (aiRes.quotaExceeded) {
+                        notifyAiQuotaFull(context)
+                    } else if (!aiRes.success) {
+                        Log.d(TAG, "AI data backup failed: ${aiRes.message}; scheduling retry.")
+                        shouldRetry = true
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "AI data backup failed", e)
+                    shouldRetry = true
+                }
+            }
+        }
+
+        return if (shouldRetry) Result.retry() else Result.success()
     }
 
     companion object {
@@ -77,6 +107,64 @@ class CloudBackupWorker(
                 .build()
             WorkManager.getInstance(context.applicationContext)
                 .enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.KEEP, request)
+        }
+
+        fun notifyAiQuotaFull(context: Context, force: Boolean = false) {
+            val appContext = context.applicationContext
+            val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val lastShown = prefs.getLong("last_ai_quota_full_notif_ms", 0L)
+            if (!force && (now - lastShown) < COOLDOWN_MS) return
+
+            if (ContextCompat.checkSelfPermission(
+                    appContext,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                return
+            }
+
+            ensureChannel(appContext)
+
+            val langCode = (appContext as? FasalDrishtiApp)
+                ?.languageManager?.currentLanguage?.value?.code ?: "en"
+            val (title, body) = localizedAiQuotaMessage(langCode)
+
+            val openIntent = Intent(appContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                appContext,
+                NOTIFICATION_ID + 1,
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build()
+
+            try {
+                NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID + 1, notification)
+                prefs.edit().putLong("last_ai_quota_full_notif_ms", now).apply()
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Missing notification permission", e)
+            }
+        }
+
+        private fun localizedAiQuotaMessage(code: String): Pair<String, String> = when (code.lowercase()) {
+            "hi" -> "AI बैकअप स्टोरेज भर गया है (20 MB)" to
+                "आपकी 20 MB AI डेटा व चैट बैकअप सीमा पूरी हो गई है। नए डेटा फोन में सुरक्षित हैं। जगह बनाने के लिए पुराने टूल रिपोर्ट या चैट हटाएँ।"
+            "bn" -> "AI ব্যাকআপ স্টোরেজ পূর্ণ (20 MB)" to
+                "আপনার 20 MB AI ডেটা ও চ্যাট ব্যাকআপ সীমা পূর্ণ হয়েছে। নতুন ডেটা ফোনে সুরক্ষিত আছে। জায়গা খালি করতে পুরনো রিপোর্ট মুছুন।"
+            else -> "AI Data Backup Full (20 MB)" to
+                "You have reached your 20 MB AI Tool Reports & Chat backup limit. New data stays safe on your phone. Clear older reports in Backup Settings to free space."
         }
 
         fun notifyQuotaFull(context: Context, force: Boolean = false) {
