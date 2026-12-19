@@ -43,7 +43,8 @@ class ScanRepositoryImpl(
     private val cloudflareAiClient: CloudflareAiClient? = null,
     private val aiConfigManager: com.fasaldrishti.app.data.local.AiConfigManager? = null,
     private val scanSettingsManager: com.fasaldrishti.app.data.local.ScanSettingsManager? = null,
-    private val cloudBackupPreferences: CloudBackupPreferences? = null
+    private val cloudBackupPreferences: CloudBackupPreferences? = null,
+    private val onQuotaExceeded: (() -> Unit)? = null
 ) : ScanRepository {
 
     override val syncStatus: Flow<SyncStatus> = supabaseManager.syncStatus
@@ -302,10 +303,13 @@ class ScanRepositoryImpl(
                             b2FileId = info.fileId
                             b2FileName = info.fileName
                         } else {
-                            // Exceeded 100 MB quota; clean up B2 upload and keep scan local
+                            // Exceeded 100 MB quota; clean up cloud upload, keep scan local & notify user
                             supabaseManager.deleteImageFromB2(info.fileId, info.fileName)
+                            onQuotaExceeded?.invoke()
                         }
                     }
+                } else {
+                    onQuotaExceeded?.invoke()
                 }
             }
 

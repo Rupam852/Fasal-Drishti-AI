@@ -154,7 +154,10 @@ class FasalDrishtiApp : Application() {
             cloudflareAiClient = cloudflareAiClient,
             aiConfigManager = aiConfigManager,
             scanSettingsManager = scanSettingsManager,
-            cloudBackupPreferences = cloudBackupPreferences
+            cloudBackupPreferences = cloudBackupPreferences,
+            onQuotaExceeded = {
+                com.fasaldrishti.app.worker.CloudBackupWorker.notifyQuotaFull(this)
+            }
         )
 
         authRepository = AuthRepositoryImpl(supabaseManager = supabaseManager)
@@ -162,6 +165,11 @@ class FasalDrishtiApp : Application() {
 
         // Schedule background smart farm reminders
         com.fasaldrishti.app.worker.CropReminderWorker.schedule(this)
+
+        // Resume any pending cloud backup uploads in background if user enabled backup
+        if (cloudBackupPreferences.isBackupEnabled.value) {
+            com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(this)
+        }
 
         // 9. Initialize In-App Update Manager & run auto-check on startup
         updateManager = UpdateManager(this)

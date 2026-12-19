@@ -53,6 +53,7 @@ fun CloudBackupSettingsScreen(
     onNavigateToLogin: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val isBackupEnabled by cloudBackupPreferences.isBackupEnabled.collectAsState()
     val currentUser by supabaseManager.currentUser.collectAsState()
     val isSignedIn = currentUser != null && currentUser?.isGuest == false
@@ -248,15 +249,20 @@ fun CloudBackupSettingsScreen(
                                     }
                                     cloudBackupPreferences.setBackupEnabled(wantEnable)
                                     if (wantEnable) {
+                                        // Enqueue WorkManager job so uploads finish even if app is closed
+                                        com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(context)
                                         scope.launch {
                                             isSyncingNow = true
                                             statusMessage = "Backing up local scans to cloud..."
                                             val res = scanRepository.syncPendingScansToCloud()
                                             isSyncingNow = false
+                                            if (res.quotaExceeded) {
+                                                com.fasaldrishti.app.worker.CloudBackupWorker.notifyQuotaFull(context, force = true)
+                                            }
                                             statusMessage = when {
                                                 res.quotaExceeded -> "100 MB limit reached. Uploaded ${res.uploaded} scan(s). Delete old cloud scans to free space."
                                                 res.failed > 0 && res.uploaded > 0 -> "Backed up ${res.uploaded} scan(s); ${res.failed} failed to upload."
-                                                res.failed > 0 -> "Upload failed for ${res.failed} scan(s). Please check your internet or server configuration."
+                                                res.failed > 0 -> "Upload failed for ${res.failed} scan(s). Will retry in background."
                                                 res.uploaded > 0 -> "Backed up ${res.uploaded} local scan(s) to cloud."
                                                 else -> "All local scans are already backed up."
                                             }
