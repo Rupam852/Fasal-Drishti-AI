@@ -84,6 +84,7 @@ fun AiConfigScreen(
     var showDiagnosticDialog by remember { mutableStateOf(false) }
     var isRunningDiagnostic by remember { mutableStateOf(false) }
     var diagnosticResults by remember { mutableStateOf<List<DiagnosticResult>>(emptyList()) }
+    var apiHelpProvider by remember { mutableStateOf<AiProvider?>(null) }
     var diagnosticTitle by remember { mutableStateOf("") }
 
     // Cooldown countdown for default test
@@ -565,6 +566,17 @@ fun AiConfigScreen(
                                         text = "Google Gemini Engine",
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                     )
+                                    IconButton(
+                                        onClick = { apiHelpProvider = AiProvider.GEMINI },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.HelpOutline,
+                                            contentDescription = "How to get Gemini API key",
+                                            tint = EmeraldPrimary,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
                                 }
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
@@ -744,6 +756,17 @@ fun AiConfigScreen(
                                         text = "NVIDIA NIM Engine",
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                     )
+                                    IconButton(
+                                        onClick = { apiHelpProvider = AiProvider.NVIDIA },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.HelpOutline,
+                                            contentDescription = "How to get NVIDIA API key",
+                                            tint = SolarGold,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
                                 }
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
@@ -916,10 +939,23 @@ fun AiConfigScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(
-                                    text = "Groq LPU (Custom)",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "Groq LPU (Custom)",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    IconButton(
+                                        onClick = { apiHelpProvider = AiProvider.GROQ },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.HelpOutline,
+                                            contentDescription = "How to get Groq API key",
+                                            tint = EmeraldPrimary,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
+                                }
                                 FilterChip(
                                     selected = primaryProvider == AiProvider.GROQ,
                                     onClick = { primaryProvider = AiProvider.GROQ },
@@ -998,10 +1034,23 @@ fun AiConfigScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(
-                                    text = "Cloudflare Workers AI (Custom)",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "Cloudflare Workers AI (Custom)",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    IconButton(
+                                        onClick = { apiHelpProvider = AiProvider.CLOUDFLARE },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.HelpOutline,
+                                            contentDescription = "How to get Cloudflare API token",
+                                            tint = SolarGold,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
+                                }
                                 FilterChip(
                                     selected = primaryProvider == AiProvider.CLOUDFLARE,
                                     onClick = { primaryProvider = AiProvider.CLOUDFLARE },
@@ -1148,6 +1197,143 @@ fun AiConfigScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    // ==========================================
+    // API KEY STEP-BY-STEP HELP DIALOG
+    // ==========================================
+    apiHelpProvider?.let { provider ->
+        val (title, portalUrl, steps) = when (provider) {
+            AiProvider.GEMINI -> Triple(
+                "Google Gemini API Key Guide",
+                "https://aistudio.google.com/app/apikey",
+                listOf(
+                    "Open Google AI Studio using the button below.",
+                    "Sign in with your Google account.",
+                    "Tap 'Create API key' and choose a project.",
+                    "Copy the key (starts with AIza...) and paste it here."
+                )
+            )
+            AiProvider.GROQ -> Triple(
+                "Groq LPU API Key Guide",
+                "https://console.groq.com/keys",
+                listOf(
+                    "Open Groq Console using the button below.",
+                    "Sign up or log in for a free account.",
+                    "Go to 'API Keys' and click 'Create API Key'.",
+                    "Copy the key (starts with gsk_...) and paste it here."
+                )
+            )
+            AiProvider.CLOUDFLARE -> Triple(
+                "Cloudflare Workers AI Guide",
+                "https://dash.cloudflare.com/profile/api-tokens",
+                listOf(
+                    "Log in to Cloudflare Dashboard using the button below.",
+                    "Copy your Account ID from the Workers & Pages sidebar.",
+                    "Create an API Token with 'Workers AI: Read & Run' permission.",
+                    "Paste both Account ID and API Token here."
+                )
+            )
+            AiProvider.NVIDIA -> Triple(
+                "NVIDIA NIM API Key Guide",
+                "https://build.nvidia.com/explore/discover",
+                listOf(
+                    "Open NVIDIA Build portal using the button below.",
+                    "Sign in or create a free NVIDIA developer account.",
+                    "Select any vision model and click 'Get API Key'.",
+                    "Copy the key (starts with nvapi-...) and paste it here."
+                )
+            )
+        }
+        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+        Dialog(
+            onDismissRequest = { apiHelpProvider = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(0.92f),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                        IconButton(onClick = { apiHelpProvider = null }) {
+                            Icon(Icons.Default.Close, contentDescription = "Close")
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = EmeraldPrimary.copy(alpha = 0.1f)
+                    ) {
+                        Text(
+                            text = portalUrl,
+                            fontSize = 11.5.sp,
+                            color = EmeraldPrimary,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp)
+                        )
+                    }
+                    steps.forEachIndexed { idx, step ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Text(
+                                text = "${idx + 1}.",
+                                fontWeight = FontWeight.Bold,
+                                color = EmeraldPrimary,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = step,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.8.sp, lineHeight = 18.sp),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                clipboard.setText(androidx.compose.ui.text.AnnotatedString(portalUrl))
+                                android.widget.Toast.makeText(context, "Website link copied", android.widget.Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Copy Link", fontSize = 12.5.sp)
+                        }
+                        Button(
+                            onClick = {
+                                try {
+                                    val intent = android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(portalUrl)
+                                    )
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {
+                                    android.widget.Toast.makeText(context, "Unable to open browser", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                        ) {
+                            Text("Open Site", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                        }
                     }
                 }
             }

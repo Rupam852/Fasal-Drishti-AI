@@ -638,41 +638,48 @@ fun MandiBhavScreen(
                                         }
                                     }
                                     Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f, fill = false)) {
+                                        Text(
+                                            text = "Selected State / Mandi Zone",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 10.5.sp,
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                            ),
+                                            maxLines = 1
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
                                             Text(
-                                                text = "Selected State / Mandi Zone",
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontSize = 10.5.sp,
-                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                                )
+                                                text = currentState,
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 17.sp,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                ),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             if (isLocationAutoDetected) {
-                                                Spacer(modifier = Modifier.width(6.dp))
                                                 Surface(
                                                     shape = RoundedCornerShape(6.dp),
                                                     color = EmeraldPrimary.copy(alpha = 0.2f)
                                                 ) {
                                                     Text(
-                                                        text = "GPS Detected",
-                                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                                        text = "GPS",
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                         style = MaterialTheme.typography.labelSmall.copy(
                                                             color = EmeraldPrimary,
-                                                            fontSize = 9.sp,
+                                                            fontSize = 9.5.sp,
                                                             fontWeight = FontWeight.Bold
-                                                        )
+                                                        ),
+                                                        maxLines = 1,
+                                                        softWrap = false
                                                     )
                                                 }
                                             }
                                         }
-                                        Text(
-                                            text = currentState,
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 18.sp,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        )
                                     }
                                 }
 

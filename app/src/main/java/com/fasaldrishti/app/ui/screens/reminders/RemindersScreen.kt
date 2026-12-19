@@ -358,7 +358,9 @@ fun RemindersScreen(
             // 2. Summary Counters & Action Header
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     ReminderStatPill(

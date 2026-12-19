@@ -1034,8 +1034,6 @@ fun HomeScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
                     // Row 3: AI Medicine Scanner & Crop Library (Clean 2x3 Grid)
                     Row(
                         modifier = Modifier.fillMaxWidth(),

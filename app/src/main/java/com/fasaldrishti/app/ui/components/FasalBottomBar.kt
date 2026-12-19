@@ -117,8 +117,35 @@ fun FasalBottomBar(
                     modifier = Modifier.weight(1f)
                 )
 
-                // Placeholder for Center Pulse FAB
-                Spacer(modifier = Modifier.width(68.dp))
+                // Center slot for structured inline Scan button
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .size(50.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            if (isDark) Color(0xFF0E2A20) else Color(0xFF0F172A)
+                        )
+                        .border(
+                            width = 1.2.dp,
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    EmeraldPrimary.copy(alpha = 0.85f),
+                                    if (isDark) Color.White.copy(alpha = 0.25f) else EmeraldPrimary.copy(alpha = 0.4f)
+                                )
+                            ),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .clickable { onScanClick() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CenterFocusStrong,
+                        contentDescription = "Scan Crop",
+                        tint = if (isDark) Color(0xFFECFDF5) else Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
 
                 BottomNavItem(
                     icon = Icons.Default.ChatBubbleOutline,
@@ -137,26 +164,6 @@ fun FasalBottomBar(
                     modifier = Modifier.weight(1f)
                 )
             }
-        }
-
-        // Center Floating Scan FAB (Clean, steady & no glow)
-        Box(
-            modifier = Modifier
-                .offset(y = (-14).dp)
-                .size(64.dp)
-                .shadow(6.dp, CircleShape)
-                .clip(CircleShape)
-                .background(EmeraldPrimary)
-                .border(2.dp, Color.White.copy(alpha = 0.9f), CircleShape)
-                .clickable { onScanClick() },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.CenterFocusStrong,
-                contentDescription = "Scan Crop",
-                tint = Color.White,
-                modifier = Modifier.size(30.dp)
-            )
         }
     }
 }

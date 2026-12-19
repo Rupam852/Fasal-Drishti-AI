@@ -732,9 +732,17 @@ fun ResultScreen(
                         item {
                             val weather by (app?.weatherManager?.weatherData ?: remember { kotlinx.coroutines.flow.MutableStateFlow(com.fasaldrishti.app.domain.model.WeatherData()) }).collectAsState()
                             val riskLevel = remember(weather.humidity, weather.rainProbability, scan.severity) {
+                                var score = when {
+                                    scan.severity.equals("Severe", ignoreCase = true) -> 3
+                                    scan.severity.equals("High", ignoreCase = true) -> 2
+                                    scan.severity.equals("Moderate", ignoreCase = true) -> 1
+                                    else -> 0
+                                }
+                                if (weather.humidity >= 85) score += 2 else if (weather.humidity >= 70) score += 1
+                                if (weather.rainProbability >= 60) score += 2 else if (weather.rainProbability >= 30) score += 1
                                 when {
-                                    weather.humidity >= 75 || weather.rainProbability >= 50 || scan.severity.equals("Severe", ignoreCase = true) -> "HIGH"
-                                    weather.humidity >= 55 || weather.rainProbability >= 25 || scan.severity.equals("Moderate", ignoreCase = true) -> "MEDIUM"
+                                    score >= 4 -> "HIGH"
+                                    score >= 2 -> "MEDIUM"
                                     else -> "LOW"
                                 }
                             }
