@@ -38,6 +38,7 @@ import com.fasaldrishti.app.ui.screens.auth.AuthViewModel
 import com.fasaldrishti.app.ui.theme.*
 
 import com.fasaldrishti.app.domain.model.ScanRecord
+import kotlinx.coroutines.launch
 
 @Composable
 fun ProfileScreen(
@@ -223,17 +224,36 @@ fun ProfileScreen(
         )
     }
 
+    val scope = rememberCoroutineScope()
+    val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
+    val aiDataBackupClient = remember(context) { com.fasaldrishti.app.data.remote.AiDataBackupClient(context) }
+
+    fun syncAiBackupIfConfigured() {
+        val token = app?.supabaseManager?.getSavedAccessToken()
+        if (!token.isNullOrBlank() && aiDataBackupClient.isConfigured()) {
+            scope.launch {
+                val hasAnyLocal = toolHistoryManager.getReportCount() > 0 || chatManager.getChatMessageCount() > 0
+                if (hasAnyLocal) {
+                    aiDataBackupClient.syncBackup(token)
+                } else {
+                    aiDataBackupClient.clearCloudBackup(token)
+                }
+            }
+        }
+    }
+
     if (showClearToolReportsDialog) {
         AlertDialog(
             onDismissRequest = { showClearToolReportsDialog = false },
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Clear AI Tool Reports?", fontWeight = FontWeight.Bold) },
-            text = { Text("This deletes ONLY locally saved Mandi Profit Advisor, Govt Schemes, Soil Health & Medicine Scanner reports. Your Crop Scan History and Cloud Backup will stay completely safe.") },
+            text = { Text("This permanently deletes Mandi Profit Advisor, Govt Schemes, Soil Health & Medicine Scanner reports from both your device and cloud AI backup. Your Crop Scan History stays completely safe.") },
             confirmButton = {
                 Button(
                     onClick = {
                         toolHistoryManager.clearAllReports()
                         toolStorageInfo = "0 KB"
+                        syncAiBackupIfConfigured()
                         showClearToolReportsDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
@@ -252,14 +272,16 @@ fun ProfileScreen(
     if (showClearChatDialog) {
         AlertDialog(
             onDismissRequest = { showClearChatDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text(strings.chatClearHistoryTitle, fontWeight = FontWeight.Bold) },
-            text = { Text(strings.chatClearHistoryConfirm) },
+            text = { Text("Are you sure you want to permanently clear all AI chat messages from both your device and cloud AI backup? Your Crop Scans stay safe.") },
             confirmButton = {
                 Button(
                     onClick = {
                         onClearChatHistory()
                         chatStorageInfo = "0 KB"
                         chatMsgCount = 0
+                        syncAiBackupIfConfigured()
                         showClearChatDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
@@ -580,7 +602,7 @@ fun ProfileScreen(
                         ProfileTile(
                             icon = Icons.Default.ChatBubbleOutline,
                             title = "Clear AI Chat History",
-                            subtitle = "Delete local conversation messages",
+                            subtitle = "Permanently remove device & cloud chat messages",
                             extraSubtitle = "💾 $chatStorageInfo  •  $chatMsgCount messages",
                             onClick = { showClearChatDialog = true },
                             tint = CrimsonCoral
@@ -589,7 +611,7 @@ fun ProfileScreen(
                         ProfileTile(
                             icon = Icons.Default.AutoAwesome,
                             title = "Clear AI Tool Reports",
-                            subtitle = "Only Mandi, Govt Schemes, Soil & Medicine local reports (Scans stay safe)",
+                            subtitle = "Remove Mandi, Govt Schemes, Soil & Medicine from device & cloud",
                             extraSubtitle = "💾 $toolStorageInfo  •  ${savedToolReports.size} reports",
                             onClick = { showClearToolReportsDialog = true },
                             tint = CrimsonCoral
