@@ -13,7 +13,6 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.core.content.FileProvider
-import com.fasaldrishti.app.BuildConfig
 import com.fasaldrishti.app.R
 import com.fasaldrishti.app.domain.model.ScanRecord
 import java.io.File
@@ -79,7 +78,6 @@ object PdfPrescriptionGenerator {
         val dateStr = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date(scan.timestamp))
         val labels = getLocalizedLabels(languageCode)
         val shortId = scan.id.take(8).uppercase()
-        val versionStamp = "v${BuildConfig.VERSION_NAME}"
 
         // Pure white ink-friendly page base
         canvas.drawColor(Color.WHITE)
@@ -106,45 +104,29 @@ object PdfPrescriptionGenerator {
             titleX = LEFT
         }
 
-        // Brand title + subtle version pill
+        // Brand title (clean, no app version pill)
         paint.color = Color.parseColor("#0F172A")
-        paint.textSize = 17f
+        paint.textSize = 17.5f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        canvas.drawText("Fasal Drishti", titleX, 37f, paint)
-        val brandW = paint.measureText("Fasal Drishti")
-
-        // Version pill
-        paint.textSize = 7.5f
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        val verPillW = paint.measureText(versionStamp) + 10f
-        val verPillRect = RectF(titleX + brandW + 7f, 26.5f, titleX + brandW + 7f + verPillW, 38.5f)
-        paint.color = Color.parseColor("#ECFDF5")
-        canvas.drawRoundRect(verPillRect, 6f, 6f, paint)
-        paint.color = Color.parseColor("#047857")
-        canvas.drawText(versionStamp, verPillRect.left + 5f, 35f, paint)
+        canvas.drawText("Fasal Drishti", titleX, 38f, paint)
 
         // Subtitle
         paint.color = Color.parseColor("#64748B")
         paint.textSize = 8.5f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        canvas.drawText(labels.appSubtitle, titleX, 50f, paint)
+        canvas.drawText(labels.appSubtitle, titleX, 51f, paint)
 
-        // Right-aligned Report ID & Date
+        // Right-aligned Report ID & Date (clean, no duplicate subtitle)
         val reportIdText = "${labels.reportIdPrefix}: #FD-$shortId"
         paint.textSize = 9.5f
         paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         paint.color = Color.parseColor("#0F172A")
-        canvas.drawText(reportIdText, RIGHT - paint.measureText(reportIdText), 34f, paint)
+        canvas.drawText(reportIdText, RIGHT - paint.measureText(reportIdText), 37f, paint)
 
         paint.textSize = 8f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         paint.color = Color.parseColor("#64748B")
-        canvas.drawText(dateStr, RIGHT - paint.measureText(dateStr), 47f, paint)
-
-        paint.textSize = 7.5f
-        paint.color = Color.parseColor("#94A3B8")
-        val rxTag = labels.appSubDesc
-        canvas.drawText(rxTag, RIGHT - paint.measureText(rxTag), 58f, paint)
+        canvas.drawText(dateStr, RIGHT - paint.measureText(dateStr), 50f, paint)
 
         // Crisp hairline divider
         paint.color = Color.parseColor("#E2E8F0")
@@ -155,7 +137,7 @@ object PdfPrescriptionGenerator {
         // 2. DIAGNOSIS SUMMARY CARD + ROUNDED SPECIMEN
         // ==========================================
         var curY = 84f
-        val diagHeight = if (scan.isVerified) 128f else 116f
+        val diagHeight = 118f
         val diagRect = RectF(LEFT, curY, RIGHT, curY + diagHeight)
 
         paint.color = Color.parseColor("#F8FAFC")
@@ -232,12 +214,24 @@ object PdfPrescriptionGenerator {
         val cropEnd = infoX + paint.measureText("${labels.targetCropLabel} $cropName") + 10f
 
         val severityStr = scan.severity.ifBlank { "MODERATE" }.uppercase()
+        val localizedSeverity = when (languageCode.lowercase()) {
+            "hi" -> when (severityStr) {
+                "SEVERE" -> "गंभीर"; "HIGH" -> "उच्च"; "LOW" -> "कम"; "NONE" -> "स्वस्थ"; else -> "मध्यम"
+            }
+            "bn" -> when (severityStr) {
+                "SEVERE" -> "তীব্র"; "HIGH" -> "উচ্চ"; "LOW" -> "কম"; "NONE" -> "সুস্থ"; else -> "মাঝারি"
+            }
+            "mr" -> when (severityStr) {
+                "SEVERE" -> "गंभीर"; "HIGH" -> "उच्च"; "LOW" -> "कमी"; "NONE" -> "निरोगी"; else -> "मध्यम"
+            }
+            else -> severityStr
+        }
         val (sevBg, sevDot, sevText) = when (severityStr) {
             "HIGH", "SEVERE" -> Triple("#FEE2E2", "#DC2626", "#991B1B")
             "MEDIUM", "MODERATE" -> Triple("#FEF3C7", "#D97706", "#92400E")
             else -> Triple("#DCFCE7", "#16A34A", "#166534")
         }
-        val sevLabel = "${labels.severityPrefix}: $severityStr"
+        val sevLabel = "${labels.severityPrefix}: $localizedSeverity"
         paint.textSize = 7.2f
         val sevPillW = paint.measureText(sevLabel) + 18f
         val sevPillRect = RectF(cropEnd, curY + 12f, cropEnd + sevPillW, curY + 25f)
@@ -293,13 +287,6 @@ object PdfPrescriptionGenerator {
         canvas.drawRoundRect(verRect, 7f, 7f, paint)
         paint.color = Color.parseColor(verColor)
         canvas.drawText(verText, verRect.left + 7f, verRect.centerY() + 2.6f, paint)
-
-        if (scan.isVerified) {
-            paint.color = Color.parseColor("#64748B")
-            paint.textSize = 7f
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
-            canvas.drawText(labels.verifiedNote, infoX, badgeY + 23f, paint)
-        }
 
         curY += diagHeight + 18f
 
@@ -482,13 +469,9 @@ object PdfPrescriptionGenerator {
         // ==========================================
         val sigLineY = 786f
 
-        // Bottom-left stamp (App version + Report ID)
-        paint.color = Color.parseColor("#64748B")
-        paint.textSize = 7.5f
-        paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
-        canvas.drawText("Fasal Drishti $versionStamp  |  #FD-$shortId", LEFT, sigLineY - 2f, paint)
+        // Bottom-left digital report note (clean, no app version stamp)
         paint.color = Color.parseColor("#94A3B8")
-        paint.textSize = 7f
+        paint.textSize = 7.2f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         canvas.drawText(labels.digitalStampNote, LEFT, sigLineY + 9f, paint)
 
