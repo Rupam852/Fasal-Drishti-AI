@@ -171,18 +171,6 @@ class FasalDrishtiApp : Application() {
             com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(this)
         }
 
-        // Auto-restore 20 MB AI Data & History on startup / reinstall when signed in
-        val savedToken = supabaseManager.getSavedAccessToken()
-        val signedInUser = supabaseManager.currentUser.value
-        if (!savedToken.isNullOrBlank() && signedInUser != null && !signedInUser.isGuest) {
-            CoroutineScope(Dispatchers.IO).launch {
-                runCatching {
-                    com.fasaldrishti.app.data.remote.AiDataBackupClient(this@FasalDrishtiApp)
-                        .restoreBackup(savedToken)
-                }
-            }
-        }
-
         // 9. Initialize In-App Update Manager & run auto-check on startup
         updateManager = UpdateManager(this)
         if (updateManager.autoCheckEnabled.value) {

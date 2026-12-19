@@ -226,6 +226,9 @@ fun AppNavHost(
                 val backupPrefs = remember { app?.cloudBackupPreferences ?: com.fasaldrishti.app.data.local.CloudBackupPreferences(context) }
                 val backupEnabled by backupPrefs.isBackupEnabled.collectAsState()
                 val restoredCount by scanRepository.restoredCloudCount.collectAsState()
+                val restoredAiCounts by com.fasaldrishti.app.data.remote.AiDataBackupClient.lastRestoredAiCounts.collectAsState()
+                val restoredToolCount = restoredAiCounts.first
+                val restoredChatCount = restoredAiCounts.second
                 var showOneTimeBackupPrompt by remember {
                     mutableStateOf(!backupEnabled && !backupPrefs.hasSeenBackupPrompt())
                 }
@@ -331,19 +334,28 @@ fun AppNavHost(
                             }
                         }
                     )
-                } else if (restoredCount > 0) {
+                } else if (restoredCount > 0 || restoredToolCount > 0 || restoredChatCount > 0) {
+                    val clearBoth: () -> Unit = {
+                        scanRepository.clearRestoredCloudCount()
+                        com.fasaldrishti.app.data.remote.AiDataBackupClient.clearRestoredAiCounts()
+                    }
+                    val restoredParts = buildList {
+                        if (restoredCount > 0) add("• $restoredCount Crop Scan(s)")
+                        if (restoredToolCount > 0) add("• $restoredToolCount AI Tool Report(s)")
+                        if (restoredChatCount > 0) add("• $restoredChatCount AI Chat Message(s)")
+                    }
                     androidx.compose.material3.AlertDialog(
-                        onDismissRequest = { scanRepository.clearRestoredCloudCount() },
+                        onDismissRequest = clearBoth,
+                        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
                         title = { androidx.compose.material3.Text("Cloud Backup Restored") },
                         text = {
                             androidx.compose.material3.Text(
-                                "Found your previous cloud backup and restored $restoredCount scan(s) to this device."
+                                "Your cloud backups have been restored to this device:\n\n" +
+                                    restoredParts.joinToString("\n")
                             )
                         },
                         confirmButton = {
-                            androidx.compose.material3.Button(
-                                onClick = { scanRepository.clearRestoredCloudCount() }
-                            ) {
+                            androidx.compose.material3.Button(onClick = clearBoth) {
                                 androidx.compose.material3.Text("OK")
                             }
                         }

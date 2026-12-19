@@ -201,11 +201,6 @@ class SupabaseManager(private val context: Context) {
                         saveUserToPrefs(user)
                         prefs.edit().putString("access_token", token).apply()
                         _currentUser.value = user
-                        // Auto-restore 20 MB AI Data & History on fresh login / reinstall
-                        runCatching {
-                            com.fasaldrishti.app.data.remote.AiDataBackupClient(context)
-                                .restoreBackup(token)
-                        }
                         return@withContext Result.success(user)
                     }
                 }
@@ -220,6 +215,8 @@ class SupabaseManager(private val context: Context) {
     fun getSavedAccessToken(): String? {
         return prefs.getString("access_token", null)?.takeIf { it.isNotBlank() }
     }
+
+    fun getAppContext(): Context = context.applicationContext
 
     suspend fun signOut() = withContext(Dispatchers.IO) {
         prefs.edit().clear().apply()

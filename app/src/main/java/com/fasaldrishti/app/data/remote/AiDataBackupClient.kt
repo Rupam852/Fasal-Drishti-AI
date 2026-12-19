@@ -29,6 +29,8 @@ data class AiDataBackupSyncResult(
     val success: Boolean,
     val quotaExceeded: Boolean = false,
     val usedBytes: Long = 0L,
+    val restoredReportsCount: Int = 0,
+    val restoredChatsCount: Int = 0,
     val message: String
 )
 
@@ -192,16 +194,18 @@ class AiDataBackupClient(private val context: Context) {
                         message = "No cloud AI backup found yet for this account."
                     )
                 }
+                val existingReportIds = toolHistory.getAllReports().map { it.id }.toHashSet()
                 var restoredReports = 0
                 val toolArr = obj.optJSONArray("toolReports")
                 if (toolArr != null) {
                     for (i in 0 until toolArr.length()) {
                         val r = toolArr.optJSONObject(i) ?: continue
                         val content = r.optString("fullContent")
-                        if (content.isBlank()) continue
+                        val id = r.optString("id")
+                        if (content.isBlank() || id in existingReportIds) continue
                         toolHistory.restoreReport(
                             ToolReportRecord(
-                                id = r.optString("id"),
+                                id = id,
                                 toolType = ToolReportType.fromName(r.optString("toolType")),
                                 title = r.optString("title"),
                                 subtitle = r.optString("subtitle"),
@@ -219,10 +223,19 @@ class AiDataBackupClient(private val context: Context) {
                 } ?: 0
                 val used = obj.optLong("usedBytes", 0L)
                 prefs.setCachedAiDataUsedBytes(used)
+                if (restoredReports > 0 || restoredMsgs > 0) {
+                    _lastRestoredAiCounts.value = restoredReports to restoredMsgs
+                }
                 AiDataBackupSyncResult(
                     success = true,
                     usedBytes = used,
-                    message = "Restored $restoredReports tool report(s) & $restoredMsgs chat message(s)."
+                    restoredReportsCount = restoredReports,
+                    restoredChatsCount = restoredMsgs,
+                    message = if (restoredReports == 0 && restoredMsgs == 0) {
+                        "AI data is already up to date."
+                    } else {
+                        "Restored $restoredReports tool report(s) & $restoredMsgs chat message(s)."
+                    }
                 )
             }
         } catch (e: Exception) {
@@ -267,6 +280,15 @@ class AiDataBackupClient(private val context: Context) {
                 success = false,
                 message = e.localizedMessage ?: "Network error while clearing backup."
             )
+        }
+    }
+
+    companion object {
+        private val _lastRestoredAiCounts = kotlinx.coroutines.flow.MutableStateFlow(0 to 0)
+        val lastRestoredAiCounts: kotlinx.coroutines.flow.StateFlow<Pair<Int, Int>> = _lastRestoredAiCounts
+
+        fun clearRestoredAiCounts() {
+            _lastRestoredAiCounts.value = 0 to 0
         }
     }
 }

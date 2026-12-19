@@ -19,6 +19,7 @@ import com.fasaldrishti.app.domain.repository.ScanRepository
 import com.fasaldrishti.app.domain.repository.SyncBatchResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,13 +59,26 @@ class ScanRepositoryImpl(
     }
 
     init {
-        // Restore cloud scans for signed-in users, and sync pending local scans if backup is enabled
+        // Restore BOTH backups in parallel for signed-in users (100 MB Crop Scans + 20 MB AI Data & History)
         CoroutineScope(Dispatchers.IO).launch {
             supabaseManager.currentUser.collect { user ->
                 if (user != null && !user.isGuest) {
-                    val restored = supabaseManager.fetchAndRestoreScansFromCloud(scanDao)
-                    if (restored > 0) {
-                        _restoredCloudCount.value = restored
+                    val token = supabaseManager.getSavedAccessToken()
+                    val scansDeferred = async {
+                        runCatching { supabaseManager.fetchAndRestoreScansFromCloud(scanDao) }.getOrDefault(0)
+                    }
+                    val aiDeferred = async {
+                        if (!token.isNullOrBlank()) {
+                            runCatching {
+                                com.fasaldrishti.app.data.remote.AiDataBackupClient(supabaseManager.getAppContext())
+                                    .restoreBackup(token)
+                            }.getOrNull()
+                        } else null
+                    }
+                    val restoredScans = scansDeferred.await()
+                    aiDeferred.await()
+                    if (restoredScans > 0) {
+                        _restoredCloudCount.value = restoredScans
                     }
                     if (cloudBackupPreferences?.isBackupEnabled?.value == true) {
                         syncPendingScansToCloud()
