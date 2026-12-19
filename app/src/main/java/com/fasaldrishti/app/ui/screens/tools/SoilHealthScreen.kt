@@ -469,6 +469,34 @@ fun SoilHealthScreen(
                 }
             }
 
+            if (isAnalyzing) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                        border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.3f))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                com.fasaldrishti.app.ui.components.FasalLottie(
+                                    rawRes = com.fasaldrishti.app.R.raw.ai_thinking,
+                                    modifier = Modifier.size(36.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text("Evaluating NPK, pH & best regional crops...", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                            }
+                            com.fasaldrishti.app.ui.components.ShimmerBox(modifier = Modifier.fillMaxWidth(0.9f).height(13.dp))
+                            com.fasaldrishti.app.ui.components.ShimmerBox(modifier = Modifier.fillMaxWidth(0.7f).height(13.dp))
+                        }
+                    }
+                }
+            }
+
             // 4. ANALYSIS RESULTS CARD
             analysisResult?.let { result ->
                 item {

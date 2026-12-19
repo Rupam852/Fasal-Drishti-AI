@@ -459,11 +459,9 @@ fun CropLibraryScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Default.SearchOff,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                        modifier = Modifier.size(56.dp)
+                    com.fasaldrishti.app.ui.components.FasalLottie(
+                        rawRes = com.fasaldrishti.app.R.raw.empty_search,
+                        modifier = Modifier.size(88.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(

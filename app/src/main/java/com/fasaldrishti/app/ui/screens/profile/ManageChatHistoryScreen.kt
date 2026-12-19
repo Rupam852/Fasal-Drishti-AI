@@ -181,20 +181,10 @@ fun ManageChatHistoryScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(
-                        modifier = Modifier
-                            .size(76.dp)
-                            .clip(CircleShape)
-                            .background(EmeraldPrimary.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Chat,
-                            contentDescription = null,
-                            tint = EmeraldPrimary,
-                            modifier = Modifier.size(34.dp)
-                        )
-                    }
+                    com.fasaldrishti.app.ui.components.FasalLottie(
+                        rawRes = com.fasaldrishti.app.R.raw.empty_history,
+                        modifier = Modifier.size(88.dp)
+                    )
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
                         text = "No Saved Chat History",

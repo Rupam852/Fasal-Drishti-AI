@@ -459,20 +459,10 @@ fun HistoryScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(84.dp)
-                                .clip(CircleShape)
-                                .background(EmeraldPrimary.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = null,
-                                tint = EmeraldPrimary,
-                                modifier = Modifier.size(40.dp)
-                            )
-                        }
+                        com.fasaldrishti.app.ui.components.FasalLottie(
+                            rawRes = com.fasaldrishti.app.R.raw.empty_history,
+                            modifier = Modifier.size(96.dp)
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = "No Saved AI Tool Reports",
@@ -628,20 +618,10 @@ fun HistoryScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(90.dp)
-                            .clip(CircleShape)
-                            .background(EmeraldPrimary.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Spa,
-                            contentDescription = null,
-                            tint = EmeraldPrimary,
-                            modifier = Modifier.size(46.dp)
-                        )
-                    }
+                    com.fasaldrishti.app.ui.components.FasalLottie(
+                        rawRes = com.fasaldrishti.app.R.raw.empty_history,
+                        modifier = Modifier.size(104.dp)
+                    )
 
                     Spacer(modifier = Modifier.height(20.dp))
 

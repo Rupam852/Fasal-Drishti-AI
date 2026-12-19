@@ -336,7 +336,10 @@ fun MedicineScannerScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(color = EmeraldPrimary, modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
+                            com.fasaldrishti.app.ui.components.FasalLottie(
+                                rawRes = com.fasaldrishti.app.R.raw.medicine_scanning,
+                                modifier = Modifier.size(44.dp)
+                            )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text("Reading label & checking safe dosage...", fontWeight = FontWeight.Medium, fontSize = 13.sp)
                         }

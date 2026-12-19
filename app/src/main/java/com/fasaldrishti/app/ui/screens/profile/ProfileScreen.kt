@@ -161,20 +161,10 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         if (stage == "OPENING") {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape)
-                                    .background(EmeraldPrimary.copy(alpha = 0.16f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.MarkEmailRead,
-                                    contentDescription = null,
-                                    tint = EmeraldPrimary,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
+                            com.fasaldrishti.app.ui.components.FasalLottie(
+                                rawRes = com.fasaldrishti.app.R.raw.email_sending,
+                                modifier = Modifier.size(44.dp)
+                            )
                         } else {
                             CircularProgressIndicator(
                                 color = EmeraldPrimary,

@@ -128,20 +128,11 @@ fun ResultScreen(
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         if (currentStage == "READY") {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(EmeraldPrimary.copy(alpha = 0.16f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = EmeraldPrimary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
+                            com.fasaldrishti.app.ui.components.FasalLottie(
+                                rawRes = com.fasaldrishti.app.R.raw.pdf_done,
+                                modifier = Modifier.size(44.dp),
+                                iterations = 1
+                            )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Complete!",

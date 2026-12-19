@@ -607,11 +607,9 @@ fun RemindersScreen(
                                 .padding(28.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = EmeraldPrimary,
-                                modifier = Modifier.size(48.dp)
+                            com.fasaldrishti.app.ui.components.FasalLottie(
+                                rawRes = com.fasaldrishti.app.R.raw.empty_reminders,
+                                modifier = Modifier.size(84.dp)
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
