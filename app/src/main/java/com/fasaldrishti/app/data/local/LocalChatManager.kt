@@ -113,28 +113,7 @@ class LocalChatManager(context: Context) {
     fun clearChat(sessionId: String? = null) {
         val editor = prefs.edit()
         if (sessionId != null) {
-            try {
-                val messages = loadMessages(sessionId)
-                for (msg in messages) {
-                    msg.imageUris.forEach { path ->
-                        try {
-                            val file = java.io.File(path)
-                            if (file.exists() && file.absolutePath.contains("chat_images")) {
-                                file.delete()
-                            }
-                        } catch (_: Exception) {}
-                    }
-                    msg.imageUri?.let { path ->
-                        try {
-                            val file = java.io.File(path)
-                            if (file.exists() && file.absolutePath.contains("chat_images")) {
-                                file.delete()
-                            }
-                        } catch (_: Exception) {}
-                    }
-                }
-            } catch (_: Exception) {}
-
+            deleteSessionImagesFromJson(prefs.getString(getSessionKey(sessionId), null))
             editor.remove(getSessionKey(sessionId))
             if (sessionId == "general") editor.remove("chat_messages")
         } else {
@@ -148,6 +127,156 @@ class LocalChatManager(context: Context) {
             } catch (_: Exception) {}
         }
         editor.apply()
+        enqueueAutoBackupIfEnabled()
+    }
+
+    private fun deleteSessionImagesFromJson(jsonStr: String?) {
+        if (jsonStr.isNullOrBlank()) return
+        try {
+            val arr = JSONArray(jsonStr)
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                if (obj.has("image_uris")) {
+                    val uris = obj.optJSONArray("image_uris")
+                    if (uris != null) {
+                        for (j in 0 until uris.length()) {
+                            deleteLocalChatImage(uris.optString(j))
+                        }
+                    }
+                }
+                if (obj.has("image_uri")) {
+                    deleteLocalChatImage(obj.optString("image_uri"))
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun deleteLocalChatImage(path: String?) {
+        if (path.isNullOrBlank()) return
+        try {
+            val file = java.io.File(path)
+            if (file.exists() && file.absolutePath.contains("chat_images")) {
+                file.delete()
+            }
+        } catch (_: Exception) {}
+    }
+
+    data class ChatSessionSummary(
+        val storageKey: String,
+        val sessionId: String,
+        val title: String,
+        val category: String,
+        val messageCount: Int,
+        val lastMessagePreview: String,
+        val lastTimestamp: Long,
+        val sizeFormatted: String
+    )
+
+    fun getAllChatSessions(): List<ChatSessionSummary> {
+        val allEntries = prefs.all
+        val keys = allEntries.keys.filter {
+            it.startsWith("chat_session_") || (it == "chat_messages" && !allEntries.containsKey("chat_session_general"))
+        }
+        val summaries = mutableListOf<ChatSessionSummary>()
+        for (key in keys) {
+            val jsonStr = prefs.getString(key, null) ?: continue
+            try {
+                val arr = JSONArray(jsonStr)
+                if (arr.length() == 0) continue
+                val suffix = if (key == "chat_messages") "general" else key.removePrefix("chat_session_")
+                val (title, category) = deriveTitleAndCategory(suffix, arr)
+                val lastObj = arr.getJSONObject(arr.length() - 1)
+                val lastText = lastObj.optString("text", "")
+                    .replace("**", "")
+                    .replace("*", "")
+                    .replace("#", "")
+                    .lineSequence()
+                    .map { it.trim() }
+                    .firstOrNull { it.isNotBlank() }
+                    .orEmpty()
+                val lastTs = lastObj.optLong("timestamp", 0L)
+
+                var bytes = jsonStr.toByteArray(Charsets.UTF_8).size.toLong()
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    if (obj.has("image_uris")) {
+                        val uris = obj.optJSONArray("image_uris")
+                        if (uris != null) {
+                            for (j in 0 until uris.length()) {
+                                bytes += fileSizeIfExists(uris.optString(j))
+                            }
+                        }
+                    }
+                    if (obj.has("image_uri")) {
+                        bytes += fileSizeIfExists(obj.optString("image_uri"))
+                    }
+                }
+
+                summaries.add(
+                    ChatSessionSummary(
+                        storageKey = key,
+                        sessionId = suffix,
+                        title = title,
+                        category = category,
+                        messageCount = arr.length(),
+                        lastMessagePreview = lastText,
+                        lastTimestamp = lastTs,
+                        sizeFormatted = formatBytes(bytes)
+                    )
+                )
+            } catch (_: Exception) {}
+        }
+        return summaries.sortedByDescending { it.lastTimestamp }
+    }
+
+    fun deleteSessionByStorageKey(storageKey: String) {
+        val jsonStr = prefs.getString(storageKey, null)
+        deleteSessionImagesFromJson(jsonStr)
+        val editor = prefs.edit().remove(storageKey)
+        if (storageKey == "chat_session_general" || storageKey == "chat_messages") {
+            editor.remove("chat_session_general")
+            editor.remove("chat_messages")
+        }
+        editor.apply()
+        enqueueAutoBackupIfEnabled()
+    }
+
+    private fun deriveTitleAndCategory(suffix: String, arr: JSONArray): Pair<String, String> {
+        if (suffix == "general" || suffix.isBlank()) {
+            return "General Krishi AI" to "General"
+        }
+        val firstText = if (arr.length() > 0) arr.optJSONObject(0)?.optString("text", "").orEmpty() else ""
+        val isSoilGuide = firstText.contains("farming guide", ignoreCase = true) ||
+            firstText.contains("soil type", ignoreCase = true) ||
+            suffix.contains("soil", ignoreCase = true)
+        val category = if (isSoilGuide) "Soil Guide" else "Crop Consultation"
+        val cleaned = suffix
+            .removePrefix("condition_")
+            .replace("i_want_to_know_complete_farming_guide_and_fertilizer_schedule_for_", "")
+            .replace("_in_my_soil_type", "")
+            .replace("_", " ")
+            .trim()
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .joinToString(" ") { word ->
+                word.replaceFirstChar { ch -> if (ch.isLowerCase()) ch.titlecase(java.util.Locale.getDefault()) else ch.toString() }
+            }
+            .ifBlank { "Crop Consultation" }
+        return cleaned to category
+    }
+
+    private fun fileSizeIfExists(path: String?): Long {
+        if (path.isNullOrBlank()) return 0L
+        return try {
+            val f = java.io.File(path)
+            if (f.exists() && f.isFile) f.length() else 0L
+        } catch (_: Exception) { 0L }
+    }
+
+    private fun formatBytes(totalBytes: Long): String = when {
+        totalBytes < 1024 -> "$totalBytes B"
+        totalBytes < 1024 * 1024 -> String.format(java.util.Locale.US, "%.1f KB", totalBytes / 1024.0)
+        else -> String.format(java.util.Locale.US, "%.2f MB", totalBytes / (1024.0 * 1024.0))
     }
 
     fun getChatStorageSizeFormatted(): String {

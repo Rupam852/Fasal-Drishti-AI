@@ -504,6 +504,12 @@ fun AppNavHost(
                 )
             }
 
+            composable(Screen.ManageChatHistory.route) {
+                com.fasaldrishti.app.ui.screens.profile.ManageChatHistoryScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
             composable(Screen.Profile.route) {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val localChatManager = remember { com.fasaldrishti.app.data.local.LocalChatManager(context) }
@@ -523,6 +529,7 @@ fun AppNavHost(
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
                     onNavigateToAbout = { navController.navigate(Screen.About.route) },
                     onNavigateToReminders = { navController.navigate(Screen.Reminders.route) },
+                    onNavigateToManageChatHistory = { navController.navigate(Screen.ManageChatHistory.route) },
                     hasUntranslatedReminders = hasUntranslated,
                     onClearAllScans = {
                         coroutineScope.launch {

@@ -17,6 +17,7 @@ sealed class Screen(val route: String) {
         fun createRoute(context: String? = null) = if (context != null) "chat?context=${java.net.URLEncoder.encode(context, "UTF-8").replace("+", "%20")}" else "chat"
     }
     object Profile : Screen("profile")
+    object ManageChatHistory : Screen("manage_chat_history")
     object Settings : Screen("settings")
     object About : Screen("about")
     object Workflows : Screen("workflows")

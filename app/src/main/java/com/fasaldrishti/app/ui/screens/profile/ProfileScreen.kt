@@ -49,6 +49,7 @@ fun ProfileScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToAbout: () -> Unit,
     onNavigateToReminders: () -> Unit = {},
+    onNavigateToManageChatHistory: () -> Unit = {},
     hasUntranslatedReminders: Boolean = false,
     onClearAllScans: () -> Unit = {},
     onClearChatHistory: () -> Unit = {},
@@ -604,10 +605,10 @@ fun ProfileScreen(
                     Column(modifier = Modifier.padding(6.dp)) {
                         ProfileTile(
                             icon = Icons.Default.ChatBubbleOutline,
-                            title = "Clear AI Chat History",
-                            subtitle = "Permanently remove device & cloud chat messages",
+                            title = "Manage AI Chat History",
+                            subtitle = "View or delete specific crop & general AI chats",
                             extraSubtitle = "💾 $chatStorageInfo  •  $chatMsgCount messages",
-                            onClick = { showClearChatDialog = true },
+                            onClick = onNavigateToManageChatHistory,
                             tint = CrimsonCoral
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 14.dp))
