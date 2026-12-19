@@ -52,15 +52,28 @@ class AiDataBackupClient(private val context: Context) {
 
     fun isConfigured(): Boolean = prefs.getAiDataWorkerUrl().startsWith("https://")
 
-    suspend fun fetchQuota(accessToken: String): Result<AiDataBackupQuota> = withContext(Dispatchers.IO) {
+    private fun Request.Builder.withBackupAuth(accessToken: String?, userId: String): Request.Builder {
+        if (!accessToken.isNullOrBlank()) {
+            addHeader("Authorization", "Bearer $accessToken")
+        }
+        if (userId.isNotBlank()) {
+            addHeader("X-User-Id", userId)
+        }
+        return this
+    }
+
+    suspend fun fetchQuota(accessToken: String?, userId: String): Result<AiDataBackupQuota> = withContext(Dispatchers.IO) {
         val baseUrl = prefs.getAiDataWorkerUrl()
         if (!baseUrl.startsWith("https://")) {
             return@withContext Result.failure(Exception("AI backup endpoint not configured yet"))
         }
+        if (accessToken.isNullOrBlank() && userId.isBlank()) {
+            return@withContext Result.failure(Exception("User not signed in"))
+        }
         runCatching {
             val req = Request.Builder()
                 .url("$baseUrl/ai-backup/quota")
-                .addHeader("Authorization", "Bearer $accessToken")
+                .withBackupAuth(accessToken, userId)
                 .get()
                 .build()
             http.newCall(req).execute().use { res ->
@@ -82,12 +95,18 @@ class AiDataBackupClient(private val context: Context) {
         }
     }
 
-    suspend fun syncBackup(accessToken: String): AiDataBackupSyncResult = withContext(Dispatchers.IO) {
+    suspend fun syncBackup(accessToken: String?, userId: String): AiDataBackupSyncResult = withContext(Dispatchers.IO) {
         val baseUrl = prefs.getAiDataWorkerUrl()
         if (!baseUrl.startsWith("https://")) {
             return@withContext AiDataBackupSyncResult(
                 success = false,
                 message = "Backup server endpoint is not set yet. Add Worker URL in Cloud Backup Settings."
+            )
+        }
+        if (accessToken.isNullOrBlank() && userId.isBlank()) {
+            return@withContext AiDataBackupSyncResult(
+                success = false,
+                message = "Please sign in to back up AI data."
             )
         }
         try {
@@ -125,7 +144,7 @@ class AiDataBackupClient(private val context: Context) {
 
             val req = Request.Builder()
                 .url("$baseUrl/ai-backup/sync")
-                .addHeader("Authorization", "Bearer $accessToken")
+                .withBackupAuth(accessToken, userId)
                 .post(rawJson.toRequestBody("application/json".toMediaType()))
                 .build()
 
@@ -164,7 +183,7 @@ class AiDataBackupClient(private val context: Context) {
         }
     }
 
-    suspend fun restoreBackup(accessToken: String): AiDataBackupSyncResult = withContext(Dispatchers.IO) {
+    suspend fun restoreBackup(accessToken: String?, userId: String): AiDataBackupSyncResult = withContext(Dispatchers.IO) {
         val baseUrl = prefs.getAiDataWorkerUrl()
         if (!baseUrl.startsWith("https://")) {
             return@withContext AiDataBackupSyncResult(
@@ -172,10 +191,16 @@ class AiDataBackupClient(private val context: Context) {
                 message = "Backup server endpoint is not set yet."
             )
         }
+        if (accessToken.isNullOrBlank() && userId.isBlank()) {
+            return@withContext AiDataBackupSyncResult(
+                success = false,
+                message = "Please sign in to restore AI data."
+            )
+        }
         try {
             val req = Request.Builder()
                 .url("$baseUrl/ai-backup/restore")
-                .addHeader("Authorization", "Bearer $accessToken")
+                .withBackupAuth(accessToken, userId)
                 .get()
                 .build()
 
@@ -247,7 +272,7 @@ class AiDataBackupClient(private val context: Context) {
         }
     }
 
-    suspend fun clearCloudBackup(accessToken: String): AiDataBackupSyncResult = withContext(Dispatchers.IO) {
+    suspend fun clearCloudBackup(accessToken: String?, userId: String): AiDataBackupSyncResult = withContext(Dispatchers.IO) {
         val baseUrl = prefs.getAiDataWorkerUrl()
         if (!baseUrl.startsWith("https://")) {
             return@withContext AiDataBackupSyncResult(
@@ -255,10 +280,16 @@ class AiDataBackupClient(private val context: Context) {
                 message = "Backup server endpoint is not set yet."
             )
         }
+        if (accessToken.isNullOrBlank() && userId.isBlank()) {
+            return@withContext AiDataBackupSyncResult(
+                success = false,
+                message = "Please sign in to clear cloud AI data."
+            )
+        }
         try {
             val req = Request.Builder()
                 .url("$baseUrl/ai-backup/clear")
-                .addHeader("Authorization", "Bearer $accessToken")
+                .withBackupAuth(accessToken, userId)
                 .delete()
                 .build()
             http.newCall(req).execute().use { res ->

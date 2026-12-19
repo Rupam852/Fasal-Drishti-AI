@@ -64,16 +64,15 @@ class ScanRepositoryImpl(
             supabaseManager.currentUser.collect { user ->
                 if (user != null && !user.isGuest) {
                     val token = supabaseManager.getValidAccessToken()
+                    val userId = user.id
                     val scansDeferred = async {
                         runCatching { supabaseManager.fetchAndRestoreScansFromCloud(scanDao) }.getOrDefault(0)
                     }
                     val aiDeferred = async {
-                        if (!token.isNullOrBlank()) {
-                            runCatching {
-                                com.fasaldrishti.app.data.remote.AiDataBackupClient(supabaseManager.getAppContext())
-                                    .restoreBackup(token)
-                            }.getOrNull()
-                        } else null
+                        runCatching {
+                            com.fasaldrishti.app.data.remote.AiDataBackupClient(supabaseManager.getAppContext())
+                                .restoreBackup(token, userId)
+                        }.getOrNull()
                     }
                     val restoredScans = scansDeferred.await()
                     aiDeferred.await()
@@ -83,7 +82,7 @@ class ScanRepositoryImpl(
                     if (cloudBackupPreferences?.isBackupEnabled?.value == true) {
                         syncPendingScansToCloud()
                     }
-                    if (cloudBackupPreferences?.isAiDataBackupEnabled?.value == true && !token.isNullOrBlank()) {
+                    if (cloudBackupPreferences?.isAiDataBackupEnabled?.value == true) {
                         com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(supabaseManager.getAppContext())
                     }
                 }

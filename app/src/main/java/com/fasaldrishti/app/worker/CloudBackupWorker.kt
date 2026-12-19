@@ -68,27 +68,26 @@ class CloudBackupWorker(
         // 2. 20 MB AI Data & History Backup (Tool Reports + Chat Text)
         if (aiBackupOn) {
             val token = app.supabaseManager.getValidAccessToken()
-            if (!token.isNullOrBlank()) {
-                try {
-                    val toolMgr = com.fasaldrishti.app.data.local.LocalToolHistoryManager(app)
-                    val chatMgr = com.fasaldrishti.app.data.local.LocalChatManager(app)
-                    val aiClient = com.fasaldrishti.app.data.remote.AiDataBackupClient(app)
-                    val hasAnyData = toolMgr.getReportCount() > 0 || chatMgr.getChatMessageCount() > 0
-                    val aiRes = if (hasAnyData) {
-                        aiClient.syncBackup(token)
-                    } else {
-                        aiClient.clearCloudBackup(token)
-                    }
-                    if (aiRes.quotaExceeded) {
-                        notifyAiQuotaFull(context)
-                    } else if (!aiRes.success) {
-                        Log.d(TAG, "AI data backup failed: ${aiRes.message}; scheduling retry.")
-                        shouldRetry = true
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "AI data backup failed", e)
+            val userId = user.id
+            try {
+                val toolMgr = com.fasaldrishti.app.data.local.LocalToolHistoryManager(app)
+                val chatMgr = com.fasaldrishti.app.data.local.LocalChatManager(app)
+                val aiClient = com.fasaldrishti.app.data.remote.AiDataBackupClient(app)
+                val hasAnyData = toolMgr.getReportCount() > 0 || chatMgr.getChatMessageCount() > 0
+                val aiRes = if (hasAnyData) {
+                    aiClient.syncBackup(token, userId)
+                } else {
+                    aiClient.clearCloudBackup(token, userId)
+                }
+                if (aiRes.quotaExceeded) {
+                    notifyAiQuotaFull(context)
+                } else if (!aiRes.success) {
+                    Log.d(TAG, "AI data backup failed: ${aiRes.message}; scheduling retry.")
                     shouldRetry = true
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, "AI data backup failed", e)
+                shouldRetry = true
             }
         }
 

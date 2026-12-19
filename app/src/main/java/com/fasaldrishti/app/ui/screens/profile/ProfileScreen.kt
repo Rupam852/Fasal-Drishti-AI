@@ -233,14 +233,16 @@ fun ProfileScreen(
 
     fun syncAiBackupIfConfigured() {
         val supa = app?.supabaseManager ?: return
+        val current = supa.currentUser.value ?: return
+        if (current.isGuest) return
         if (aiDataBackupClient.isConfigured()) {
             scope.launch {
-                val token = supa.getValidAccessToken() ?: return@launch
+                val token = supa.getValidAccessToken()
                 val hasAnyLocal = toolHistoryManager.getReportCount() > 0 || chatManager.getChatMessageCount() > 0
                 if (hasAnyLocal) {
-                    aiDataBackupClient.syncBackup(token)
+                    aiDataBackupClient.syncBackup(token, current.id)
                 } else {
-                    aiDataBackupClient.clearCloudBackup(token)
+                    aiDataBackupClient.clearCloudBackup(token, current.id)
                 }
             }
         }

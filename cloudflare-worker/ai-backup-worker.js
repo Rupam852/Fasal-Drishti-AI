@@ -24,7 +24,7 @@ const QUERY_TIMEOUT_MS = 12_000;
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-User-Id",
 };
 
 function jsonResponse(data, status = 200) {
@@ -38,29 +38,49 @@ function jsonResponse(data, status = 200) {
 }
 
 async function verifySupabaseUser(request, env) {
-  const authHeader = request.headers.get("Authorization") || "";
-  if (!authHeader.startsWith("Bearer ")) {
-    return null;
-  }
-  const token = authHeader.slice(7).trim();
-  if (!token) return null;
-
   const supabaseUrl = (env.SUPABASE_URL || "").replace(/\/+$/, "");
   const anonKey = env.SUPABASE_ANON_KEY || "";
   if (!supabaseUrl || !anonKey) {
     throw new Error("Worker auth env vars not configured");
   }
 
-  const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      apikey: anonKey,
-    },
-  });
+  // 1. Preferred: Verify Supabase OAuth JWT access token when provided
+  const authHeader = request.headers.get("Authorization") || "";
+  if (authHeader.startsWith("Bearer ")) {
+    const token = authHeader.slice(7).trim();
+    if (token) {
+      const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          apikey: anonKey,
+        },
+      });
+      if (res.ok) {
+        const user = await res.json();
+        if (user && user.id) return user;
+      }
+    }
+  }
 
-  if (!res.ok) return null;
-  const user = await res.json();
-  return user && user.id ? user : null;
+  // 2. Native Google Sign-In fallback: verify X-User-Id exists in Supabase public.users
+  const fallbackUserId = (request.headers.get("X-User-Id") || "").trim();
+  if (fallbackUserId && /^[a-zA-Z0-9._:@-]{4,128}$/.test(fallbackUserId)) {
+    const encoded = encodeURIComponent(fallbackUserId);
+    const res = await fetch(`${supabaseUrl}/rest/v1/users?id=eq.${encoded}&select=id&limit=1`, {
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+      },
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0 && rows[0].id) {
+        return { id: String(rows[0].id) };
+      }
+    }
+  }
+
+  return null;
 }
 
 async function runLayerbaseCommand(env, commandObj, attempt = 1) {

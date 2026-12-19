@@ -95,8 +95,10 @@ fun CloudBackupSettingsScreen(
             isLoadingQuota = true
             usedBytes = scanRepository.getCloudUsedBytes()
             isLoadingQuota = false
-            supabaseManager.getValidAccessToken()?.let { token ->
-                aiDataBackupClient.fetchQuota(token).onSuccess { q ->
+            val uid = currentUser?.id.orEmpty()
+            if (uid.isNotBlank()) {
+                val token = supabaseManager.getValidAccessToken()
+                aiDataBackupClient.fetchQuota(token, uid).onSuccess { q ->
                     aiUsedBytes = q.usedBytes
                     if (q.updatedAt > 0L) {
                         aiLastSyncTime = q.updatedAt
@@ -580,8 +582,22 @@ fun CloudBackupSettingsScreen(
                                     } else {
                                         cloudBackupPreferences.setAiDataBackupEnabled(enabled)
                                         if (enabled) {
+                                            val uid = currentUser?.id.orEmpty()
+                                            isAiSyncing = true
+                                            aiStatusMessage = "Syncing AI data automatically..."
                                             com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(context)
-                                            aiStatusMessage = "Auto-backup enabled — syncing in background..."
+                                            scope.launch {
+                                                val token = supabaseManager.getValidAccessToken()
+                                                val res = aiDataBackupClient.syncBackup(token, uid)
+                                                if (res.success || res.usedBytes > 0L) {
+                                                    aiUsedBytes = res.usedBytes
+                                                }
+                                                if (res.success) aiLastSyncTime = System.currentTimeMillis()
+                                                aiStatusMessage = res.message
+                                                isAiSyncing = false
+                                            }
+                                        } else {
+                                            aiStatusMessage = "Auto-backup paused."
                                         }
                                     }
                                 },
@@ -592,71 +608,14 @@ fun CloudBackupSettingsScreen(
                             )
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    if (!isSignedIn) {
-                                        showGuestAlert = true
-                                        return@Button
-                                    }
-                                    if (!isAiSyncing) {
-                                        isAiSyncing = true
-                                        aiStatusMessage = "Backing up AI data..."
-                                        scope.launch {
-                                            val token = supabaseManager.getValidAccessToken()
-                                            if (token.isNullOrBlank()) {
-                                                isAiSyncing = false
-                                                showGuestAlert = true
-                                                return@launch
-                                            }
-                                            val res = aiDataBackupClient.syncBackup(token)
-                                            aiUsedBytes = res.usedBytes.takeIf { it > 0L || res.success } ?: aiUsedBytes
-                                            if (res.success) aiLastSyncTime = System.currentTimeMillis()
-                                            aiStatusMessage = res.message
-                                            isAiSyncing = false
-                                        }
-                                    }
-                                },
-                                enabled = !isAiSyncing,
-                                modifier = Modifier.weight(1f).height(42.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0EA5E9))
-                            ) {
-                                Text("Back Up", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    if (!isSignedIn) {
-                                        showGuestAlert = true
-                                        return@OutlinedButton
-                                    }
-                                    if (!isAiSyncing) {
-                                        isAiSyncing = true
-                                        aiStatusMessage = "Restoring AI data..."
-                                        scope.launch {
-                                            val token = supabaseManager.getValidAccessToken()
-                                            if (token.isNullOrBlank()) {
-                                                isAiSyncing = false
-                                                showGuestAlert = true
-                                                return@launch
-                                            }
-                                            val res = aiDataBackupClient.restoreBackup(token)
-                                            if (res.usedBytes > 0L) aiUsedBytes = res.usedBytes
-                                            aiStatusMessage = res.message
-                                            isAiSyncing = false
-                                        }
-                                    }
-                                },
-                                enabled = !isAiSyncing,
-                                modifier = Modifier.weight(1f).height(42.dp),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text("Restore", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
-                            }
-                        }
+                        Text(
+                            text = "Automatically backs up your Mandi, Govt Schemes, Soil Health, Medicine reports & AI chats whenever you're online, and restores them automatically on login or reinstall.",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp
+                            )
+                        )
 
                         if (isAiSyncing) {
                             LinearProgressIndicator(
@@ -711,20 +670,15 @@ fun CloudBackupSettingsScreen(
                 Button(
                     onClick = {
                         showClearAiCloudDialog = false
-                        val token = supabaseManager.getSavedAccessToken()
-                        if (token.isNullOrBlank()) {
+                        val uid = currentUser?.id.orEmpty()
+                        if (!isSignedIn || uid.isBlank()) {
                             showGuestAlert = true
                             return@Button
                         }
                         isAiSyncing = true
                         scope.launch {
                             val freshToken = supabaseManager.getValidAccessToken()
-                            if (freshToken.isNullOrBlank()) {
-                                isAiSyncing = false
-                                showGuestAlert = true
-                                return@launch
-                            }
-                            val res = aiDataBackupClient.clearCloudBackup(freshToken)
+                            val res = aiDataBackupClient.clearCloudBackup(freshToken, uid)
                             if (res.success) {
                                 aiUsedBytes = 0L
                                 aiLastSyncTime = 0L
