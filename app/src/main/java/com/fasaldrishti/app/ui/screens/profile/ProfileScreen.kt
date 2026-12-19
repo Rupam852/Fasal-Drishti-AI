@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -72,10 +73,167 @@ fun ProfileScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
+    var showBugReportDialog by remember { mutableStateOf(false) }
+    var reportProgressStage by remember { mutableStateOf<String?>(null) } // "PREPARING", "DRAFTING", "OPENING"
+    val bugReportScope = rememberCoroutineScope()
 
     val totalScans = scans.size
     val healthyCount = scans.count { it.severity.equals("none", ignoreCase = true) || it.diseaseName.contains("healthy", ignoreCase = true) }
     val treatedCount = scans.count { !it.severity.equals("none", ignoreCase = true) && !it.diseaseName.contains("healthy", ignoreCase = true) }
+
+    if (showBugReportDialog) {
+        BugReportDialog(
+            onDismiss = { showBugReportDialog = false },
+            onSubmit = { category, note ->
+                showBugReportDialog = false
+                bugReportScope.launch {
+                    reportProgressStage = "PREPARING"
+                    kotlinx.coroutines.delay(420)
+
+                    reportProgressStage = "DRAFTING"
+                    val isFeature = category.contains("Feature", ignoreCase = true)
+                    val tag = if (isFeature) "Feature Request" else "Bug Report"
+                    val subject = "[Fasal Drishti $tag] $category"
+                    val userLine = user?.let {
+                        "${it.name.ifBlank { "Farmer" }}${if (it.email.isNotBlank()) " (${it.email})" else ""}"
+                    } ?: "Guest / Not Signed In"
+                    val body = buildString {
+                        appendLine("Type: $tag")
+                        appendLine("Area / Category: $category")
+                        appendLine()
+                        appendLine("Details:")
+                        appendLine(note.trim())
+                        appendLine()
+                        appendLine("------------------------------")
+                        appendLine("App Version: ${com.fasaldrishti.app.BuildConfig.VERSION_NAME} (${com.fasaldrishti.app.BuildConfig.VERSION_CODE})")
+                        appendLine("Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+                        appendLine("Android OS: ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT})")
+                        appendLine("User: $userLine")
+                    }
+                    kotlinx.coroutines.delay(450)
+
+                    reportProgressStage = "OPENING"
+                    kotlinx.coroutines.delay(380)
+                    reportProgressStage = null
+
+                    val mailUri = android.net.Uri.parse(
+                        "mailto:rupambairagya08@gmail.com" +
+                            "?subject=${android.net.Uri.encode(subject)}" +
+                            "&body=${android.net.Uri.encode(body)}"
+                    )
+                    val emailIntent = android.content.Intent(android.content.Intent.ACTION_SENDTO, mailUri).apply {
+                        putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf("rupambairagya08@gmail.com"))
+                        putExtra(android.content.Intent.EXTRA_SUBJECT, subject)
+                        putExtra(android.content.Intent.EXTRA_TEXT, body)
+                    }
+                    try {
+                        context.startActivity(emailIntent)
+                    } catch (_: Exception) {
+                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Bug Report", "$subject\n\n$body"))
+                        android.widget.Toast.makeText(
+                            context,
+                            "No email app found. Report copied to clipboard for rupambairagya08@gmail.com",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        )
+    }
+
+    reportProgressStage?.let { stage ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = {}) {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f)),
+                tonalElevation = 8.dp
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        if (stage == "OPENING") {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(EmeraldPrimary.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MarkEmailRead,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        } else {
+                            CircularProgressIndicator(
+                                color = EmeraldPrimary,
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = when (stage) {
+                                    "PREPARING" -> "Preparing..."
+                                    "DRAFTING" -> "Drafting Email..."
+                                    else -> "Opening Email..."
+                                },
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (stage == "OPENING") EmeraldPrimary else MaterialTheme.colorScheme.onSurface
+                                )
+                            )
+                            Text(
+                                text = when (stage) {
+                                    "PREPARING" -> "Gathering device & app details"
+                                    "DRAFTING" -> "Formatting report for developer"
+                                    else -> "Launching mail app with your draft"
+                                },
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                )
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        listOf("PREPARING" to "Preparing", "DRAFTING" to "Drafting", "OPENING" to "Opening").forEach { (key, label) ->
+                            val stepOrder = listOf("PREPARING", "DRAFTING", "OPENING")
+                            val active = stepOrder.indexOf(stage) >= stepOrder.indexOf(key)
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (active) EmeraldPrimary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (active) EmeraldPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                        fontSize = 10.5.sp
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     if (showTermsDialog) {
         AlertDialog(
@@ -579,6 +737,14 @@ fun ProfileScreen(
                             onClick = onNavigateToAbout,
                             tint = EmeraldPrimary
                         )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 14.dp))
+                        ProfileTile(
+                            icon = Icons.Default.BugReport,
+                            title = "Report Bug / Request Feature",
+                            subtitle = "Send feedback or new feature demand to developer",
+                            onClick = { showBugReportDialog = true },
+                            tint = EmeraldPrimary
+                        )
                     }
                 }
             }
@@ -659,6 +825,119 @@ fun ProfileScreen(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BugReportDialog(
+    onDismiss: () -> Unit,
+    onSubmit: (category: String, note: String) -> Unit
+) {
+    val categories = remember {
+        listOf(
+            "New Feature Demand / Request",
+            "Crop Scanner & AI Diagnosis",
+            "AI Chat Advisor",
+            "Live Mandi / Govt Schemes / Soil / Medicine",
+            "Cloud Backup & Sync",
+            "Farm Reminders",
+            "UI / Theme / Language",
+            "Other"
+        )
+    }
+    var selectedCategory by remember { mutableStateOf(categories.first()) }
+    var expanded by remember { mutableStateOf(false) }
+    var noteText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.BugReport, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(22.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Bug Report & Feature Demand", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Select the area or request a new feature, then write a short note.",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                )
+
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = !expanded }
+                ) {
+                    OutlinedTextField(
+                        value = selectedCategory,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Category") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false }
+                    ) {
+                        categories.forEach { cat ->
+                            DropdownMenuItem(
+                                text = { Text(cat, fontSize = 13.sp) },
+                                onClick = {
+                                    selectedCategory = cat
+                                    expanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = noteText,
+                    onValueChange = { noteText = it },
+                    label = { Text("Note / Details") },
+                    placeholder = { Text("Describe the bug or the new feature you want...") },
+                    minLines = 3,
+                    maxLines = 6,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSubmit(selectedCategory, noteText) },
+                enabled = noteText.trim().isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = EmeraldPrimary,
+                    contentColor = Color.Black
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Send", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 @Composable
