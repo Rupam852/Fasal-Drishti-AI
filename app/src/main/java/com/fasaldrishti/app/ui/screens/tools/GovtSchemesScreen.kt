@@ -509,7 +509,18 @@ fun GovtSchemesScreen(
                             }
                         }
                         if (isSchemeMatching) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    com.fasaldrishti.app.ui.components.FasalLottie(
+                                        rawRes = com.fasaldrishti.app.R.raw.ai_thinking,
+                                        modifier = Modifier.size(34.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Matching eligible govt schemes...",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+                                    )
+                                }
                                 com.fasaldrishti.app.ui.components.ShimmerBox(
                                     modifier = Modifier.fillMaxWidth(0.92f).height(13.dp)
                                 )

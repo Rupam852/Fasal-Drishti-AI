@@ -803,7 +803,18 @@ fun MandiBhavScreen(
                                     }
                                 }
                                 if (isAdvisorLoading) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            com.fasaldrishti.app.ui.components.FasalLottie(
+                                                rawRes = com.fasaldrishti.app.R.raw.ai_thinking,
+                                                modifier = Modifier.size(34.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = "Analyzing mandi rates & profit...",
+                                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+                                            )
+                                        }
                                         com.fasaldrishti.app.ui.components.ShimmerBox(
                                             modifier = Modifier.fillMaxWidth(0.9f).height(13.dp)
                                         )
@@ -1166,6 +1177,11 @@ fun MandiBhavScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                com.fasaldrishti.app.ui.components.FasalLottie(
+                                    rawRes = com.fasaldrishti.app.R.raw.empty_search,
+                                    modifier = Modifier.size(84.dp)
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = "No mandi records found for '$searchQuery' in $currentState",
                                     style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))

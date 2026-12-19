@@ -319,7 +319,21 @@ fun CloudBackupSettingsScreen(
                         }
 
                         if (isSyncingNow) {
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                com.fasaldrishti.app.ui.components.FasalLottie(
+                                    rawRes = com.fasaldrishti.app.R.raw.cloud_upload,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                                Text(
+                                    text = "Syncing crop scans to cloud...",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
                             LinearProgressIndicator(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -666,6 +680,19 @@ fun CloudBackupSettingsScreen(
                         )
 
                         if (isAiSyncing) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                com.fasaldrishti.app.ui.components.FasalLottie(
+                                    rawRes = com.fasaldrishti.app.R.raw.cloud_upload,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Text(
+                                    text = "Syncing AI reports & chats...",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+                                )
+                            }
                             LinearProgressIndicator(
                                 modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(4.dp)),
                                 color = Color(0xFF0EA5E9)

@@ -112,26 +112,27 @@ fun UpdaterScreen(
                             .padding(26.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(88.dp)
-                                .glassAwareShadow(12.dp, CircleShape, spotColor = if (updateInfo.hasUpdate) SolarGold else EmeraldPrimary)
-                                .clip(CircleShape)
-                                .background(
-                                    if (updateInfo.hasUpdate) {
-                                        Brush.radialGradient(listOf(SolarGold, SolarGradientEnd))
-                                    } else {
-                                        Brush.radialGradient(listOf(EmeraldPrimary, EmeraldDark))
-                                    }
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (updateInfo.hasUpdate) Icons.Default.SystemUpdateAlt else Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = if (updateInfo.hasUpdate) ObsidianVoid else Color.White,
-                                modifier = Modifier.size(46.dp)
+                        if (updateInfo.hasUpdate) {
+                            com.fasaldrishti.app.ui.components.FasalLottie(
+                                rawRes = com.fasaldrishti.app.R.raw.app_updating,
+                                modifier = Modifier.size(92.dp)
                             )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(88.dp)
+                                    .glassAwareShadow(12.dp, CircleShape, spotColor = EmeraldPrimary)
+                                    .clip(CircleShape)
+                                    .background(Brush.radialGradient(listOf(EmeraldPrimary, EmeraldDark))),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(46.dp)
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(18.dp))
