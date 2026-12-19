@@ -377,7 +377,8 @@ class SupabaseManager(private val context: Context) {
                             symptoms = symptoms,
                             treatment = treatment,
                             timestamp = timestamp,
-                            isVerified = isVerified,
+                            // Never downgrade an already locally-verified scan back to offline
+                            isVerified = isVerified || (existing?.isVerified == true),
                             isSynced = true,
                             cloudDeleted = false,
                             imageSizeBytes = imageSizeBytes,

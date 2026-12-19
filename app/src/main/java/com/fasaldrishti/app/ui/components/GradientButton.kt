@@ -75,7 +75,7 @@ fun GradientButton(
             ) {
                 onClick()
             }
-            .padding(horizontal = 24.dp, vertical = 15.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         if (isLoading) {
@@ -94,18 +94,20 @@ fun GradientButton(
                         imageVector = icon,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .padding(end = 8.dp)
+                        modifier = Modifier.size(18.dp)
                     )
+                    Spacer(modifier = Modifier.width(6.dp))
                 }
                 Text(
                     text = text,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     style = MaterialTheme.typography.titleMedium.copy(
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        letterSpacing = 0.4.sp
+                        fontSize = 14.sp,
+                        letterSpacing = 0.2.sp
                     )
                 )
             }
