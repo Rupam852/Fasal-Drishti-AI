@@ -485,7 +485,7 @@ fun AiConfigScreen(
                             // Default Engine 3: Cloudflare Workers AI
                             DefaultEngineItem(
                                 title = "3rd: Cloudflare Workers AI",
-                                subtitle = "llama-4-scout-17b-16e • 10,000 Neurons/day edge backup",
+                                subtitle = "llama-4-scout-17b-16e • Fast edge inference backup",
                                 icon = Icons.Default.CloudDone,
                                 badge = "Edge Backup",
                                 badgeColor = SolarGold
