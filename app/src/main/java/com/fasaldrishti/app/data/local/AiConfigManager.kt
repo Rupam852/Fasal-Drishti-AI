@@ -209,13 +209,20 @@ class AiConfigManager(private val context: Context) {
 
     fun getRemainingDefaultCooldownSeconds(): Int {
         val lastTime = prefs.getLong(KEY_LAST_DEFAULT_TEST, 0L)
+        if (lastTime <= 0L) return 0
+        val cooldownSec = prefs.getInt("last_default_test_cooldown_sec", 600).coerceIn(600, 900)
         val now = System.currentTimeMillis()
         val elapsed = (now - lastTime) / 1000
-        return if (elapsed < 30) (30 - elapsed).toInt() else 0
+        return if (elapsed < cooldownSec) (cooldownSec - elapsed).toInt() else 0
     }
 
-    fun recordDefaultTestAttempt() {
-        prefs.edit().putLong(KEY_LAST_DEFAULT_TEST, System.currentTimeMillis()).apply()
+    fun recordDefaultTestAttempt(): Int {
+        val randomCooldownSec = (600..900).random() // Random 10-15 minutes
+        prefs.edit()
+            .putLong(KEY_LAST_DEFAULT_TEST, System.currentTimeMillis())
+            .putInt("last_default_test_cooldown_sec", randomCooldownSec)
+            .apply()
+        return randomCooldownSec
     }
 
     /**

@@ -504,16 +504,21 @@ fun AiConfigScreen(
 
                             Spacer(modifier = Modifier.height(18.dp))
 
-                            // Check Default AI Models Button (with 30s Cooldown)
+                            // Check Default AI Models Button (with random 10-15 min Cooldown)
                             Button(
                                 onClick = {
                                     if (remainingCooldown > 0) {
-                                        Toast.makeText(context, "Please wait $remainingCooldown seconds before checking again.", Toast.LENGTH_SHORT).show()
+                                        val mins = remainingCooldown / 60
+                                        val secs = remainingCooldown % 60
+                                        Toast.makeText(
+                                            context,
+                                            "Please wait ${mins}m ${secs}s before checking again.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                         return@Button
                                     }
 
-                                    aiConfigManager.recordDefaultTestAttempt()
-                                    remainingCooldown = 30
+                                    remainingCooldown = aiConfigManager.recordDefaultTestAttempt()
                                     diagnosticTitle = "Default AI Diagnostics"
                                     showDiagnosticDialog = true
                                     isRunningDiagnostic = true
@@ -572,8 +577,14 @@ fun AiConfigScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
+                                    val formattedTimer = String.format(
+                                        java.util.Locale.US,
+                                        "%d:%02d",
+                                        remainingCooldown / 60,
+                                        remainingCooldown % 60
+                                    )
                                     Text(
-                                        text = "Check Default Models ($remainingCooldown s)",
+                                        text = "Check Default Models ($formattedTimer)",
                                         color = Color.Black,
                                         fontWeight = FontWeight.Bold
                                     )
