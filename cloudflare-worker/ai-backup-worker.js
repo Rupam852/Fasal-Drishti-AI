@@ -1,25 +1,32 @@
 /**
  * Fasal Drishti AI — Serverless AI Data Backup Worker (Cloudflare Workers)
  *
- * Stores ONLY structured JSON text backups (AI Tool Reports, Chat Sessions text, Farm Reminders)
+ * Stores structured JSON text backups (AI Tool Reports, Chat Sessions text, Farm Reminders)
  * in a Layerbase Cloud MongoDB-compatible Document DB with a strict 20 MB per-user quota.
  *
- * Required Secrets / Vars (configure via `wrangler secret put` or Cloudflare Dashboard):
+ * IMPORTANT: Layerbase's HTTP `/query` console enforces a 10,240-char max query length.
+ * To support full backups up to 20 MB reliably with zero failures, this Worker splits
+ * each user's JSON snapshot into compact 5,500-char UTF-8-safe Base64 chunks stored as
+ * separate documents under the user's `user_id`, indexed by a tiny `meta` document.
+ *
+ * Required Secrets / Vars (configure via Cloudflare Dashboard or `wrangler secret put`):
  *   - LAYERBASE_API_KEY     (Secret)  Layerbase database API key (sk_...)
  *   - LAYERBASE_QUERY_URL   (Var)     https://cedar.cloud.layerbase.dev/v1/databases/<db-id>/query
  *   - SUPABASE_URL          (Var)     https://<project>.supabase.co
- *   - SUPABASE_ANON_KEY     (Var)     Supabase anon/publishable key (for JWT verification)
+ *   - SUPABASE_ANON_KEY     (Var)     Supabase anon/publishable key (for JWT / user verification)
  *
  * Routes:
+ *   GET    /health             -> { ok, maxBytes, chunkSize }
  *   GET    /ai-backup/quota    -> { usedBytes, maxBytes, updatedAt, counts }
- *   POST   /ai-backup/sync     -> saves full JSON snapshot (enforces 20 MB limit)
- *   GET    /ai-backup/restore  -> returns saved JSON snapshot
- *   DELETE /ai-backup/clear    -> deletes only the authenticated user's cloud backup
+ *   POST   /ai-backup/sync     -> saves full JSON snapshot in safe chunks (enforces 20 MB limit)
+ *   GET    /ai-backup/restore  -> reassembles and returns saved JSON snapshot
+ *   DELETE /ai-backup/clear    -> deletes only the authenticated user's meta + chunk docs
  */
 
 const COLLECTION = "ai_data_backups";
 const MAX_AI_BACKUP_BYTES = 20 * 1024 * 1024; // 20 MB hard per-user limit
-const QUERY_TIMEOUT_MS = 12_000;
+const CHUNK_CHARS = 5_500; // Stays comfortably under Layerbase's 10,240-char query limit
+const QUERY_TIMEOUT_MS = 20_000;
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -35,6 +42,29 @@ function jsonResponse(data, status = 200) {
       ...CORS_HEADERS,
     },
   });
+}
+
+function byteLengthUtf8(str) {
+  return new TextEncoder().encode(str).length;
+}
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = "";
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+  }
+  return btoa(binary);
+}
+
+function base64ToUtf8(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 async function verifySupabaseUser(request, env) {
@@ -105,9 +135,8 @@ async function runLayerbaseCommand(env, commandObj, attempt = 1) {
     });
 
     if (!res.ok) {
-      // Cold-start wake-up retry once on transient 5xx
       if (attempt < 2 && res.status >= 500) {
-        await new Promise((r) => setTimeout(r, 600));
+        await new Promise((r) => setTimeout(r, 700));
         return runLayerbaseCommand(env, commandObj, attempt + 1);
       }
       const errText = await res.text();
@@ -116,9 +145,8 @@ async function runLayerbaseCommand(env, commandObj, attempt = 1) {
 
     return await res.json();
   } catch (err) {
-    // Retry once on abort / cold-start network hiccup
-    if (attempt < 2) {
-      await new Promise((r) => setTimeout(r, 600));
+    if (attempt < 2 && (!err.message || !err.message.includes("Layerbase HTTP 4"))) {
+      await new Promise((r) => setTimeout(r, 700));
       return runLayerbaseCommand(env, commandObj, attempt + 1);
     }
     throw err;
@@ -127,18 +155,12 @@ async function runLayerbaseCommand(env, commandObj, attempt = 1) {
   }
 }
 
-function extractFirstDoc(result) {
+function extractRows(result) {
   const rows = result && Array.isArray(result.rows) ? result.rows : [];
-  if (rows.length === 0) return null;
-  const doc = rows[0];
-  if (doc && doc.error) {
-    throw new Error(String(doc.error));
+  if (rows.length > 0 && rows[0] && rows[0].error) {
+    throw new Error(String(rows[0].error));
   }
-  return doc;
-}
-
-function byteLengthUtf8(str) {
-  return new TextEncoder().encode(str).length;
+  return rows;
 }
 
 export default {
@@ -151,7 +173,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "");
 
     if (path === "/health") {
-      return jsonResponse({ ok: true, maxBytes: MAX_AI_BACKUP_BYTES });
+      return jsonResponse({ ok: true, maxBytes: MAX_AI_BACKUP_BYTES, chunkChars: CHUNK_CHARS });
     }
 
     if (!path.startsWith("/ai-backup/")) {
@@ -174,19 +196,26 @@ export default {
     try {
       // GET /ai-backup/quota
       if (request.method === "GET" && path === "/ai-backup/quota") {
-        const res = await runLayerbaseCommand(env, {
+        // Check new chunked meta doc first, then legacy single doc
+        const metaRes = await runLayerbaseCommand(env, {
           find: COLLECTION,
-          filter: { user_id: userId },
-          projection: {
-            _id: 0,
-            user_id: 1,
-            size_bytes: 1,
-            updated_at: 1,
-            counts: 1,
-          },
+          filter: { user_id: userId, kind: "meta" },
+          projection: { _id: 0, size_bytes: 1, updated_at: 1, counts: 1 },
           limit: 1,
         });
-        const doc = extractFirstDoc(res);
+        let doc = extractRows(metaRes)[0] || null;
+
+        if (!doc) {
+          const legacyRes = await runLayerbaseCommand(env, {
+            find: COLLECTION,
+            filter: { user_id: userId },
+            projection: { _id: 0, size_bytes: 1, updated_at: 1, counts: 1, kind: 1 },
+            limit: 1,
+          });
+          const cand = extractRows(legacyRes)[0] || null;
+          if (cand && cand.kind !== "chunk") doc = cand;
+        }
+
         return jsonResponse({
           usedBytes: doc && typeof doc.size_bytes === "number" ? doc.size_bytes : 0,
           maxBytes: MAX_AI_BACKUP_BYTES,
@@ -220,35 +249,72 @@ export default {
         }
 
         const toolReports = Array.isArray(payload.toolReports) ? payload.toolReports : [];
-        const chatSessions = payload.chatSessions && typeof payload.chatSessions === "object" ? payload.chatSessions : {};
+        const chatSessions =
+          payload.chatSessions && typeof payload.chatSessions === "object" ? payload.chatSessions : {};
         const reminders = Array.isArray(payload.reminders) ? payload.reminders : [];
 
         const chatMessagesCount = Object.values(chatSessions).reduce(
           (sum, list) => sum + (Array.isArray(list) ? list.length : 0),
           0
         );
-
-        const now = Date.now();
-        const doc = {
-          user_id: userId,
-          tool_reports: toolReports,
-          chat_sessions: chatSessions,
-          reminders,
-          counts: {
-            toolReports: toolReports.length,
-            chatMessages: chatMessagesCount,
-            reminders: reminders.length,
-          },
-          size_bytes: sizeBytes,
-          updated_at: now,
+        const counts = {
+          toolReports: toolReports.length,
+          chatMessages: chatMessagesCount,
+          reminders: reminders.length,
         };
 
+        const canonicalJson = JSON.stringify({ toolReports, chatSessions, reminders });
+        const b64 = utf8ToBase64(canonicalJson);
+        const chunkList = [];
+        for (let i = 0; i < b64.length; i += CHUNK_CHARS) {
+          chunkList.push(b64.slice(i, i + CHUNK_CHARS));
+        }
+
+        // Remove previous docs (legacy or old chunks) for this user
+        await runLayerbaseCommand(env, {
+          delete: COLLECTION,
+          deletes: [{ q: { user_id: userId }, limit: 0 }],
+        });
+
+        // Write each safe chunk (each query < ~6,000 chars, never hits 10,240 limit)
+        for (let idx = 0; idx < chunkList.length; idx++) {
+          await runLayerbaseCommand(env, {
+            update: COLLECTION,
+            updates: [
+              {
+                q: { user_id: userId, kind: "chunk", idx },
+                u: {
+                  $set: {
+                    user_id: userId,
+                    kind: "chunk",
+                    idx,
+                    data: chunkList[idx],
+                  },
+                },
+                upsert: true,
+                multi: false,
+              },
+            ],
+          });
+        }
+
+        // Write tiny metadata doc last so restore sees a complete snapshot
+        const now = Date.now();
         await runLayerbaseCommand(env, {
           update: COLLECTION,
           updates: [
             {
-              q: { user_id: userId },
-              u: { $set: doc },
+              q: { user_id: userId, kind: "meta" },
+              u: {
+                $set: {
+                  user_id: userId,
+                  kind: "meta",
+                  chunks: chunkList.length,
+                  size_bytes: sizeBytes,
+                  updated_at: now,
+                  counts,
+                },
+              },
               upsert: true,
               multi: false,
             },
@@ -260,20 +326,59 @@ export default {
           usedBytes: sizeBytes,
           maxBytes: MAX_AI_BACKUP_BYTES,
           updatedAt: now,
-          counts: doc.counts,
+          counts,
+          chunks: chunkList.length,
         });
       }
 
       // GET /ai-backup/restore
       if (request.method === "GET" && path === "/ai-backup/restore") {
-        const res = await runLayerbaseCommand(env, {
+        const metaRes = await runLayerbaseCommand(env, {
+          find: COLLECTION,
+          filter: { user_id: userId, kind: "meta" },
+          projection: { _id: 0 },
+          limit: 1,
+        });
+        const meta = extractRows(metaRes)[0] || null;
+
+        if (meta && typeof meta.chunks === "number") {
+          const totalChunks = meta.chunks;
+          let fullB64 = "";
+          if (totalChunks > 0) {
+            const chunksRes = await runLayerbaseCommand(env, {
+              find: COLLECTION,
+              filter: { user_id: userId, kind: "chunk" },
+              projection: { _id: 0, idx: 1, data: 1 },
+              sort: { idx: 1 },
+              limit: Math.max(totalChunks + 10, 50),
+            });
+            const rows = extractRows(chunksRes).sort((a, b) => (a.idx || 0) - (b.idx || 0));
+            for (const row of rows) {
+              if (typeof row.data === "string") fullB64 += row.data;
+            }
+          }
+          const decoded = fullB64 ? JSON.parse(base64ToUtf8(fullB64)) : {};
+          return jsonResponse({
+            found: true,
+            toolReports: Array.isArray(decoded.toolReports) ? decoded.toolReports : [],
+            chatSessions: decoded.chatSessions || {},
+            reminders: Array.isArray(decoded.reminders) ? decoded.reminders : [],
+            usedBytes: meta.size_bytes || 0,
+            maxBytes: MAX_AI_BACKUP_BYTES,
+            updatedAt: meta.updated_at || 0,
+            counts: meta.counts || { toolReports: 0, chatMessages: 0, reminders: 0 },
+          });
+        }
+
+        // Legacy single-document fallback (for any small backup saved before chunking)
+        const legacyRes = await runLayerbaseCommand(env, {
           find: COLLECTION,
           filter: { user_id: userId },
           projection: { _id: 0 },
           limit: 1,
         });
-        const doc = extractFirstDoc(res);
-        if (!doc) {
+        const doc = extractRows(legacyRes)[0] || null;
+        if (!doc || doc.kind === "chunk") {
           return jsonResponse({
             found: false,
             toolReports: [],
@@ -300,12 +405,7 @@ export default {
       if (request.method === "DELETE" && path === "/ai-backup/clear") {
         await runLayerbaseCommand(env, {
           delete: COLLECTION,
-          deletes: [
-            {
-              q: { user_id: userId },
-              limit: 0,
-            },
-          ],
+          deletes: [{ q: { user_id: userId }, limit: 0 }],
         });
         return jsonResponse({
           ok: true,
