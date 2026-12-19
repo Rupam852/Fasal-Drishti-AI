@@ -64,16 +64,29 @@ class ChatViewModel(
         }
     }
 
+    private fun extractSoilCropName(cleanContext: String?): String? {
+        if (cleanContext.isNullOrBlank()) return null
+        val match = Regex(
+            pattern = "farming guide.*\\bfor\\s+(.+?)\\s+in my soil type",
+            option = RegexOption.IGNORE_CASE
+        ).find(cleanContext)
+        return match?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }
+    }
+
     fun initContext(context: String?) {
         val cleanContext = context
             ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
             ?.replace("+", " ")
             ?.removePrefix("Condition: ")
             ?.trim()
-        val sessionId = if (!cleanContext.isNullOrBlank()) {
-            "plant_" + cleanContext.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(40)
-        } else {
-            "general"
+        val soilCropName = extractSoilCropName(cleanContext)
+        val sessionId = when {
+            soilCropName != null ->
+                "soil_crop_" + soilCropName.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(32)
+            !cleanContext.isNullOrBlank() ->
+                "plant_" + cleanContext.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(40)
+            else ->
+                "general"
         }
 
         val savedMessages = localChatManager.loadMessages(sessionId)
@@ -110,6 +123,10 @@ class ChatViewModel(
     }
 
     private fun buildContextGreeting(cleanContext: String, language: String): String {
+        val soilCropName = extractSoilCropName(cleanContext)
+        if (soilCropName != null) {
+            return buildSoilCropGreeting(soilCropName, language)
+        }
         val lang = language.lowercase()
         return when {
             lang.contains("bengali") || lang.contains("বাংলা") -> {
@@ -138,6 +155,39 @@ class ChatViewModel(
             }
             else -> {
                 "Hello Farmer! I have loaded your diagnostic report for **$cleanContext**.\n\nI can assist you specifically with:\n• Exact fungicide / pesticide spray dosages per liter water\n• Non-toxic organic & bio-remedies\n• Pre-harvest interval (PHI) & recovery timeline\n• Weather-based spray precautions\n\nWhat would you like to know about this crop condition?"
+            }
+        }
+    }
+
+    private fun buildSoilCropGreeting(cropName: String, language: String): String {
+        val lang = language.lowercase()
+        return when {
+            lang.contains("bengali") || lang.contains("বাংলা") -> {
+                "নমস্কার কিষাণ ভাই! 🌱 আপনার মাটির ধরন অনুযায়ী **$cropName** চাষের সম্পূর্ণ গাইড চালু করা হয়েছে।\n\nআমি আপনাকে সাহায্য করতে পারি:\n• 🌱 জমি তৈরি ও বীজ বপনের সঠিক সময়\n• 🧪 NPK সার প্রয়োগের সময়সূচি (বেসাল ও টপ ড্রেসিং)\n• 💧 সেচ ব্যবস্থাপনা ও জৈব সার\n• 🛡️ রোগ-পোকা প্রতিরোধ ও ফলন বৃদ্ধির টিপস\n\n$cropName চাষ সম্পর্কে আপনি কী জানতে চান?"
+            }
+            lang.contains("hindi") || lang.contains("हिन्दी") -> {
+                "नमस्ते किसान भाई! 🌱 आपकी मिट्टी के अनुसार **$cropName** की खेती की पूरी गाइड शुरू कर दी गई है।\n\nमैं आपकी सहायता कर सकता हूँ:\n• 🌱 खेत की तैयारी और बुवाई का सही समय\n• 🧪 NPK खाद का पूरा शेड्यूल (बेसल व टॉप ड्रेसिंग)\n• 💧 सिंचाई प्रबंधन और जैविक खाद\n• 🛡️ कीट-रोग बचाव और अधिक उपज के टिप्स\n\n$cropName की खेती के बारे में आप क्या जानना चाहते हैं?"
+            }
+            lang.contains("hinglish") -> {
+                "Namaste Kisan Bhai! 🌱 Aapki mitti ke hisaab se **$cropName** ki poori farming guide shuru ho gayi hai.\n\nMain aapki madad kar sakta hoon:\n• 🌱 Khet ki taiyari aur buwai ka sahi samay\n• 🧪 NPK khad ka poora schedule (basal & top dressing)\n• 💧 Sinchai management aur organic khad\n• 🛡️ Rog-keet bachav aur zyada paidawar ke tips\n\n$cropName ki kheti ke bare me aap kya janna chahte hain?"
+            }
+            lang.contains("marathi") || lang.contains("मराठी") -> {
+                "नमस्कार शेतकरी बंधू! 🌱 तुमच्या मातीनुसार **$cropName** शेतीचे संपूर्ण मार्गदर्शन सुरू केले आहे.\n\nमी तुम्हाला मदत करू शकतो:\n• 🌱 जमीन मशागत व पेरणीची योग्य वेळ\n• 🧪 NPK खतांचे वेळापत्रक\n• 💧 पाणी व्यवस्थापन आणि सेंद्रिय खते\n• 🛡️ कीड-रोग प्रतिबंध व अधिक उत्पादन टिप्स\n\n$cropName शेतीबद्दल तुम्हाला काय विचारायचे आहे?"
+            }
+            lang.contains("punjabi") || lang.contains("ਪੰਜਾਬੀ") -> {
+                "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ ਕਿਸਾਨ ਵੀਰੋ! 🌱 ਤੁਹਾਡੀ ਮਿੱਟੀ ਅਨੁਸਾਰ **$cropName** ਦੀ ਖੇਤੀ ਗਾਈਡ ਸ਼ੁਰੂ ਹੋ ਗਈ ਹੈ।\n\nਮੈਂ ਤੁਹਾਡੀ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ:\n• 🌱 ਖੇਤ ਦੀ ਤਿਆਰੀ ਤੇ ਬਿਜਾਈ ਦਾ ਸਹੀ ਸਮਾਂ\n• 🧪 NPK ਖਾਦ ਦਾ ਪੂਰਾ ਸ਼ਡਿਊਲ\n• 💧 ਸਿੰਚਾਈ ਪ੍ਰਬੰਧਨ ਤੇ ਜੈਵਿਕ ਖਾਦ\n• 🛡️ ਬਿਮਾਰੀ ਤੋਂ ਬਚਾਅ ਤੇ ਵੱਧ ਝਾੜ ਦੇ ਟਿਪਸ\n\nਤੁਸੀਂ $cropName ਬਾਰੇ ਕੀ ਜਾਣਨਾ ਚਾਹੁੰਦੇ ਹੋ?"
+            }
+            lang.contains("gujarati") || lang.contains("ગુજરાતી") -> {
+                "નમસ્તે ખેડૂત મિત્ર! 🌱 તમારી જમીન મુજબ **$cropName** ની સંપૂર્ણ ખેતી ગાઈડ શરૂ કરી છે.\n\nહું તમને મદદ કરી શકું છું:\n• 🌱 જમીનની તૈયારી અને વાવણીનો યોગ્ય સમય\n• 🧪 NPK ખાતરનું સંપૂર્ણ શેડ્યૂલ\n• 💧 પિયત વ્યવસ્થાપન અને ઓર્ગેનિક ખાતર\n• 🛡️ રોગ-જીવાત નિયંત્રણ અને વધુ ઉત્પાદન ટિપ્સ\n\nતમે $cropName વિશે શું જાણવા માંગો છો?"
+            }
+            lang.contains("telugu") || lang.contains("తెలుగు") -> {
+                "నమస్కారం రైతు సోదరులారా! 🌱 మీ నేల ఆధారంగా **$cropName** సాగు పూర్తి గైడ్ ప్రారంభమైంది.\n\nనేను మీకు సహాయం చేయగలను:\n• 🌱 నేల తయారీ & విత్తే సరైన సమయం\n• 🧪 NPK ఎరువుల షెడ్యూల్\n• 💧 నీటి యాజమాన్యం & సేంద్రీయ ఎరువులు\n• 🛡️ తెగుళ్ల నివారణ & అధిక దిగుబడి చిట్కాలు\n\n$cropName సాగు గురించి మీరు ఏమి తెలుసుకోవాలనుకుంటున్నారు?"
+            }
+            lang.contains("tamil") || lang.contains("தமிழ்") -> {
+                "வணக்கம் விவசாய தோழரே! 🌱 உங்கள் மண் வகைக்கு ஏற்ப **$cropName** சாகுபடி வழிகாட்டி தொடங்கப்பட்டுள்ளது.\n\nநான் உங்களுக்கு உதவ முடியும்:\n• 🌱 நிலத் தயாரிப்பு & விதைக்கும் நேரம்\n• 🧪 NPK உர அட்டவணை\n• 💧 நீர் மேலாண்மை & இயற்கை உரம்\n• 🛡️ பூச்சி-நோய் கட்டுப்பாடு & அதிக மகசூல் குறிப்புகள்\n\n$cropName சாகுபடி பற்றி நீங்கள் என்ன கேட்க விரும்புகிறீர்கள்?"
+            }
+            else -> {
+                "Hello Farmer! I have started your dedicated **$cropName** farming guide based on your soil type.\n\nI can help you with:\n• Land preparation, seed rate & ideal sowing window\n• Complete NPK fertilizer schedule (basal & top dressing)\n• Irrigation management & organic soil enrichment\n• Pest/disease prevention & high-yield best practices\n\nWhat would you like to know about growing $cropName?"
             }
         }
     }
