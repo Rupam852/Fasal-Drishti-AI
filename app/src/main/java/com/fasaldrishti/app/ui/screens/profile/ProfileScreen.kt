@@ -280,13 +280,19 @@ fun ProfileScreen(
         )
     }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val isScrolled = com.fasaldrishti.app.ui.components.rememberIsScrolled(listState)
+
     Scaffold(
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            com.fasaldrishti.app.ui.components.ScrollAwareTopBar(
+                isScrolled = isScrolled
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -324,13 +330,20 @@ fun ProfileScreen(
                     }
                 }
             }
+            }
         }
     ) { innerPadding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 116.dp),
+                .padding(bottom = innerPadding.calculateBottomPadding()),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = (innerPadding.calculateTopPadding() - 6.dp).coerceAtLeast(0.dp),
+                bottom = 116.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // 1. HERO PROFILE CARD

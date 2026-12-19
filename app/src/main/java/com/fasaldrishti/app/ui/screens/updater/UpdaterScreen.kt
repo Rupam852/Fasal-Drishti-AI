@@ -39,15 +39,21 @@ fun UpdaterScreen(
     // Ensure back gesture / hardware back gracefully navigates back to Home
     androidx.activity.compose.BackHandler(onBack = onNavigateBack)
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val isScrolled = com.fasaldrishti.app.ui.components.rememberIsScrolled(listState)
+
     Scaffold(
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+            com.fasaldrishti.app.ui.components.ScrollAwareTopBar(
+                isScrolled = isScrolled
             ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                 Surface(
                     onClick = onNavigateBack,
                     shape = CircleShape,
@@ -71,13 +77,20 @@ fun UpdaterScreen(
                     )
                 )
             }
+            }
         }
     ) { innerPadding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                .padding(bottom = innerPadding.calculateBottomPadding()),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
+                bottom = 12.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // 1. HERO UPDATE STATUS CARD

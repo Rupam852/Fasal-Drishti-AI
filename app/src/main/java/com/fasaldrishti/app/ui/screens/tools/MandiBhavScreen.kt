@@ -214,16 +214,27 @@ fun MandiBhavScreen(
     val currentAppLanguage by languageManager.currentLanguage.collectAsState()
     var showHelpGuideDialog by remember { mutableStateOf(false) }
 
+    val statePickerListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val mainMandiListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val isMandiScrolled = if (selectedState == null) {
+        com.fasaldrishti.app.ui.components.rememberIsScrolled(statePickerListState)
+    } else {
+        com.fasaldrishti.app.ui.components.rememberIsScrolled(mainMandiListState)
+    }
+
     Scaffold(
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            com.fasaldrishti.app.ui.components.ScrollAwareTopBar(
+                isScrolled = isMandiScrolled
             ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
@@ -280,6 +291,7 @@ fun MandiBhavScreen(
                     }
                 }
             }
+            }
         }
     ) { innerPadding ->
 
@@ -288,10 +300,16 @@ fun MandiBhavScreen(
         if (currentState == null) {
             // STATE SELECTION REQUIRED SCREEN (When location is off and no state is chosen)
             LazyColumn(
+                state = statePickerListState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                    .padding(bottom = innerPadding.calculateBottomPadding()),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
+                    bottom = 12.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -504,10 +522,16 @@ fun MandiBhavScreen(
         } else {
             // MAIN MANDI CONTENT (When state is selected)
             LazyColumn(
+                state = mainMandiListState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                    .padding(bottom = innerPadding.calculateBottomPadding()),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
+                    bottom = 8.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // 1. STATE SELECTOR BANNER

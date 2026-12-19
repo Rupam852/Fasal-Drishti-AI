@@ -91,16 +91,22 @@ fun FertilizerCalculatorScreen(
     val currentAppLanguage by languageManager.currentLanguage.collectAsState()
     var showHelpDialog by remember { mutableStateOf(false) }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val isScrolled = com.fasaldrishti.app.ui.components.rememberIsScrolled(listState)
+
     Scaffold(
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            com.fasaldrishti.app.ui.components.ScrollAwareTopBar(
+                isScrolled = isScrolled
             ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
@@ -157,13 +163,20 @@ fun FertilizerCalculatorScreen(
                     }
                 }
             }
+            }
         }
     ) { innerPadding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                .padding(bottom = innerPadding.calculateBottomPadding()),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
+                bottom = 10.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // 1. SELECT CROP CHIPS

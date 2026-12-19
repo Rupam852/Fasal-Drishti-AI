@@ -132,14 +132,20 @@ fun CropLibraryScreen(
         matchesSearch && matchesCategory
     }
 
+    val libraryGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val isLibraryScrolled = com.fasaldrishti.app.ui.components.rememberIsScrolled(libraryGridState)
+
     Scaffold(
         topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 8.dp)
+            com.fasaldrishti.app.ui.components.ScrollAwareTopBar(
+                isScrolled = isLibraryScrolled
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 18.dp, vertical = 8.dp)
+                ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
@@ -415,6 +421,7 @@ fun CropLibraryScreen(
                     }
                 }
             }
+            }
         }
     ) { innerPadding ->
         if (filteredDiseases.isEmpty()) {
@@ -446,12 +453,16 @@ fun CropLibraryScreen(
             }
         } else {
             LazyVerticalGrid(
+                state = libraryGridState,
                 columns = GridCells.Fixed(2),
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
+                    .padding(bottom = innerPadding.calculateBottomPadding())
                     .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 40.dp),
+                contentPadding = PaddingValues(
+                    top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
+                    bottom = 40.dp
+                ),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {

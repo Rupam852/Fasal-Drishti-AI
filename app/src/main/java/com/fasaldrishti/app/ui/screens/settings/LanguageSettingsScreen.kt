@@ -170,16 +170,22 @@ fun LanguageSettingsScreen(
         }
     }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val isScrolled = com.fasaldrishti.app.ui.components.rememberIsScrolled(listState)
+
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+            com.fasaldrishti.app.ui.components.ScrollAwareTopBar(
+                isScrolled = isScrolled
             ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
@@ -203,14 +209,19 @@ fun LanguageSettingsScreen(
                     )
                 }
             }
+            }
         }
     ) { innerPadding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(bottom = innerPadding.calculateBottomPadding())
                 .padding(horizontal = 18.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 36.dp),
+            contentPadding = PaddingValues(
+                top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
+                bottom = 36.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // MASTER GLOBAL LANGUAGE CARD

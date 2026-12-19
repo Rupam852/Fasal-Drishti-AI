@@ -114,6 +114,14 @@ fun HistoryScreen(
         )
     }
 
+    val historyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val historyListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val isHistoryScrolled = if (isGridView) {
+        com.fasaldrishti.app.ui.components.rememberIsScrolled(historyGridState)
+    } else {
+        com.fasaldrishti.app.ui.components.rememberIsScrolled(historyListState)
+    }
+
     Scaffold(
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState) { data ->
@@ -127,12 +135,15 @@ fun HistoryScreen(
             }
         },
         topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 10.dp)
+            com.fasaldrishti.app.ui.components.ScrollAwareTopBar(
+                isScrolled = isHistoryScrolled
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -231,6 +242,7 @@ fun HistoryScreen(
                     }
                 }
             }
+            }
         }
     ) { innerPadding ->
         if (scans.isEmpty()) {
@@ -302,12 +314,16 @@ fun HistoryScreen(
                 }
             }
             LazyVerticalGrid(
+                state = historyGridState,
                 columns = GridCells.Fixed(2),
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
+                    .padding(bottom = innerPadding.calculateBottomPadding())
                     .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(top = 10.dp, bottom = 116.dp),
+                contentPadding = PaddingValues(
+                    top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
+                    bottom = 116.dp
+                ),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -352,11 +368,15 @@ fun HistoryScreen(
                 }
             }
             LazyColumn(
+                state = historyListState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
+                    .padding(bottom = innerPadding.calculateBottomPadding())
                     .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(top = 10.dp, bottom = 116.dp),
+                contentPadding = PaddingValues(
+                    top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
+                    bottom = 116.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 listOf("Today", "This Week", "Earlier").forEach { label ->

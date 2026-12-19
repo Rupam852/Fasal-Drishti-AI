@@ -91,11 +91,13 @@ fun HomeScreen(
         label = "laserOffset"
     )
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val isScrolled = com.fasaldrishti.app.ui.components.rememberIsScrolled(listState)
+
     Scaffold(
         topBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.background,
-                modifier = Modifier.fillMaxWidth()
+            com.fasaldrishti.app.ui.components.ScrollAwareTopBar(
+                isScrolled = isScrolled
             ) {
                 Row(
                     modifier = Modifier
@@ -253,10 +255,16 @@ fun HomeScreen(
         }
     ) { innerPadding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 116.dp),
+                .padding(bottom = innerPadding.calculateBottomPadding()),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = (innerPadding.calculateTopPadding() - 6.dp).coerceAtLeast(0.dp),
+                bottom = 116.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             // 🌿 1. HERO SCI-FI SCANNER CARD
