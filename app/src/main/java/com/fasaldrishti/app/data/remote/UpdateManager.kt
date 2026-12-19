@@ -37,15 +37,7 @@ class UpdateManager(private val context: Context) {
             currentVersion = "v1.4.0",
             latestVersion = "v1.4.0",
             hasUpdate = false,
-            releaseNotes = """
-1. 🎯 New Radar Sprout App Icon: Structural SVG adaptive icon with full Android 13+ Material You monochrome phone theme support.
-2. 🌾 Instant Offline Crop Library: 100% fast native translation for 8 Indian languages (বাংলা, हिन्दी, मराठी, etc.) with zero AI loading delays.
-2. ⏰ Precision Hardware Reminders: AlarmManager with WakeLock ensures spray and inspection alerts ring on time on Android 14 & 15 even when app is closed.
-3. 🔄 Background Update Checker: WorkManager checks for new app releases every 1 hour in background and sends direct notification to the update screen.
-4. ✨ Modern Floating Dropdowns: Redesigned dropdowns across all screens with smooth 180° animated chevrons, floating rounded corners, and emerald checkmarks.
-5. 🔔 Smart Inactivity Re-Engagement: Automatically reminds farmers in their selected language if they haven't scanned crops in 5+ days, with auto-dismiss on scan.
-6. 🔋 Battery Optimization Helper: One-click card to whitelist background activity and prevent OS power-saving from killing alarms.
-            """.trimIndent()
+            releaseNotes = ""
         )
     )
     val updateInfo: StateFlow<AppUpdateInfo> = _updateInfo.asStateFlow()
@@ -122,16 +114,10 @@ class UpdateManager(private val context: Context) {
 
                     val isNewerAvailable = isVersionGreater(serverVer, normCurrentVer)
 
-                    val customNotes = json.optString("release_notes").ifBlank { json.optString("changelog") }
-                    val v130Highlights = """
-1. 🌾 Instant Offline Crop Library: 100% fast native translation for 8 Indian languages (বাংলা, हिन्दी, मराठी, etc.) without AI delay.
-2. ⏰ Precision Hardware Reminders: AlarmManager with WakeLock ensures spray and inspection alerts ring on time on Android 14 & 15.
-3. 🔄 1-Hour Background Update Worker: Checks for new app releases every 1 hour in background and sends direct notification to the update screen.
-4. ✨ Modern Floating Dropdowns: Redesigned dropdowns across all screens with smooth 180° animated chevrons and floating rounded corners.
-5. 🔔 Smart Inactivity Re-Engagement: Automatically reminds farmers in their selected language if they haven't scanned crops in 5+ days.
-6. 🔋 Battery Optimization Guide: One-click card to prevent OS power-saving from killing background reminders.
-                    """.trimIndent()
-                    val activeReleaseNotes = if (customNotes.isNotBlank()) customNotes else v130Highlights
+                    val activeReleaseNotes = json.optString("release_notes")
+                        .ifBlank { json.optString("changelog") }
+                        .ifBlank { json.optString("description") }
+                        .trim()
 
                     val result = if (isNewerAvailable) {
                         AppUpdateInfo(

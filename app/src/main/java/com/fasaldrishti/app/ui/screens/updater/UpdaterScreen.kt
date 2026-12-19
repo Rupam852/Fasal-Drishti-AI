@@ -39,6 +39,13 @@ fun UpdaterScreen(
     // Ensure back gesture / hardware back gracefully navigates back to Home
     androidx.activity.compose.BackHandler(onBack = onNavigateBack)
 
+    // Always fetch fresh release notes directly from the update check API on screen open
+    LaunchedEffect(Unit) {
+        if (!updateInfo.isChecking) {
+            updateManager.checkForUpdates(isAutoCheck = false)
+        }
+    }
+
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val isScrolled = com.fasaldrishti.app.ui.components.rememberIsScrolled(listState)
 
@@ -193,37 +200,70 @@ fun UpdaterScreen(
                 }
             }
 
-            // 2. RELEASE NOTES & VERSION HIGHLIGHTS
-            if (updateInfo.releaseNotes.isNotBlank()) {
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+            // 2. RELEASE NOTES (Strictly from Update Check API with steady min-height shimmer)
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 128.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp)
                     ) {
-                        Column(modifier = Modifier.padding(20.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = if (updateInfo.hasUpdate) Icons.Default.NewReleases else Icons.Default.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = if (updateInfo.hasUpdate) SolarGold else EmeraldPrimary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (updateInfo.hasUpdate) Icons.Default.NewReleases else Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = if (updateInfo.hasUpdate) SolarGold else EmeraldPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = if (updateInfo.hasUpdate) "What's New in ${updateInfo.latestVersion}" else "Release Notes",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        when {
+                            updateInfo.isChecking -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    com.fasaldrishti.app.ui.components.ShimmerBox(
+                                        modifier = Modifier.fillMaxWidth(0.95f).height(14.dp)
+                                    )
+                                    com.fasaldrishti.app.ui.components.ShimmerBox(
+                                        modifier = Modifier.fillMaxWidth(0.84f).height(14.dp)
+                                    )
+                                    com.fasaldrishti.app.ui.components.ShimmerBox(
+                                        modifier = Modifier.fillMaxWidth(0.90f).height(14.dp)
+                                    )
+                                    com.fasaldrishti.app.ui.components.ShimmerBox(
+                                        modifier = Modifier.fillMaxWidth(0.62f).height(14.dp)
+                                    )
+                                }
+                            }
+                            updateInfo.releaseNotes.isNotBlank() -> {
                                 Text(
-                                    text = if (updateInfo.hasUpdate) "What's New in ${updateInfo.latestVersion}" else "Version ${updateInfo.currentVersion} Features & Capabilities",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    text = updateInfo.releaseNotes,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        lineHeight = 22.sp,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                                    )
                                 )
                             }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = updateInfo.releaseNotes,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    lineHeight = 22.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                            else -> {
+                                Text(
+                                    text = "No release notes available right now. Check your internet and tap Check for Updates.",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        lineHeight = 19.sp,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f)
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                 }
