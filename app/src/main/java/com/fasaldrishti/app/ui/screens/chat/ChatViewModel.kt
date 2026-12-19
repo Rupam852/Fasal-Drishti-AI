@@ -65,7 +65,11 @@ class ChatViewModel(
     }
 
     fun initContext(context: String?) {
-        val cleanContext = context?.removePrefix("Condition: ")?.trim()
+        val cleanContext = context
+            ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
+            ?.replace("+", " ")
+            ?.removePrefix("Condition: ")
+            ?.trim()
         val sessionId = if (!cleanContext.isNullOrBlank()) {
             "plant_" + cleanContext.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(40)
         } else {
@@ -133,7 +137,7 @@ class ChatViewModel(
                 "வணக்கம் விவசாய தோழரே! 🙏 உங்கள் **$cleanContext** அறிக்கை ஏற்றப்பட்டது.\n\nநான் உங்களுக்கு உதவ முடியும்:\n• 🧪 சரியான மருந்து அளவு\n• 🌿 இயற்கை வைத்தியம்\n• ⏳ பயிர் மீட்கும் காலம்\n• 🌧️ தெளிக்கும் முன்னெச்சரிக்கைகள்\n\nநீங்கள் என்ன கேட்க விரும்புகிறீர்கள்?"
             }
             else -> {
-                "Namaste Kisan Bhai! 🙏 I have loaded your diagnostic report for **$cleanContext**.\n\nI can assist you specifically with:\n• 🧪 Exact fungicide / pesticide spray dosages per liter water\n• 🌿 Non-toxic organic & bio-remedies\n• ⏳ Pre-harvest interval (PHI) & recovery timeline\n• 🌧️ Weather-based spray precautions\n\nWhat would you like to know about this crop condition?"
+                "Hello Farmer! I have loaded your diagnostic report for **$cleanContext**.\n\nI can assist you specifically with:\n• Exact fungicide / pesticide spray dosages per liter water\n• Non-toxic organic & bio-remedies\n• Pre-harvest interval (PHI) & recovery timeline\n• Weather-based spray precautions\n\nWhat would you like to know about this crop condition?"
             }
         }
     }
@@ -151,7 +155,7 @@ class ChatViewModel(
                 "Namaste Kisan Bhai! 🌾 Main aapka 24x7 Digital Agronomist (Fasal Salahkar) hoon.\n\nMujhse puchein:\n• 🌿 Fasal bimari ka ilaj aur roktham\n• 🧪 NPK khad calculator aur mitti ki jaanch\n• 🌾 Mandi bhav aur kheti ke tips\n• 🏛️ PM-Kisan aur sarkari yojanaen\n\nAap mic 🎙️ dabakar bolkar bhi sawal puch sakte hain!"
             }
             else -> {
-                "Namaste Kisan Bhai! 🌾 I am your 24x7 Digital Agronomist (Fasal Salahkar).\n\nAsk me anything about:\n• 🌿 Crop disease diagnosis & prevention\n• 🧪 NPK fertilizer calculation & soil health\n• 🌾 Mandi rates & best harvest timings\n• 🏛️ PM-Kisan & government agriculture schemes\n\nYou can also tap the mic 🎙️ to ask queries in Hindi or your regional language!"
+                "Hello Farmer! I am your 24x7 Digital Agronomist (Fasal Drishti AI Advisor).\n\nAsk me anything about:\n• Crop disease diagnosis & prevention\n• NPK fertilizer calculation & soil health\n• Market rates & best harvest timings\n• PM-KISAN & government agriculture schemes\n\nYou can also tap the mic to ask queries in English or your regional language!"
             }
         }
     }

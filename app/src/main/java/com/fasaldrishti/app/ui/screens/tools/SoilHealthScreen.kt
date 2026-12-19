@@ -83,6 +83,10 @@ fun SoilHealthScreen(
     }
     var isTranslatingReport by remember { mutableStateOf(false) }
     var translatedInsight by remember { mutableStateOf<String?>(null) }
+    var translatedFertility by remember { mutableStateOf<String?>(null) }
+    var translatedPh by remember { mutableStateOf<String?>(null) }
+    var translatedCrops by remember { mutableStateOf<List<String>?>(null) }
+    var translatedTips by remember { mutableStateOf<List<String>?>(null) }
 
     var selectedSoil by remember { mutableStateOf(soilTypes[0]) }
     var nitrogenLevel by remember { mutableFloatStateOf(280f) } // kg/ha (Low: <280, Med: 280-560, High: >560)
@@ -445,18 +449,54 @@ fun SoilHealthScreen(
                                     onLanguageSelected = { newLang ->
                                         val prev = reportLang
                                         reportLang = newLang
-                                        val source = translatedInsight ?: result.rawAiInsight
-                                        if (appInstance != null && newLang != prev && source.isNotBlank() && !isTranslatingReport) {
+                                        if (newLang == com.fasaldrishti.app.data.local.AppLanguage.ENGLISH) {
+                                            translatedFertility = null
+                                            translatedPh = null
+                                            translatedCrops = null
+                                            translatedTips = null
+                                            translatedInsight = null
+                                        } else if (appInstance != null && newLang != prev && !isTranslatingReport) {
                                             isTranslatingReport = true
                                             coroutineScope.launch {
-                                                val trPrompt = "Translate this soil health diagnostic report strictly into ${newLang.englishName} only (keep bullets concise, preserve NPK/pH numbers):\n\n$source"
+                                                val cropsJoined = result.recommendedCrops.joinToString(" | ")
+                                                val tipsJoined = result.soilHealthTips.joinToString(" | ")
+                                                val trPrompt = """
+Translate this entire soil diagnostic report into ${newLang.englishName}. Use the EXACT local/native crop names commonly used by farmers speaking ${newLang.englishName}. Return ONLY valid JSON with these exact keys (no markdown fences):
+{
+  "fertility": "${result.fertilityScore}",
+  "ph": "${result.phStatus}",
+  "crops": "$cropsJoined",
+  "tips": "$tipsJoined",
+  "insight": "${result.rawAiInsight.replace("\"", "'").replace("\n", " ")}"
+}
+                                                """.trimIndent()
                                                 val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                     app = appInstance,
                                                     contextTitle = "Translate Soil Report",
                                                     prompt = trPrompt,
                                                     language = newLang.englishName
                                                 )
-                                                res.getOrNull()?.let { translatedInsight = it }
+                                                val raw = res.getOrNull().orEmpty()
+                                                try {
+                                                    val s = raw.indexOf('{')
+                                                    val e = raw.lastIndexOf('}')
+                                                    if (s != -1 && e > s) {
+                                                        val obj = org.json.JSONObject(raw.substring(s, e + 1))
+                                                        translatedFertility = obj.optString("fertility").takeIf { it.isNotBlank() }
+                                                        translatedPh = obj.optString("ph").takeIf { it.isNotBlank() }
+                                                        translatedCrops = obj.optString("crops")
+                                                            .split("|").map { it.trim() }.filter { it.isNotBlank() }
+                                                            .takeIf { it.isNotEmpty() }
+                                                        translatedTips = obj.optString("tips")
+                                                            .split("|").map { it.trim() }.filter { it.isNotBlank() }
+                                                            .takeIf { it.isNotEmpty() }
+                                                        translatedInsight = obj.optString("insight").takeIf { it.isNotBlank() }
+                                                    } else if (raw.isNotBlank()) {
+                                                        translatedInsight = raw
+                                                    }
+                                                } catch (_: Exception) {
+                                                    if (raw.isNotBlank()) translatedInsight = raw
+                                                }
                                                 isTranslatingReport = false
                                             }
                                         }
@@ -479,7 +519,7 @@ fun SoilHealthScreen(
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
                                         Text(text = "Fertility Index", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)))
-                                        Text(text = result.fertilityScore, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary))
+                                        Text(text = translatedFertility ?: result.fertilityScore, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary))
                                     }
                                 }
 
@@ -491,7 +531,7 @@ fun SoilHealthScreen(
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
                                         Text(text = "pH Category", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)))
-                                        Text(text = result.phStatus, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = Color(0xFF00E5FF)))
+                                        Text(text = translatedPh ?: result.phStatus, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = Color(0xFF00E5FF)))
                                     }
                                 }
                             }
@@ -500,17 +540,26 @@ fun SoilHealthScreen(
 
                             Text(text = "🌾 Best Recommended Crops:", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                             Spacer(modifier = Modifier.height(6.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                result.recommendedCrops.forEach { crop ->
+                            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                            androidx.compose.foundation.layout.FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                val displayCrops = translatedCrops ?: result.recommendedCrops
+                                displayCrops.forEachIndexed { idx, crop ->
+                                    val engCrop = result.recommendedCrops.getOrElse(idx) { crop }
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
                                         color = EmeraldPrimary.copy(alpha = 0.15f),
                                         border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.3f)),
-                                        modifier = Modifier.clickable { onNavigateToChat(crop) }
+                                        modifier = Modifier.clickable { onNavigateToChat(engCrop) }
                                     ) {
                                         Text(
                                             text = "🌱 $crop ↗",
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            maxLines = 1,
+                                            softWrap = false,
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontWeight = FontWeight.Bold,
                                                 color = EmeraldPrimary
@@ -524,7 +573,7 @@ fun SoilHealthScreen(
 
                             Text(text = "💡 Soil Enrichment Advisory:", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                             Spacer(modifier = Modifier.height(6.dp))
-                            result.soilHealthTips.forEach { tip ->
+                            (translatedTips ?: result.soilHealthTips).forEach { tip ->
                                 Text(text = "• $tip", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)))
                             }
 

@@ -7,14 +7,14 @@ sealed class Screen(val route: String) {
     object Home : Screen("home")
     object Scan : Screen("scan")
     object Analyzing : Screen("analyzing/{imagePath}") {
-        fun createRoute(imagePath: String) = "analyzing/${java.net.URLEncoder.encode(imagePath, "UTF-8")}"
+        fun createRoute(imagePath: String) = "analyzing/${java.net.URLEncoder.encode(imagePath, "UTF-8").replace("+", "%20")}"
     }
     object Result : Screen("result/{scanId}") {
         fun createRoute(scanId: String) = "result/$scanId"
     }
     object History : Screen("history")
     object Chat : Screen("chat?context={context}") {
-        fun createRoute(context: String? = null) = if (context != null) "chat?context=${java.net.URLEncoder.encode(context, "UTF-8")}" else "chat"
+        fun createRoute(context: String? = null) = if (context != null) "chat?context=${java.net.URLEncoder.encode(context, "UTF-8").replace("+", "%20")}" else "chat"
     }
     object Profile : Screen("profile")
     object Settings : Screen("settings")

@@ -865,7 +865,7 @@ fun ChatScreen(
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "🎯 AI Salahkar is providing targeted chemical dosages, organic remedies & recovery advice specifically for this diagnosis.",
+                                text = "AI Advisor is providing targeted chemical dosages, organic remedies & recovery advice specifically for this diagnosis.",
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                                     fontSize = 11.5.sp,
@@ -973,7 +973,7 @@ fun ChatScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "AI Salahkar is thinking...",
+                            text = "AI Advisor is thinking...",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
                                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
