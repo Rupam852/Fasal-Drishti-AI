@@ -165,31 +165,50 @@ fun ChatScreen(
     val totalItemsCount = (if (hasHeader) 1 else 0) + uiState.messages.size + (if (uiState.isAiTyping) 1 else 0)
     val lastItemIndex = maxOf(0, totalItemsCount - 1)
 
-    // 1. Initial Load / Re-entering screen: scroll straight to the bottom (latest message)
-    LaunchedEffect(uiState.currentSessionId, uiState.messages.isNotEmpty()) {
-        if (totalItemsCount > 0) {
-            kotlinx.coroutines.delay(120)
-            listState.scrollToItem(lastItemIndex)
-        }
-    }
+    // Track whether the screen has completed its initial load for this session
+    // so re-entering ChatScreen lands at the VERY BOTTOM (ChatGPT / Gemini style),
+    // while a brand-new live AI reply still scrolls smoothly to the START of the answer.
+    var prevMessageCount by remember(uiState.currentSessionId) { mutableIntStateOf(-1) }
 
-    // 2. Message sent or AI reply received or AI typing: smoothly scroll to bottom
-    LaunchedEffect(uiState.messages.size, uiState.isAiTyping) {
-        if (totalItemsCount > 0) {
+    // 1. Initial Load / Re-entering screen: jump straight to the very bottom of the latest message
+    LaunchedEffect(uiState.currentSessionId, uiState.messages.size) {
+        if (totalItemsCount == 0) return@LaunchedEffect
+
+        if (prevMessageCount == -1) {
+            // First load when opening/re-entering ChatScreen -> very bottom (scrollOffset = Int.MAX_VALUE)
+            kotlinx.coroutines.delay(90)
+            listState.scrollToItem(index = lastItemIndex, scrollOffset = Int.MAX_VALUE)
+            // Extra settling pass after markdown layout completes
+            kotlinx.coroutines.delay(180)
+            listState.scrollToItem(index = lastItemIndex, scrollOffset = Int.MAX_VALUE)
+        } else if (uiState.messages.size > prevMessageCount) {
+            val newestMsg = uiState.messages.lastOrNull()
             kotlinx.coroutines.delay(60)
-            listState.animateScrollToItem(lastItemIndex)
-            // Extra settling pass for long formatted markdown bubbles
-            kotlinx.coroutines.delay(240)
-            listState.scrollToItem(lastItemIndex)
+            if (newestMsg != null && !newestMsg.isUser) {
+                // Live new AI reply -> smoothly scroll to the START of the answer so farmer can read from top
+                listState.animateScrollToItem(index = lastItemIndex, scrollOffset = 0)
+            } else {
+                // User sent a message -> scroll straight to the bottom
+                listState.animateScrollToItem(index = lastItemIndex, scrollOffset = Int.MAX_VALUE)
+            }
+        }
+        prevMessageCount = uiState.messages.size
+    }
+
+    // 2. While AI is typing indicator appears: scroll to bottom so indicator is visible
+    LaunchedEffect(uiState.isAiTyping) {
+        if (uiState.isAiTyping && totalItemsCount > 0) {
+            kotlinx.coroutines.delay(60)
+            listState.animateScrollToItem(index = lastItemIndex, scrollOffset = Int.MAX_VALUE)
         }
     }
 
-    // 3. Keyboard Visibility (IME Insets): Auto-scroll so latest messages remain above keyboard
+    // 3. Keyboard Visibility (IME Insets): Keep latest message bottom above keyboard
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     LaunchedEffect(isImeVisible) {
         if (isImeVisible && totalItemsCount > 0) {
             kotlinx.coroutines.delay(120)
-            listState.animateScrollToItem(lastItemIndex)
+            listState.animateScrollToItem(index = lastItemIndex, scrollOffset = Int.MAX_VALUE)
         }
     }
 
@@ -449,13 +468,34 @@ fun ChatScreen(
             }
         },
         bottomBar = {
+            val chatBg = MaterialTheme.colorScheme.background
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp)
+                modifier = Modifier.fillMaxWidth()
             ) {
+                // Soft vertical fade scrim above quick-suggestion chips so messages
+                // dissolve smoothly instead of clipping along a hard invisible line.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(18.dp)
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    chatBg.copy(alpha = 0.72f),
+                                    chatBg.copy(alpha = 0.94f)
+                                )
+                            )
+                        )
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(chatBg.copy(alpha = 0.96f))
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp)
+                ) {
                 // Offline notice banner
                 AnimatedVisibility(visible = !isConnected) {
                     Surface(
@@ -682,7 +722,7 @@ fun ChatScreen(
                                     if (focusState.isFocused && totalItemsCount > 0) {
                                         coroutineScope.launch {
                                             kotlinx.coroutines.delay(220)
-                                            listState.animateScrollToItem(lastItemIndex)
+                                            listState.animateScrollToItem(index = lastItemIndex, scrollOffset = Int.MAX_VALUE)
                                         }
                                     }
                                 },
@@ -780,15 +820,19 @@ fun ChatScreen(
                     }
                 }
             }
+            }
         }
     ) { innerPadding ->
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding())
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
+            contentPadding = PaddingValues(
+                top = 4.dp,
+                bottom = innerPadding.calculateBottomPadding() + 12.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Pinned Consultation Banner (Plant Specific vs General Mode)
