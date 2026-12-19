@@ -11,28 +11,29 @@
 [![Cloudflare Workers AI](https://img.shields.io/badge/AI-Cloudflare%20Workers%20AI-F38020.svg)](https://developers.cloudflare.com/workers-ai/)
 [![NVIDIA NIM](https://img.shields.io/badge/AI-NVIDIA%20NIM%20Vision--LLM-76B900.svg)](https://www.nvidia.com/)
 
-**Fasal Drishti** (फसल दृष्टि) is a production-grade, state-of-the-art **Crop Disease Detection System with AI** engineered for Indian farmers and agronomists. It features **sub-100ms offline on-device leaf pathology classification** (quantized MobileNetV2 across 38+ crop disease classes), **4-engine cloud AI cascade** (Google Gemini, Groq LPU, Cloudflare Workers AI & NVIDIA NIM), **10-language voice assistance**, **ICAR-standard NPK fertilizer calculators**, **Live APMC Mandi Bhav with GPS detection**, **Soil Health Advisor**, **1-Tap PDF Prescriptions**, and **Sarkari Krishi Yojanaen**.
+**Fasal Drishti** (फसल दृष्टि) is a production-grade, state-of-the-art **Crop Disease Detection System with AI** engineered for Indian farmers and agronomists. It features **sub-100ms offline on-device leaf pathology classification** (quantized MobileNetV2 across 62 crop disease classes), **4-engine cloud AI cascade** (Google Gemini, Groq LPU, Cloudflare Workers AI & NVIDIA NIM), **AI Medicine Bottle Scanner**, **10-language voice assistance**, **ICAR-standard NPK fertilizer calculators**, **Live APMC Mandi Bhav with GPS detection**, **Soil Health Advisor**, **Smart Farm Reminders**, **1-Tap PDF Prescriptions**, **Dual Cloud Backup (100 MB Scans + 20 MB AI Data via Cloudflare Worker & Layerbase DB)**, and **Sarkari Krishi Yojanaen**.
 
 🌐 **Official Live Web Portal:** [https://fasaldrishti-ai.vercel.app](https://fasaldrishti-ai.vercel.app)  
 📱 **Direct APK Download:** [Latest Universal Release APK](https://github.com/Rupam852/Fasal-Drishti-AI/releases/latest)
 
 ---
 
-## 🌟 What's New in v1.3.0
+## 🌟 What's New in v1.4.0
 
+- ✨ **Material 3 Glass Design (Default ON) & Custom Lottie Animations**: Frosted glass top bars/cards with Google Material Expressive Lottie animations across scanners, PDF sharing, bug reports, cloud backup, updater, and empty states.
+- 💊 **AI Medicine / Pesticide Bottle Scanner**: Capture or pick a bottle label to extract active salt, 15L pump dosage, safe crops, and precautions with local history + PDF export.
+- ☁️ **Dual Cloud Backup (100 MB + 20 MB)**: WorkManager background sync for **100 MB Scan Media** (Supabase + Vercel/B2) and **20 MB AI Data** (AI Tool Reports, Chat Sessions & Farm Reminders via **Cloudflare Worker** + **Layerbase** 5.5K chunked Document DB).
+- 💬 **Manage AI Chat History**: Inspect General, Crop Consultation, and Soil Guide chat sessions individually — open any session to continue or delete specific chats.
+- ⏰ **Upgraded Farm Reminders**: Real `+1 Day` Snooze, `Paused (N)` filter chip, inline `Resume`, `Reschedule Date` dialog, Undo snackbar, and quick-add date chips.
+- 🐛 **Bug Report & Feature Demand**: In-app category selector + 3-step animated email drafter (`Preparing` ➔ `Drafting` ➔ `Opening`).
 - 🌐 **Official Web Portal on Vercel**: Real-time crop disease dataset catalog, clinical verification guidelines, theme switcher, and instant APK installation via QR code.
-- 📍 **GPS Auto-Detected Live Mandi Bhav**: Automatically detects farmer's state from GPS location with 1-tap state selector fallback when location is disabled.
-- 🧪 **Interactive Fertilizer & NPK Guide**: Question help dialog `(?)` with complete agronomy dosage instructions in 10 Indian languages.
-- 🌱 **Soil Health & pH Master Guide**: Comprehensive soil type, NPK index, and pH balance guide in all supported regional languages.
-- 🎨 **Refined Fluid UI**: Transparent, modern weather cards and zero visual clutter.
-- 🎙️ **Multi-Lingual Voice Assistant**: Clean STT & TTS integration with separated controls.
 
 ---
 
 ## ✨ Core Features & Architecture
 
 ### 1. 🧠 Dual-Tier Crop Disease Diagnosis
-- **Tier 1 (On-Device Edge AI)**: Fine-tuned MobileNetV2 (`224x224x3 RGB`, 38 PlantVillage classes + domain cohorts) executing locally via TensorFlow Lite & NNAPI hardware acceleration for instantaneous, sub-40ms offline diagnosis without internet connectivity.
+- **Tier 1 (On-Device Edge AI)**: Fine-tuned MobileNetV2 (`224x224x3 RGB`, 62 crop disease classes across PlantVillage + Rice & Wheat domain cohorts) executing locally via TensorFlow Lite & NNAPI hardware acceleration for instantaneous, sub-40ms offline diagnosis without internet connectivity.
 - **Tier 2 (Cloud Multimodal Reasoning)**: High-resolution foliar examination using a **4-engine Round-Robin AI cascade** (**Google Gemini**, **Groq LPU**, **Cloudflare Workers AI**, and **NVIDIA NIM**) with automatic failover and localized treatment prescriptions for complex pathological edge cases.
 
 ### 2. 🧪 Fertilizer & NPK Dosage Calculator

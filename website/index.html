@@ -158,7 +158,7 @@
 
           <div class="hero-metrics">
             <div>
-              <div class="metric-val">38+</div>
+              <div class="metric-val">62+</div>
               <div class="metric-lbl">Crop Disease Classes</div>
             </div>
             <div>
@@ -238,6 +238,22 @@
             <h3 class="card-title">Soil pH &amp; Sarkari Yojanaen</h3>
             <p class="card-text">Evaluates Soil Texture &amp; pH balance alongside quick eligibility guides for PM-Kisan, PMFBY Crop Insurance, and Kisan Credit Card.</p>
           </article>
+
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4l3 4v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-8l3-4V3z"/></svg>
+            </div>
+            <h3 class="card-title">AI Medicine Bottle Scanner</h3>
+            <p class="card-text">Scan pesticide or fungicide bottle labels to identify active salts, 15L pump dosage, target crops, and safety precautions offline-ready.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            </div>
+            <h3 class="card-title">Dual Cloud Backup (100MB + 20MB)</h3>
+            <p class="card-text">Automatic background sync for 100 MB scan media (Supabase) and 20 MB AI Tool Reports, Chat Sessions &amp; Farm Reminders (Cloudflare Worker + Layerbase DB).</p>
+          </article>
         </div>
       </div>
     </section>
@@ -283,17 +299,18 @@
             <span class="eyebrow">Model Transparency</span>
             <h2 class="section-title" style="text-align:left;">Trained on Curated Agronomic Datasets</h2>
             <p class="section-desc">
-              Offline classification covers 38+ PlantVillage pathology classes plus specialized Rice and Wheat cohorts. Inspect the exact training datasets and clinical verification guidelines before field application.
+              Offline classification covers 62 crop pathology classes across PlantVillage plus specialized Rice and Wheat cohorts. Inspect the exact training datasets and clinical verification guidelines before field application.
             </p>
             <div class="tech-tags">
               <span class="tech-tag">MobileNetV2 INT8</span>
               <span class="tech-tag">TensorFlow Lite</span>
               <span class="tech-tag">Google Gemini</span>
               <span class="tech-tag">Groq LPU</span>
-              <span class="tech-tag">Cloudflare AI</span>
+              <span class="tech-tag">Cloudflare Workers</span>
+              <span class="tech-tag">Layerbase DB</span>
               <span class="tech-tag">NVIDIA NIM</span>
               <span class="tech-tag">SQLite Room</span>
-              <span class="tech-tag">Jetpack Compose</span>
+              <span class="tech-tag">Material 3 Glass</span>
             </div>
             <button class="btn btn-primary trigger-dataset-modal" type="button">
               Inspect Model Datasets &amp; Limits
@@ -303,7 +320,7 @@
           <div class="advisory-mini">
             <h3>Offline &amp; Clinical Advisory</h3>
             <p style="color:var(--text-secondary);margin-bottom:10px;">
-              <strong>Offline Mode:</strong> Identifies only crop diseases present in the embedded 38-class dataset and may not guarantee 100% accuracy under poor lighting or novel infections.
+              <strong>Offline Mode:</strong> Identifies only crop diseases present in the embedded 62-class dataset and may not guarantee 100% accuracy under poor lighting or novel infections.
             </p>
             <p style="color:var(--text-secondary);">
               <strong>Online Verification:</strong> Always consult a certified agronomist or Krishi Vigyan Kendra (KVK) before applying chemical pesticides.
@@ -414,7 +431,7 @@
           <details open>
             <summary>Does Fasal Drishti work completely offline?</summary>
             <div class="faq-body">
-              Yes. The embedded 2.74 MB INT8 quantized MobileNetV2 TFLite model runs locally on your smartphone via Android NNAPI without internet for 38+ trained crop disease classes. Cloud verification with Gemini, Groq, Cloudflare Workers AI, and NVIDIA NIM is optional when online.
+              Yes. The embedded 2.74 MB INT8 quantized MobileNetV2 TFLite model runs locally on your smartphone via Android NNAPI without internet for 62 trained crop disease classes. Cloud verification with Gemini, Groq, Cloudflare Workers AI, and NVIDIA NIM is optional when online.
             </div>
           </details>
 
@@ -572,7 +589,7 @@
         </div>
 
         <div class="warn-box">
-          <strong>Offline Mode Notice:</strong> Offline TFLite diagnosis can only identify diseases present in the embedded 38-class dataset and does not guarantee 100% accuracy under poor lighting, occlusion, or novel field pathogens.
+          <strong>Offline Mode Notice:</strong> Offline TFLite diagnosis can only identify diseases present in the embedded 62-class dataset and does not guarantee 100% accuracy under poor lighting, occlusion, or novel field pathogens.
         </div>
         <div class="info-box">
           <strong>Online Verification Advisory:</strong> Even when using Gemini, Groq, Cloudflare, or NVIDIA NIM cloud verification, always consult a certified agricultural officer or Krishi Vigyan Kendra (KVK) before applying chemical pesticides.
