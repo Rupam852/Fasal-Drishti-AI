@@ -117,33 +117,44 @@ fun FasalBottomBar(
                     modifier = Modifier.weight(1f)
                 )
 
-                // Center slot for structured inline Scan button
-                Box(
+                // Center Scan tab — soft, eye-comfortable tonal pill aligned with the 4 sibling tabs
+                Column(
                     modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .size(50.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            if (isDark) Color(0xFF0E2A20) else Color(0xFF0F172A)
-                        )
-                        .border(
-                            width = 1.2.dp,
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    EmeraldPrimary.copy(alpha = 0.85f),
-                                    if (isDark) Color.White.copy(alpha = 0.25f) else EmeraldPrimary.copy(alpha = 0.4f)
-                                )
-                            ),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        .clickable { onScanClick() },
-                    contentAlignment = Alignment.Center
+                        .weight(1f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable { onScanClick() }
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.CenterFocusStrong,
-                        contentDescription = "Scan Crop",
-                        tint = if (isDark) Color(0xFFECFDF5) else Color.White,
-                        modifier = Modifier.size(24.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(width = 44.dp, height = 32.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                EmeraldPrimary.copy(alpha = if (isDark) 0.14f else 0.11f)
+                            )
+                            .border(
+                                width = 0.9.dp,
+                                color = EmeraldPrimary.copy(alpha = if (isDark) 0.28f else 0.26f),
+                                shape = RoundedCornerShape(12.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CenterFocusStrong,
+                            contentDescription = strings.navScan,
+                            tint = if (isDark) Color(0xFFA7F3D0) else Color(0xFF047857),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = strings.navScan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isDark) Color(0xFFA7F3D0).copy(alpha = 0.9f) else Color(0xFF047857),
+                        maxLines = 1
                     )
                 }
 
