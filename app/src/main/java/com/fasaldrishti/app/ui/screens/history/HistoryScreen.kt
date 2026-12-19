@@ -181,8 +181,10 @@ fun HistoryScreen(
 
     val historyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val historyListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val toolHistoryGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val toolHistoryListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val isHistoryScrolled = when {
+        selectedTab == 1 && isGridView -> com.fasaldrishti.app.ui.components.rememberIsScrolled(toolHistoryGridState)
         selectedTab == 1 -> com.fasaldrishti.app.ui.components.rememberIsScrolled(toolHistoryListState)
         isGridView -> com.fasaldrishti.app.ui.components.rememberIsScrolled(historyGridState)
         else -> com.fasaldrishti.app.ui.components.rememberIsScrolled(historyListState)
@@ -224,18 +226,16 @@ fun HistoryScreen(
                         )
                     )
 
-                    if (selectedTab == 0) {
-                        IconButton(
-                            onClick = { viewModel.toggleViewMode() },
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                                contentDescription = "Toggle Layout",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                    IconButton(
+                        onClick = { viewModel.toggleViewMode() },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                            contentDescription = "Toggle Layout",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
 
@@ -445,65 +445,116 @@ fun HistoryScreen(
                         }
                     }
                 }
-                LazyColumn(
-                    state = toolHistoryListState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = innerPadding.calculateBottomPadding())
-                        .padding(horizontal = 20.dp),
-                    contentPadding = PaddingValues(
-                        top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
-                        bottom = 116.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    listOf("Today", "This Week", "Earlier").forEach { label ->
-                        val groupItems = groupedTools[label].orEmpty()
-                        if (groupItems.isNotEmpty()) {
-                            item(key = "tool_hdr_$label") {
-                                Text(
-                                    text = label.uppercase(),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.8.sp,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                    ),
-                                    modifier = Modifier.padding(top = 6.dp, start = 4.dp)
-                                )
+                val handleCopyTool: (com.fasaldrishti.app.data.local.ToolReportRecord) -> Unit = { report ->
+                    com.fasaldrishti.app.util.ToolReportExporter.copyReport(
+                        context, report.title, report.subtitle, report.fullContent
+                    )
+                }
+                val handleShareTool: (com.fasaldrishti.app.data.local.ToolReportRecord) -> Unit = { report ->
+                    com.fasaldrishti.app.util.ToolReportExporter.shareText(
+                        context, report.title, report.subtitle, report.fullContent
+                    )
+                }
+                val handlePdfTool: (com.fasaldrishti.app.data.local.ToolReportRecord) -> Unit = { report ->
+                    com.fasaldrishti.app.util.ToolReportExporter.generateAndSharePdf(
+                        context, report
+                    )
+                }
+                val handleDeleteTool: (com.fasaldrishti.app.data.local.ToolReportRecord) -> Unit = { report ->
+                    toolHistoryManager.deleteReport(report.id)
+                    scope.launch {
+                        val res = snackbarHostState.showSnackbar(
+                            message = "Deleted ${report.toolType.chipLabel} report",
+                            actionLabel = "UNDO",
+                            duration = SnackbarDuration.Short
+                        )
+                        if (res == SnackbarResult.ActionPerformed) {
+                            toolHistoryManager.restoreReport(report)
+                        }
+                    }
+                }
+                if (isGridView) {
+                    LazyVerticalGrid(
+                        state = toolHistoryGridState,
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = innerPadding.calculateBottomPadding())
+                            .padding(horizontal = 20.dp),
+                        contentPadding = PaddingValues(
+                            top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
+                            bottom = 116.dp
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        listOf("Today", "This Week", "Earlier").forEach { label ->
+                            val groupItems = groupedTools[label].orEmpty()
+                            if (groupItems.isNotEmpty()) {
+                                item(
+                                    key = "tool_grid_hdr_$label",
+                                    span = { GridItemSpan(maxLineSpan) }
+                                ) {
+                                    Text(
+                                        text = label.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.8.sp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                        ),
+                                        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp, start = 4.dp)
+                                    )
+                                }
+                                items(groupItems, key = { it.id }) { report ->
+                                    ToolHistoryGridCard(
+                                        report = report,
+                                        onClick = { selectedToolReportDetail = report },
+                                        onCopy = { handleCopyTool(report) },
+                                        onShare = { handleShareTool(report) },
+                                        onDownloadPdf = { handlePdfTool(report) },
+                                        onDelete = { handleDeleteTool(report) }
+                                    )
+                                }
                             }
-                            items(groupItems, key = { it.id }) { report ->
-                                ToolHistoryCard(
-                                    report = report,
-                                    onClick = { selectedToolReportDetail = report },
-                                    onCopy = {
-                                        com.fasaldrishti.app.util.ToolReportExporter.copyReport(
-                                            context, report.title, report.subtitle, report.fullContent
-                                        )
-                                    },
-                                    onShare = {
-                                        com.fasaldrishti.app.util.ToolReportExporter.shareText(
-                                            context, report.title, report.subtitle, report.fullContent
-                                        )
-                                    },
-                                    onDownloadPdf = {
-                                        com.fasaldrishti.app.util.ToolReportExporter.generateAndSharePdf(
-                                            context, report
-                                        )
-                                    },
-                                    onDelete = {
-                                        toolHistoryManager.deleteReport(report.id)
-                                        scope.launch {
-                                            val res = snackbarHostState.showSnackbar(
-                                                message = "Deleted ${report.toolType.chipLabel} report",
-                                                actionLabel = "UNDO",
-                                                duration = SnackbarDuration.Short
-                                            )
-                                            if (res == SnackbarResult.ActionPerformed) {
-                                                toolHistoryManager.restoreReport(report)
-                                            }
-                                        }
-                                    }
-                                )
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        state = toolHistoryListState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = innerPadding.calculateBottomPadding())
+                            .padding(horizontal = 20.dp),
+                        contentPadding = PaddingValues(
+                            top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
+                            bottom = 116.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        listOf("Today", "This Week", "Earlier").forEach { label ->
+                            val groupItems = groupedTools[label].orEmpty()
+                            if (groupItems.isNotEmpty()) {
+                                item(key = "tool_hdr_$label") {
+                                    Text(
+                                        text = label.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.8.sp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                        ),
+                                        modifier = Modifier.padding(top = 6.dp, start = 4.dp)
+                                    )
+                                }
+                                items(groupItems, key = { it.id }) { report ->
+                                    ToolHistoryCard(
+                                        report = report,
+                                        onClick = { selectedToolReportDetail = report },
+                                        onCopy = { handleCopyTool(report) },
+                                        onShare = { handleShareTool(report) },
+                                        onDownloadPdf = { handlePdfTool(report) },
+                                        onDelete = { handleDeleteTool(report) }
+                                    )
+                                }
                             }
                         }
                     }
@@ -1112,6 +1163,184 @@ private fun HistoryListCard(
 }
 
 @Composable
+private fun toolVisualStyle(toolType: com.fasaldrishti.app.data.local.ToolReportType): Pair<androidx.compose.ui.graphics.vector.ImageVector, Color> =
+    when (toolType) {
+        com.fasaldrishti.app.data.local.ToolReportType.MANDI -> Icons.Default.TrendingUp to Color(0xFF0EA5E9)
+        com.fasaldrishti.app.data.local.ToolReportType.GOVT_SCHEMES -> Icons.Default.AccountBalance to Color(0xFFF59E0B)
+        com.fasaldrishti.app.data.local.ToolReportType.SOIL_HEALTH -> Icons.Default.Grass to EmeraldPrimary
+        com.fasaldrishti.app.data.local.ToolReportType.MEDICINE_SCANNER -> Icons.Default.Medication to Color(0xFF8B5CF6)
+    }
+
+private fun extractToolPreview(fullContent: String): String =
+    fullContent
+        .replace("**", "")
+        .replace("*", "")
+        .replace("#", "")
+        .lineSequence()
+        .map { it.trim().trimStart('•', '-', ' ') }
+        .firstOrNull { it.isNotBlank() }
+        .orEmpty()
+
+@Composable
+private fun ToolReportActionsMenu(
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+    onDownloadPdf: () -> Unit,
+    onDelete: () -> Unit,
+    buttonSize: androidx.compose.ui.unit.Dp = 34.dp
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { menuExpanded = true },
+            modifier = Modifier.size(buttonSize)
+        ) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = "More actions",
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false },
+            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+        ) {
+            DropdownMenuItem(
+                text = { Text("Copy") },
+                leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                onClick = { menuExpanded = false; onCopy() }
+            )
+            DropdownMenuItem(
+                text = { Text("Share") },
+                leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                onClick = { menuExpanded = false; onShare() }
+            )
+            DropdownMenuItem(
+                text = { Text("Download PDF") },
+                leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                onClick = { menuExpanded = false; onDownloadPdf() }
+            )
+            DropdownMenuItem(
+                text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                leadingIcon = { Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp)) },
+                onClick = { menuExpanded = false; onDelete() }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolHistoryGridCard(
+    report: com.fasaldrishti.app.data.local.ToolReportRecord,
+    onClick: () -> Unit,
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+    onDownloadPdf: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val (icon, tint) = toolVisualStyle(report.toolType)
+    val preview = remember(report.fullContent) { extractToolPreview(report.fullContent) }
+    val timeLabel = remember(report.timestamp) {
+        com.fasaldrishti.app.ui.components.formatSavedTimestamp(report.timestamp)
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(tint.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                ToolReportActionsMenu(
+                    onCopy = onCopy,
+                    onShare = onShare,
+                    onDownloadPdf = onDownloadPdf,
+                    onDelete = onDelete,
+                    buttonSize = 28.dp
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = tint.copy(alpha = 0.14f)
+            ) {
+                Text(
+                    text = report.toolType.chipLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = tint,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp
+                    ),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = report.title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp
+                ),
+                maxLines = 2,
+                minLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = preview.ifBlank { report.subtitle },
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp
+                ),
+                maxLines = 2,
+                minLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = timeLabel,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                    fontSize = 10.sp
+                ),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
 private fun ToolHistoryCard(
     report: com.fasaldrishti.app.data.local.ToolReportRecord,
     onClick: () -> Unit,
@@ -1120,22 +1349,8 @@ private fun ToolHistoryCard(
     onDownloadPdf: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val (icon, tint) = when (report.toolType) {
-        com.fasaldrishti.app.data.local.ToolReportType.MANDI -> Icons.Default.TrendingUp to Color(0xFF0EA5E9)
-        com.fasaldrishti.app.data.local.ToolReportType.GOVT_SCHEMES -> Icons.Default.AccountBalance to Color(0xFFF59E0B)
-        com.fasaldrishti.app.data.local.ToolReportType.SOIL_HEALTH -> Icons.Default.Grass to EmeraldPrimary
-        com.fasaldrishti.app.data.local.ToolReportType.MEDICINE_SCANNER -> Icons.Default.Medication to Color(0xFF8B5CF6)
-    }
-    val preview = remember(report.fullContent) {
-        report.fullContent
-            .replace("**", "")
-            .replace("*", "")
-            .replace("#", "")
-            .lineSequence()
-            .map { it.trim().trimStart('•', '-', ' ') }
-            .firstOrNull { it.isNotBlank() }
-            .orEmpty()
-    }
+    val (icon, tint) = toolVisualStyle(report.toolType)
+    val preview = remember(report.fullContent) { extractToolPreview(report.fullContent) }
     val timeLabel = remember(report.timestamp) {
         com.fasaldrishti.app.ui.components.formatSavedTimestamp(report.timestamp)
     }
@@ -1215,46 +1430,12 @@ private fun ToolHistoryCard(
                     )
                 }
             }
-            var menuExpanded by remember { mutableStateOf(false) }
-            Box {
-                IconButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "More actions",
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    modifier = Modifier.background(MaterialTheme.colorScheme.surface)
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Copy") },
-                        leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        onClick = { menuExpanded = false; onCopy() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Share") },
-                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        onClick = { menuExpanded = false; onShare() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Download PDF") },
-                        leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        onClick = { menuExpanded = false; onDownloadPdf() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
-                        leadingIcon = { Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp)) },
-                        onClick = { menuExpanded = false; onDelete() }
-                    )
-                }
-            }
+            ToolReportActionsMenu(
+                onCopy = onCopy,
+                onShare = onShare,
+                onDownloadPdf = onDownloadPdf,
+                onDelete = onDelete
+            )
         }
     }
 }
