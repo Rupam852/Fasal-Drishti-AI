@@ -1145,7 +1145,7 @@ fun ResultScreen(
                                         }
                                         if (pdfFile != null) {
                                             pdfShareStage = "READY"
-                                            kotlinx.coroutines.delay(380)
+                                            kotlinx.coroutines.delay(950)
                                             pdfShareStage = null
                                             com.fasaldrishti.app.util.PdfPrescriptionGenerator.sharePrescription(context, pdfFile)
                                         } else {

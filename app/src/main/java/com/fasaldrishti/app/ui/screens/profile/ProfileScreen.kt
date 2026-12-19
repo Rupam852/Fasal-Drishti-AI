@@ -88,7 +88,7 @@ fun ProfileScreen(
                 showBugReportDialog = false
                 bugReportScope.launch {
                     reportProgressStage = "PREPARING"
-                    kotlinx.coroutines.delay(420)
+                    kotlinx.coroutines.delay(700)
 
                     reportProgressStage = "DRAFTING"
                     val isFeature = category.contains("Feature", ignoreCase = true)
@@ -110,10 +110,10 @@ fun ProfileScreen(
                         appendLine("Android OS: ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT})")
                         appendLine("User: $userLine")
                     }
-                    kotlinx.coroutines.delay(450)
+                    kotlinx.coroutines.delay(700)
 
                     reportProgressStage = "OPENING"
-                    kotlinx.coroutines.delay(380)
+                    kotlinx.coroutines.delay(1100)
                     reportProgressStage = null
 
                     val mailUri = android.net.Uri.parse(
