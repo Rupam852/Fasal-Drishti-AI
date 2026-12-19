@@ -26,6 +26,10 @@ object SmartAiHelper {
         imageFile: File? = null,
         useRawVisionPrompt: Boolean = false
     ): Result<String> = withContext(Dispatchers.IO) {
+        // Fail fast when offline so the user doesn't wait 15–30s across 4 provider timeouts.
+        if (!app.networkMonitor.isConnected.value) {
+            return@withContext Result.failure(Exception("No internet connection. Please connect and try again."))
+        }
         val b64 = imageFile?.takeIf { it.exists() }?.let { encodeImage(it) }
         val baseOrder = AiLoadBalancer.nextOrder()
         // For image requests skip text-only NVIDIA; for raw non-crop vision prompts (e.g. medicine label)

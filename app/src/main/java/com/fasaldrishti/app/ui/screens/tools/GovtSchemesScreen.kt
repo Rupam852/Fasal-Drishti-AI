@@ -374,11 +374,18 @@ fun GovtSchemesScreen(
                                                 prompt = trPrompt,
                                                 language = newLang.englishName
                                             )
-                                            res.getOrNull()?.let { translated ->
+                                            val translated = res.getOrNull()
+                                            if (!translated.isNullOrBlank()) {
                                                 schemeMatchedText = translated
                                                 schemeSavedId?.let { id ->
                                                     toolHistoryManager.updateLatestContent(id, translated, newLang.englishName)
                                                 }
+                                            } else {
+                                                android.widget.Toast.makeText(
+                                                    context,
+                                                    res.exceptionOrNull()?.message ?: "Translation unavailable offline",
+                                                    android.widget.Toast.LENGTH_SHORT
+                                                ).show()
                                             }
                                             isSchemeMatching = false
                                         }
@@ -470,7 +477,13 @@ fun GovtSchemesScreen(
                                                 schemeSavedSubtitle = saved.subtitle
                                                 schemeSavedTimestamp = saved.timestamp
                                             } else {
-                                                schemeMatchedText = "Unable to match schemes right now. Check internet and retry."
+                                                val msg = res.exceptionOrNull()?.message
+                                                    ?: "Unable to match schemes right now. Check internet and retry."
+                                                if (!schemeMatchedText.isNullOrBlank()) {
+                                                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                                } else {
+                                                    schemeMatchedText = msg
+                                                }
                                             }
                                             isSchemeMatching = false
                                         }

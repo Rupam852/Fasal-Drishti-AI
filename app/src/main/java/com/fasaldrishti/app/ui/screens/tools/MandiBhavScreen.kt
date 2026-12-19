@@ -662,11 +662,18 @@ fun MandiBhavScreen(
                                                                                         language = lang.englishName
                                                                                     )
                                                                                     if (reqId == advisorRequestId) {
-                                                                                        res.getOrNull()?.let { translated ->
+                                                                                        val translated = res.getOrNull()
+                                                                                        if (!translated.isNullOrBlank()) {
                                                                                             advisorReply = translated
                                                                                             advisorSavedId?.let { id ->
                                                                                                 toolHistoryManager.updateLatestContent(id, translated, lang.englishName)
                                                                                             }
+                                                                                        } else {
+                                                                                            android.widget.Toast.makeText(
+                                                                                                context,
+                                                                                                res.exceptionOrNull()?.message ?: "Translation unavailable offline",
+                                                                                                android.widget.Toast.LENGTH_SHORT
+                                                                                            ).show()
                                                                                         }
                                                                                         isAdvisorLoading = false
                                                                                     }
@@ -760,7 +767,13 @@ fun MandiBhavScreen(
                                                             advisorSavedSubtitle = saved.subtitle
                                                             advisorSavedTimestamp = saved.timestamp
                                                         } else {
-                                                            advisorReply = "Unable to get live profit advice right now."
+                                                            val msg = res.exceptionOrNull()?.message
+                                                                ?: "Unable to get live profit advice right now."
+                                                            if (!advisorReply.isNullOrBlank()) {
+                                                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                                            } else {
+                                                                advisorReply = msg
+                                                            }
                                                         }
                                                         isAdvisorLoading = false
                                                     }
