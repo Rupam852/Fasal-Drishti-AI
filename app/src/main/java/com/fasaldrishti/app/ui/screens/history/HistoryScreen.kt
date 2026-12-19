@@ -307,7 +307,7 @@ fun HistoryScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
                     .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(top = 10.dp, bottom = 100.dp),
+                contentPadding = PaddingValues(top = 10.dp, bottom = 116.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -356,7 +356,7 @@ fun HistoryScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
                     .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(top = 10.dp, bottom = 100.dp),
+                contentPadding = PaddingValues(top = 10.dp, bottom = 116.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 listOf("Today", "This Week", "Earlier").forEach { label ->
