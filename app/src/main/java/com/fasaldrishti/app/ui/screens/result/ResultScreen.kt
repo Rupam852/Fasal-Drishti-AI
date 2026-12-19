@@ -745,6 +745,76 @@ fun ResultScreen(
                         }
                     }
 
+                    // 4. ACTIONABLE ACCORDION DOSSIERS
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (scan.isVerified) EmeraldPrimary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (scan.isVerified) EmeraldPrimary.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (scan.isVerified) Icons.Default.Verified else Icons.Default.OfflineBolt,
+                                        contentDescription = null,
+                                        tint = if (scan.isVerified) EmeraldPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = if (scan.isVerified) {
+                                            strings.verifiedRxBadge
+                                        } else {
+                                            strings.offlineRxBadge
+                                        },
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.5.sp,
+                                            color = if (scan.isVerified) EmeraldPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
+                                        )
+                                    )
+                                }
+                            }
+
+                            AccordionCard(
+                                title = strings.resultSymptoms,
+                                icon = Icons.Default.Coronavirus,
+                                content = effectiveSymptoms,
+                                initiallyExpanded = true,
+                                accentColor = CrimsonCoral
+                            )
+
+                            AccordionCard(
+                                title = strings.resultChemicalTreatment,
+                                icon = Icons.Default.Science,
+                                content = effectiveTreatment,
+                                initiallyExpanded = true,
+                                accentColor = SolarGold
+                            )
+
+                            AccordionCard(
+                                title = strings.resultOrganicSolution,
+                                icon = Icons.Default.Shield,
+                                content = effectivePrevention,
+                                initiallyExpanded = false,
+                                accentColor = EmeraldPrimary
+                            )
+                        }
+                    }
+
                     // 2.9 AI SPREAD RISK PREDICTOR & AUTO SPRAY PLANNER
                     if (!scan.severity.equals("None", ignoreCase = true) && !scan.severity.equals("Invalid", ignoreCase = true)) {
                         item {
@@ -974,79 +1044,6 @@ fun ResultScreen(
                         }
                     }
 
-                    // 3. ASK AI KRISHI DOCTOR BANNER (NVIDIA NIM)
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .glassAwareShadow(8.dp, RoundedCornerShape(24.dp), spotColor = EmeraldPrimary.copy(alpha = 0.35f))
-                                .clip(RoundedCornerShape(24.dp))
-                                .clickable {
-                                    val contextMsg = "Condition: $effectiveDiseaseName (${(scan.confidence * 100).toInt()}% confidence, Severity: ${scan.severity})"
-                                    onNavigateToChat(contextMsg)
-                                },
-                            shape = RoundedCornerShape(24.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            border = BorderStroke(1.5.dp, EmeraldPrimary.copy(alpha = 0.5f))
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(18.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(46.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                brush = Brush.radialGradient(listOf(EmeraldPrimary, EmeraldDark))
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Psychology,
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(26.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(14.dp))
-                                    Column {
-                                        Text(
-                                            text = strings.resultConsultAiDoctor,
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 15.sp,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        )
-                                        Text(
-                                            text = "Get exact spray doses & custom remedies",
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                                                fontSize = 12.sp
-                                            )
-                                        )
-                                    }
-                                }
-
-                                Icon(
-                                    imageVector = Icons.Default.ChatBubble,
-                                    contentDescription = null,
-                                    tint = EmeraldPrimary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                        }
-                    }
-
                     // 3.5 ONE-TAP PDF PRESCRIPTION & WHATSAPP SHARE CARD
                     item {
                         Card(
@@ -1240,75 +1237,79 @@ fun ResultScreen(
                         }
                     }
 
-                    // 4. ACTIONABLE ACCORDION DOSSIERS
+                    // 3. ASK AI KRISHI DOCTOR BANNER (NVIDIA NIM)
                     item {
-                        Column(
+                        Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                                .padding(horizontal = 20.dp)
+                                .glassAwareShadow(8.dp, RoundedCornerShape(24.dp), spotColor = EmeraldPrimary.copy(alpha = 0.35f))
+                                .clip(RoundedCornerShape(24.dp))
+                                .clickable {
+                                    val contextMsg = "Condition: $effectiveDiseaseName (${(scan.confidence * 100).toInt()}% confidence, Severity: ${scan.severity})"
+                                    onNavigateToChat(contextMsg)
+                                },
+                            shape = RoundedCornerShape(24.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            border = BorderStroke(1.5.dp, EmeraldPrimary.copy(alpha = 0.5f))
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (scan.isVerified) EmeraldPrimary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (scan.isVerified) EmeraldPrimary.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                                )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(18.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = if (scan.isVerified) Icons.Default.Verified else Icons.Default.OfflineBolt,
-                                        contentDescription = null,
-                                        tint = if (scan.isVerified) EmeraldPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = if (scan.isVerified) {
-                                            strings.verifiedRxBadge
-                                        } else {
-                                            strings.offlineRxBadge
-                                        },
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 11.5.sp,
-                                            color = if (scan.isVerified) EmeraldPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(46.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                brush = Brush.radialGradient(listOf(EmeraldPrimary, EmeraldDark))
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Psychology,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(26.dp)
                                         )
-                                    )
+                                    }
+                                    Spacer(modifier = Modifier.width(14.dp))
+                                    Column {
+                                        Text(
+                                            text = strings.resultConsultAiDoctor,
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        )
+                                        Text(
+                                            text = "Get exact spray doses & custom remedies",
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                                fontSize = 12.sp
+                                            )
+                                        )
+                                    }
                                 }
+
+                                Icon(
+                                    imageVector = Icons.Default.ChatBubble,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(24.dp)
+                                )
                             }
-
-                            AccordionCard(
-                                title = strings.resultSymptoms,
-                                icon = Icons.Default.Coronavirus,
-                                content = effectiveSymptoms,
-                                initiallyExpanded = true,
-                                accentColor = CrimsonCoral
-                            )
-
-                            AccordionCard(
-                                title = strings.resultChemicalTreatment,
-                                icon = Icons.Default.Science,
-                                content = effectiveTreatment,
-                                initiallyExpanded = true,
-                                accentColor = SolarGold
-                            )
-
-                            AccordionCard(
-                                title = strings.resultOrganicSolution,
-                                icon = Icons.Default.Shield,
-                                content = effectivePrevention,
-                                initiallyExpanded = false,
-                                accentColor = EmeraldPrimary
-                            )
                         }
                     }
+
                 }
             }
         }
