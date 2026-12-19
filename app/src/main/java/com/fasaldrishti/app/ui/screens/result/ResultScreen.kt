@@ -1605,6 +1605,7 @@ fun ResultScreen(
         if (uiState.showKeepDialog && uiState.pendingVerifiedRecord != null) {
             AlertDialog(
                 onDismissRequest = { viewModel.dismissKeepDialog() },
+                containerColor = MaterialTheme.colorScheme.surface,
                 title = {
                     Text(
                         text = strings.verifiedKeepTitle,
@@ -1641,6 +1642,7 @@ fun ResultScreen(
         if (showSettingsDisabledDialog) {
             AlertDialog(
                 onDismissRequest = { showSettingsDisabledDialog = false },
+                containerColor = MaterialTheme.colorScheme.surface,
                 title = {
                     Text(
                         text = strings.verificationDisabledTitle,
@@ -1678,6 +1680,7 @@ fun ResultScreen(
         if (showOfflineNoticeDialog) {
             AlertDialog(
                 onDismissRequest = { showOfflineNoticeDialog = false },
+                containerColor = MaterialTheme.colorScheme.surface,
                 title = {
                     Text(
                         text = strings.offlineNoticeTitle,
@@ -1705,6 +1708,7 @@ fun ResultScreen(
         if (uiState.verificationError != null) {
             AlertDialog(
                 onDismissRequest = { viewModel.clearVerificationError() },
+                containerColor = MaterialTheme.colorScheme.surface,
                 title = {
                     Text(
                         text = "Verification Notice",

@@ -254,7 +254,19 @@ fun FertilizerCalculatorScreen(
                         ) {
                             OutlinedTextField(
                                 value = areaInput,
-                                onValueChange = { areaInput = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                                onValueChange = { raw ->
+                                    val filtered = buildString {
+                                        var seenDot = false
+                                        for (ch in raw) {
+                                            if (ch.isDigit()) append(ch)
+                                            else if (ch == '.' && !seenDot) {
+                                                seenDot = true
+                                                append(ch)
+                                            }
+                                        }
+                                    }
+                                    areaInput = filtered
+                                },
                                 label = { Text("Area Size") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,

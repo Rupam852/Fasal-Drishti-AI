@@ -324,8 +324,8 @@ private fun InteractiveFlowchartSimulator(
                         style = Stroke(width = strokeW, cap = StrokeCap.Round)
                     )
 
-                    // Arrowhead at (endX, endY)
-                    val angle = atan2((endY - midY).toDouble(), (endX - endX).toDouble())
+                    // Arrowhead at (endX, endY) — cubic ends vertically from (endX, midY)
+                    val angle = atan2((endY - midY).toDouble(), 0.0)
                     val arrowLen = 10f * scale
                     val p1 = Offset(
                         (endX - arrowLen * cos(angle - 0.5)).toFloat(),

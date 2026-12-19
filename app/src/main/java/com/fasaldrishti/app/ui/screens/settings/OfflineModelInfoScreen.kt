@@ -359,7 +359,8 @@ fun OfflineModelInfoScreen(
 
                         DropdownMenu(
                             expanded = showLanguageMenu,
-                            onDismissRequest = { showLanguageMenu = false }
+                            onDismissRequest = { showLanguageMenu = false },
+                            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
                         ) {
                             AppLanguage.entries.forEach { langOption ->
                                 DropdownMenuItem(

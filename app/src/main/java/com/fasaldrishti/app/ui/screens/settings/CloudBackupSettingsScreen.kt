@@ -754,6 +754,7 @@ fun CloudBackupSettingsScreen(
     if (showGuestAlert) {
         AlertDialog(
             onDismissRequest = { showGuestAlert = false },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Sign In Required") },
             text = {
                 Text("Cloud backup ties your 100 MB storage to your Google or GitHub account so your scans can be restored after reinstalling the app.")
@@ -780,6 +781,7 @@ fun CloudBackupSettingsScreen(
     itemPendingDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { itemPendingDelete = null },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Delete Backed-Up Scan?") },
             text = {
                 Text("Choose whether to remove \"${target.cropName} — ${target.diseaseName}\" only from the cloud (frees quota and won't re-upload) or from both Cloud and Phone.")

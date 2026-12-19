@@ -990,7 +990,8 @@ fun AiConfigScreen(
                                 )
                                 ExposedDropdownMenu(
                                     expanded = groqDropdownExpanded,
-                                    onDismissRequest = { groqDropdownExpanded = false }
+                                    onDismissRequest = { groqDropdownExpanded = false },
+                                    modifier = Modifier.background(MaterialTheme.colorScheme.surface)
                                 ) {
                                     AiConfigManager.AVAILABLE_GROQ_MODELS.forEach { model ->
                                         DropdownMenuItem(

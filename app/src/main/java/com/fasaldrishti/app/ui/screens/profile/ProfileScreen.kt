@@ -79,6 +79,7 @@ fun ProfileScreen(
     if (showTermsDialog) {
         AlertDialog(
             onDismissRequest = { showTermsDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -141,6 +142,7 @@ fun ProfileScreen(
     if (showPrivacyDialog) {
         AlertDialog(
             onDismissRequest = { showPrivacyDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -203,8 +205,9 @@ fun ProfileScreen(
     if (showClearDialog) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text(strings.profileClearScansTitle, fontWeight = FontWeight.Bold) },
-            text = { Text("Are you sure you want to permanently clear all crop scans from your phone and Supabase cloud? This action cannot be undone.") },
+            text = { Text("Are you sure you want to permanently clear all crop scans from your phone and cloud backup? This action cannot be undone.") },
             confirmButton = {
                 Button(
                     onClick = {

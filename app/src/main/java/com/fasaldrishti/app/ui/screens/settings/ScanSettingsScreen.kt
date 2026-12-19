@@ -626,6 +626,7 @@ fun ScanSettingsScreen(
                     diagnosticState = ModelDiagnosticState.Idle
                 }
             },
+            containerColor = MaterialTheme.colorScheme.surface,
             icon = {
                 Box(
                     modifier = Modifier

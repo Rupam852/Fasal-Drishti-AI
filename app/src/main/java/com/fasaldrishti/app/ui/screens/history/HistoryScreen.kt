@@ -195,8 +195,9 @@ fun HistoryScreen(
     if (scanToDelete != null) {
         AlertDialog(
             onDismissRequest = { scanToDelete = null },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Delete Scan Record?", fontWeight = FontWeight.Bold) },
-            text = { Text("Are you sure you want to permanently delete this scan record (${scanToDelete?.cropName} - ${scanToDelete?.diseaseName}) from your device and Supabase cloud?") },
+            text = { Text("Are you sure you want to permanently delete this scan record (${scanToDelete?.cropName} - ${scanToDelete?.diseaseName}) from your device and cloud backup?") },
             confirmButton = {
                 Button(
                     onClick = {
