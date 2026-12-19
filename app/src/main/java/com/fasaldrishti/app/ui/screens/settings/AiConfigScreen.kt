@@ -80,6 +80,55 @@ fun AiConfigScreen(
     var geminiDropdownExpanded by remember { mutableStateOf(false) }
     var nvidiaDropdownExpanded by remember { mutableStateOf(false) }
 
+    // Collapsible Accordion state: keep only active primary provider expanded initially
+    var expandedProvider by remember { mutableStateOf<AiProvider?>(configState.primaryProvider) }
+
+    val hasUnsavedChanges = isCustomMode && (
+        primaryProvider != configState.primaryProvider ||
+            geminiApiKey.trim() != configState.geminiApiKey.trim() ||
+            selectedGeminiModel != configState.geminiModel ||
+            groqApiKey.trim() != configState.groqApiKey.trim() ||
+            selectedGroqModel.trim() != configState.groqModel.trim() ||
+            cloudflareAccountId.trim() != configState.cloudflareAccountId.trim() ||
+            cloudflareApiToken.trim() != configState.cloudflareApiToken.trim() ||
+            selectedCloudflareModel.trim() != configState.cloudflareModel.trim() ||
+            nvidiaApiKey.trim() != configState.nvidiaApiKey.trim() ||
+            selectedNvidiaModel != configState.nvidiaModel
+        )
+
+    val saveCustomConfig: () -> Unit = {
+        val primaryKey = when (primaryProvider) {
+            AiProvider.GEMINI -> geminiApiKey.trim()
+            AiProvider.GROQ -> groqApiKey.trim()
+            AiProvider.CLOUDFLARE -> cloudflareApiToken.trim()
+            AiProvider.NVIDIA -> nvidiaApiKey.trim()
+        }
+        if (primaryKey.isBlank()) {
+            Toast.makeText(
+                context,
+                "Please enter your API key for the primary provider or switch to Default AI mode.",
+                Toast.LENGTH_LONG
+            ).show()
+        } else {
+            val newConfig = AiConfigState(
+                isCustomMode = true,
+                primaryProvider = primaryProvider,
+                secondaryProvider = if (primaryProvider == AiProvider.GEMINI) AiProvider.GROQ else AiProvider.GEMINI,
+                geminiModel = selectedGeminiModel,
+                geminiApiKey = geminiApiKey.trim(),
+                groqModel = selectedGroqModel.trim(),
+                groqApiKey = groqApiKey.trim(),
+                cloudflareAccountId = cloudflareAccountId.trim(),
+                cloudflareApiToken = cloudflareApiToken.trim(),
+                cloudflareModel = selectedCloudflareModel.trim(),
+                nvidiaModel = selectedNvidiaModel,
+                nvidiaApiKey = nvidiaApiKey.trim()
+            )
+            aiConfigManager.saveConfig(newConfig)
+            Toast.makeText(context, "Custom AI Configuration Saved!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     // Diagnostic Testing Dialog State
     var showDiagnosticDialog by remember { mutableStateOf(false) }
     var isRunningDiagnostic by remember { mutableStateOf(false) }
@@ -181,10 +230,57 @@ fun AiConfigScreen(
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                             fontSize = 11.5.sp
-                        )
+                        ),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
             }
+            }
+        },
+        bottomBar = {
+            AnimatedVisibility(
+                visible = hasUnsavedChanges,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut()
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 8.dp,
+                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.28f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Unsaved changes",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                            Text(
+                                text = "Tap Save to apply immediately",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                    fontSize = 11.sp
+                                )
+                            )
+                        }
+                        Button(
+                            onClick = saveCustomConfig,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                        ) {
+                            Icon(Icons.Default.Save, contentDescription = null, tint = Color.Black, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Save", color = Color.Black, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
         }
     ) { innerPadding ->
@@ -513,34 +609,77 @@ fun AiConfigScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = "Engine Priority Order",
+                                text = "Live Auto-Failover Order",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                             )
-                            Text(
-                                text = "Which engine should handle the primary crop diagnosis first?",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 11.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                )
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Choice 1: Gemini Primary, NVIDIA Secondary
-                            PriorityOptionCard(
-                                title = "Google Gemini (Primary) ➔ Groq ➔ Cloudflare ➔ NVIDIA",
-                                subtitle = "Fastest 4-engine multimodal cascade with automatic failover",
-                                isSelected = primaryProvider == AiProvider.GEMINI,
-                                onClick = { primaryProvider = AiProvider.GEMINI }
-                            )
-
                             Spacer(modifier = Modifier.height(8.dp))
-
-                            // Choice 2: NVIDIA Primary, Gemini Secondary
-                            PriorityOptionCard(
-                                title = "NVIDIA NIM (Primary) ➔ Groq ➔ Cloudflare ➔ Gemini",
-                                subtitle = "NVIDIA vision LLM first with 3-engine fallback cascade",
-                                isSelected = primaryProvider == AiProvider.NVIDIA,
-                                onClick = { primaryProvider = AiProvider.NVIDIA }
+                            val orderedProviders = remember(primaryProvider) {
+                                listOf(primaryProvider) + listOf(
+                                    AiProvider.GEMINI,
+                                    AiProvider.GROQ,
+                                    AiProvider.CLOUDFLARE,
+                                    AiProvider.NVIDIA
+                                ).filter { it != primaryProvider }
+                            }
+                            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                            androidx.compose.foundation.layout.FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                orderedProviders.forEachIndexed { idx, p ->
+                                    val label = when (p) {
+                                        AiProvider.GEMINI -> "Gemini"
+                                        AiProvider.GROQ -> "Groq"
+                                        AiProvider.CLOUDFLARE -> "Cloudflare"
+                                        AiProvider.NVIDIA -> "NVIDIA"
+                                    }
+                                    val hasKey = when (p) {
+                                        AiProvider.GEMINI -> geminiApiKey.isNotBlank()
+                                        AiProvider.GROQ -> groqApiKey.isNotBlank()
+                                        AiProvider.CLOUDFLARE -> cloudflareApiToken.isNotBlank() && cloudflareAccountId.isNotBlank()
+                                        AiProvider.NVIDIA -> nvidiaApiKey.isNotBlank()
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (idx == 0) EmeraldPrimary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (idx == 0) EmeraldPrimary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
+                                        ),
+                                        modifier = Modifier.clickable { expandedProvider = p }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(if (hasKey) EmeraldPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f))
+                                            )
+                                            Text(
+                                                text = if (idx == 0) "1. $label" else "${idx + 1}. $label",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (idx == 0) EmeraldPrimary else MaterialTheme.colorScheme.onSurface,
+                                                    fontSize = 11.sp
+                                                ),
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Tap any provider chip to edit its key & model below.",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                                )
                             )
                         }
                     }
@@ -587,22 +726,29 @@ fun AiConfigScreen(
                                         )
                                     }
                                 }
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (primaryProvider == AiProvider.GEMINI) EmeraldPrimary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Text(
-                                        text = if (primaryProvider == AiProvider.GEMINI) "PRIMARY" else "SECONDARY",
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp,
-                                            color = if (primaryProvider == AiProvider.GEMINI) EmeraldPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                        )
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    FilterChip(
+                                        selected = primaryProvider == AiProvider.GEMINI,
+                                        onClick = { primaryProvider = AiProvider.GEMINI },
+                                        label = { Text(if (primaryProvider == AiProvider.GEMINI) "Primary" else "Set Primary", fontSize = 11.sp) }
                                     )
+                                    IconButton(
+                                        onClick = {
+                                            expandedProvider = if (expandedProvider == AiProvider.GEMINI) null else AiProvider.GEMINI
+                                        },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (expandedProvider == AiProvider.GEMINI) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                            contentDescription = "Expand Gemini",
+                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                        )
+                                    }
                                 }
                             }
 
+                            AnimatedVisibility(visible = expandedProvider == AiProvider.GEMINI) {
+                                Column {
                             Spacer(modifier = Modifier.height(12.dp))
 
                             // Gemini Model Dropdown
@@ -732,6 +878,8 @@ fun AiConfigScreen(
                                     unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                                 )
                             )
+                                }
+                            }
                         }
                     }
                 }
@@ -777,22 +925,29 @@ fun AiConfigScreen(
                                         )
                                     }
                                 }
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (primaryProvider == AiProvider.NVIDIA) SolarGold.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Text(
-                                        text = if (primaryProvider == AiProvider.NVIDIA) "PRIMARY" else "SECONDARY",
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp,
-                                            color = if (primaryProvider == AiProvider.NVIDIA) SolarGold else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                        )
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    FilterChip(
+                                        selected = primaryProvider == AiProvider.NVIDIA,
+                                        onClick = { primaryProvider = AiProvider.NVIDIA },
+                                        label = { Text(if (primaryProvider == AiProvider.NVIDIA) "Primary" else "Set Primary", fontSize = 11.sp) }
                                     )
+                                    IconButton(
+                                        onClick = {
+                                            expandedProvider = if (expandedProvider == AiProvider.NVIDIA) null else AiProvider.NVIDIA
+                                        },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (expandedProvider == AiProvider.NVIDIA) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                            contentDescription = "Expand NVIDIA",
+                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                        )
+                                    }
                                 }
                             }
 
+                            AnimatedVisibility(visible = expandedProvider == AiProvider.NVIDIA) {
+                                Column {
                             Spacer(modifier = Modifier.height(12.dp))
 
                             // NVIDIA Model Dropdown
@@ -922,6 +1077,8 @@ fun AiConfigScreen(
                                     unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                                 )
                             )
+                                }
+                            }
                         }
                     }
                 }
@@ -970,12 +1127,28 @@ fun AiConfigScreen(
                                         )
                                     }
                                 }
-                                FilterChip(
-                                    selected = primaryProvider == AiProvider.GROQ,
-                                    onClick = { primaryProvider = AiProvider.GROQ },
-                                    label = { Text(if (primaryProvider == AiProvider.GROQ) "Primary" else "Set Primary", fontSize = 11.sp) }
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    FilterChip(
+                                        selected = primaryProvider == AiProvider.GROQ,
+                                        onClick = { primaryProvider = AiProvider.GROQ },
+                                        label = { Text(if (primaryProvider == AiProvider.GROQ) "Primary" else "Set Primary", fontSize = 11.sp) }
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            expandedProvider = if (expandedProvider == AiProvider.GROQ) null else AiProvider.GROQ
+                                        },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (expandedProvider == AiProvider.GROQ) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                            contentDescription = "Expand Groq",
+                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                        )
+                                    }
+                                }
                             }
+                            AnimatedVisibility(visible = expandedProvider == AiProvider.GROQ) {
+                                Column {
                             Spacer(modifier = Modifier.height(8.dp))
                             ExposedDropdownMenuBox(
                                 expanded = groqDropdownExpanded,
@@ -1023,6 +1196,8 @@ fun AiConfigScreen(
                                     }
                                 }
                             )
+                                }
+                            }
                         }
                     }
                 }
@@ -1071,12 +1246,28 @@ fun AiConfigScreen(
                                         )
                                     }
                                 }
-                                FilterChip(
-                                    selected = primaryProvider == AiProvider.CLOUDFLARE,
-                                    onClick = { primaryProvider = AiProvider.CLOUDFLARE },
-                                    label = { Text(if (primaryProvider == AiProvider.CLOUDFLARE) "Primary" else "Set Primary", fontSize = 11.sp) }
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    FilterChip(
+                                        selected = primaryProvider == AiProvider.CLOUDFLARE,
+                                        onClick = { primaryProvider = AiProvider.CLOUDFLARE },
+                                        label = { Text(if (primaryProvider == AiProvider.CLOUDFLARE) "Primary" else "Set Primary", fontSize = 11.sp) }
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            expandedProvider = if (expandedProvider == AiProvider.CLOUDFLARE) null else AiProvider.CLOUDFLARE
+                                        },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (expandedProvider == AiProvider.CLOUDFLARE) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                            contentDescription = "Expand Cloudflare",
+                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                        )
+                                    }
+                                }
                             }
+                            AnimatedVisibility(visible = expandedProvider == AiProvider.CLOUDFLARE) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
                                 value = cloudflareAccountId,
                                 onValueChange = { cloudflareAccountId = it },
@@ -1110,6 +1301,8 @@ fun AiConfigScreen(
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp)
                             )
+                                }
+                            }
                         }
                     }
                 }
