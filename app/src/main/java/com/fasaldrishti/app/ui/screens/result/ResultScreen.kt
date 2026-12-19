@@ -1061,7 +1061,11 @@ fun ResultScreen(
                                                 customSymptoms = effectiveSymptoms,
                                                 customTreatment = effectiveTreatment,
                                                 customPrevention = effectivePrevention,
-                                                languageCode = app?.languageManager?.pdfLanguage?.value?.code ?: uiState.currentLanguage.code
+                                                languageCode = if (uiState.currentLanguage != AppLanguage.ENGLISH) {
+                                                    uiState.currentLanguage.code
+                                                } else {
+                                                    app?.languageManager?.pdfLanguage?.value?.code ?: "en"
+                                                }
                                             )
                                         }
                                         if (pdfFile != null) {
