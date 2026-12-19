@@ -14,10 +14,20 @@ class LocalChatManager(context: Context) {
 
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences("fasal_local_chat_db", Context.MODE_PRIVATE)
+    private val sessionLock = Any()
 
     private fun getSessionKey(sessionId: String): String {
-        val sanitized = sessionId.lowercase().trim().replace(Regex("[^a-z0-9_]"), "_").take(60)
-        return "chat_session_$sanitized"
+        val sanitized = sessionId.lowercase().trim().replace(Regex("[^a-z0-9_]"), "_")
+        val keyPart = if (sanitized.length <= 50) {
+            sanitized
+        } else {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(sessionId.toByteArray(Charsets.UTF_8))
+                .take(4)
+                .joinToString("") { "%02x".format(it) }
+            "${sanitized.take(50)}_$digest"
+        }
+        return "chat_session_$keyPart"
     }
 
     fun loadMessages(sessionId: String = "general"): List<ChatMessage> {
@@ -67,37 +77,39 @@ class LocalChatManager(context: Context) {
         messages: List<ChatMessage>,
         triggerCloudSync: Boolean = true
     ) {
-        try {
-            val key = getSessionKey(sessionId)
-            val jsonArray = JSONArray()
-            // Keep up to 100 recent messages per session
-            val recentMessages = if (messages.size > 100) messages.takeLast(100) else messages
-            for (msg in recentMessages) {
-                val obj = JSONObject().apply {
-                    put("id", msg.id)
-                    put("text", msg.text)
-                    put("is_user", msg.isUser)
-                    put("timestamp", msg.timestamp)
-                    if (msg.imageUris.isNotEmpty()) {
-                        val arr = JSONArray()
-                        msg.imageUris.forEach { arr.put(it) }
-                        put("image_uris", arr)
-                    } else if (!msg.imageUri.isNullOrBlank()) {
-                        put("image_uri", msg.imageUri)
+        synchronized(sessionLock) {
+            try {
+                val key = getSessionKey(sessionId)
+                val jsonArray = JSONArray()
+                // Keep up to 100 recent messages per session
+                val recentMessages = if (messages.size > 100) messages.takeLast(100) else messages
+                for (msg in recentMessages) {
+                    val obj = JSONObject().apply {
+                        put("id", msg.id)
+                        put("text", msg.text)
+                        put("is_user", msg.isUser)
+                        put("timestamp", msg.timestamp)
+                        if (msg.imageUris.isNotEmpty()) {
+                            val arr = JSONArray()
+                            msg.imageUris.forEach { arr.put(it) }
+                            put("image_uris", arr)
+                        } else if (!msg.imageUri.isNullOrBlank()) {
+                            put("image_uri", msg.imageUri)
+                        }
+                        put("is_error", msg.isError)
+                        put("is_api_key_error", msg.isApiKeyError)
+                        if (msg.failedQuery != null) {
+                            put("failed_query", msg.failedQuery)
+                        }
                     }
-                    put("is_error", msg.isError)
-                    put("is_api_key_error", msg.isApiKeyError)
-                    if (msg.failedQuery != null) {
-                        put("failed_query", msg.failedQuery)
-                    }
+                    jsonArray.put(obj)
                 }
-                jsonArray.put(obj)
+                prefs.edit().putString(key, jsonArray.toString()).apply()
+                if (triggerCloudSync) {
+                    enqueueAutoBackupIfEnabled()
+                }
+            } catch (_: Exception) {
             }
-            prefs.edit().putString(key, jsonArray.toString()).apply()
-            if (triggerCloudSync) {
-                enqueueAutoBackupIfEnabled()
-            }
-        } catch (_: Exception) {
         }
     }
 
@@ -333,7 +345,10 @@ class LocalChatManager(context: Context) {
      */
     fun exportAllSessionsForBackup(): JSONObject {
         val root = JSONObject()
-        val sessionKeys = prefs.all.keys.filter { it.startsWith("chat_session_") }
+        val allEntries = prefs.all
+        val sessionKeys = allEntries.keys.filter {
+            it.startsWith("chat_session_") || (it == "chat_messages" && !allEntries.containsKey("chat_session_general"))
+        }
         for (key in sessionKeys) {
             val raw = prefs.getString(key, null) ?: continue
             runCatching {
@@ -350,7 +365,8 @@ class LocalChatManager(context: Context) {
                         }
                     )
                 }
-                root.put(key.removePrefix("chat_session_"), cleanArr)
+                val exportKey = if (key == "chat_messages") "general" else key.removePrefix("chat_session_")
+                root.put(exportKey, cleanArr)
             }
         }
         return root
@@ -360,33 +376,35 @@ class LocalChatManager(context: Context) {
      * Merges restored chat sessions back into local storage without wiping newer local messages.
      */
     fun importSessionsFromBackup(root: JSONObject): Int {
-        var importedMessages = 0
-        val keys = root.keys()
-        while (keys.hasNext()) {
-            val sessionId = keys.next()
-            val arr = root.optJSONArray(sessionId) ?: continue
-            val existing = loadMessages(sessionId)
-            val existingIds = existing.map { it.id }.toHashSet()
-            val merged = existing.toMutableList()
-            for (i in 0 until arr.length()) {
-                val obj = arr.optJSONObject(i) ?: continue
-                val id = obj.optString("id")
-                if (id.isBlank() || id in existingIds) continue
-                merged.add(
-                    ChatMessage(
-                        id = id,
-                        text = obj.optString("text"),
-                        isUser = obj.optBoolean("is_user"),
-                        timestamp = obj.optLong("timestamp", System.currentTimeMillis())
+        synchronized(sessionLock) {
+            var importedMessages = 0
+            val keys = root.keys()
+            while (keys.hasNext()) {
+                val sessionId = keys.next()
+                val arr = root.optJSONArray(sessionId) ?: continue
+                val existing = loadMessages(sessionId)
+                val existingIds = existing.map { it.id }.toHashSet()
+                val merged = existing.toMutableList()
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val id = obj.optString("id")
+                    if (id.isBlank() || id in existingIds) continue
+                    merged.add(
+                        ChatMessage(
+                            id = id,
+                            text = obj.optString("text"),
+                            isUser = obj.optBoolean("is_user"),
+                            timestamp = obj.optLong("timestamp", System.currentTimeMillis())
+                        )
                     )
-                )
-                importedMessages++
+                    importedMessages++
+                }
+                if (merged.isNotEmpty()) {
+                    saveMessages(sessionId, merged.sortedBy { it.timestamp }, triggerCloudSync = false)
+                }
             }
-            if (merged.isNotEmpty()) {
-                saveMessages(sessionId, merged.sortedBy { it.timestamp }, triggerCloudSync = false)
-            }
+            return importedMessages
         }
-        return importedMessages
     }
 }
 

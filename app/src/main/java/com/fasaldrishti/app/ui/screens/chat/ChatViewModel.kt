@@ -30,6 +30,7 @@ class ChatViewModel(
         ChatUiState(selectedLanguage = localChatManager.getPreferredLanguage())
     )
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
+    private var activeAiJob: kotlinx.coroutines.Job? = null
 
     fun setResponseLanguage(lang: String) {
         localChatManager.savePreferredLanguage(lang)
@@ -74,10 +75,7 @@ class ChatViewModel(
     }
 
     fun initContext(context: String?) {
-        val decoded = context
-            ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
-            ?.replace("+", " ")
-            ?.trim()
+        val decoded = context?.trim()
 
         val (sessionId, cleanContext) = if (decoded?.startsWith("__session__:") == true) {
             val payload = decoded.removePrefix("__session__:")
@@ -221,6 +219,7 @@ class ChatViewModel(
     }
 
     fun retryFailedMessage(failedMessageId: String, query: String) {
+        if (_uiState.value.isAiTyping) return
         val sessionId = _uiState.value.currentSessionId
         val filtered = _uiState.value.messages.filterNot { it.id == failedMessageId }
         _uiState.value = _uiState.value.copy(messages = filtered, isAiTyping = true)
@@ -236,6 +235,7 @@ class ChatViewModel(
         imageUris: List<String> = emptyList(),
         base64Images: List<String> = emptyList()
     ) {
+        if (_uiState.value.isAiTyping) return
         val sessionId = _uiState.value.currentSessionId
         val allUris = if (imageUris.isNotEmpty()) imageUris else if (!imageUri.isNullOrBlank()) listOf(imageUri) else emptyList()
         val allBase64 = if (base64Images.isNotEmpty()) base64Images else if (!base64Image.isNullOrBlank()) listOf(base64Image) else emptyList()
@@ -277,7 +277,8 @@ class ChatViewModel(
     }
 
     private fun executeAiAdvisory(query: String, base64Images: List<String> = emptyList()) {
-        viewModelScope.launch {
+        activeAiJob?.cancel()
+        activeAiJob = viewModelScope.launch {
             delay(500)
             val sessionId = _uiState.value.currentSessionId
             val primaryClass = _uiState.value.contextInfo ?: "General Crop Query"
@@ -332,6 +333,8 @@ class ChatViewModel(
     }
 
     fun clearChat() {
+        activeAiJob?.cancel()
+        activeAiJob = null
         val sessionId = _uiState.value.currentSessionId
         val cleanContext = _uiState.value.contextInfo
         val currentLang = _uiState.value.selectedLanguage
@@ -351,7 +354,7 @@ class ChatViewModel(
             )
         }
         val initialList = listOf(freshGreeting)
-        _uiState.value = _uiState.value.copy(messages = initialList)
+        _uiState.value = _uiState.value.copy(messages = initialList, isAiTyping = false)
         localChatManager.saveMessages(sessionId, initialList)
     }
 }

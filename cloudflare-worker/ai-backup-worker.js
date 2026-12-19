@@ -265,40 +265,39 @@ export default {
 
         const canonicalJson = JSON.stringify({ toolReports, chatSessions, reminders });
         const b64 = utf8ToBase64(canonicalJson);
-        const chunkList = [];
-        for (let i = 0; i < b64.length; i += CHUNK_CHARS) {
-          chunkList.push(b64.slice(i, i + CHUNK_CHARS));
+        const version = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        // Batch 2 x 4,500-char chunks per Layerbase call to stay under both 10,240 query char limit and Worker subrequest limit
+        const SAFE_CHUNK_CHARS = 4500;
+        const safeChunkList = [];
+        for (let i = 0; i < b64.length; i += SAFE_CHUNK_CHARS) {
+          safeChunkList.push(b64.slice(i, i + SAFE_CHUNK_CHARS));
         }
 
-        // Remove previous docs (legacy or old chunks) for this user
-        await runLayerbaseCommand(env, {
-          delete: COLLECTION,
-          deletes: [{ q: { user_id: userId }, limit: 0 }],
-        });
-
-        // Write each safe chunk (each query < ~6,000 chars, never hits 10,240 limit)
-        for (let idx = 0; idx < chunkList.length; idx++) {
+        for (let i = 0; i < safeChunkList.length; i += 2) {
+          const updates = [];
+          for (let j = i; j < Math.min(i + 2, safeChunkList.length); j++) {
+            updates.push({
+              q: { user_id: userId, kind: "chunk", version, idx: j },
+              u: {
+                $set: {
+                  user_id: userId,
+                  kind: "chunk",
+                  version,
+                  idx: j,
+                  data: safeChunkList[j],
+                },
+              },
+              upsert: true,
+              multi: false,
+            });
+          }
           await runLayerbaseCommand(env, {
             update: COLLECTION,
-            updates: [
-              {
-                q: { user_id: userId, kind: "chunk", idx },
-                u: {
-                  $set: {
-                    user_id: userId,
-                    kind: "chunk",
-                    idx,
-                    data: chunkList[idx],
-                  },
-                },
-                upsert: true,
-                multi: false,
-              },
-            ],
+            updates,
           });
         }
 
-        // Write tiny metadata doc last so restore sees a complete snapshot
+        // Write tiny metadata doc after all chunks succeed so restore sees a complete snapshot
         const now = Date.now();
         await runLayerbaseCommand(env, {
           update: COLLECTION,
@@ -309,7 +308,8 @@ export default {
                 $set: {
                   user_id: userId,
                   kind: "meta",
-                  chunks: chunkList.length,
+                  version,
+                  chunks: safeChunkList.length,
                   size_bytes: sizeBytes,
                   updated_at: now,
                   counts,
@@ -321,13 +321,19 @@ export default {
           ],
         });
 
+        // Clean up older chunk versions and legacy unversioned docs after meta commit
+        await runLayerbaseCommand(env, {
+          delete: COLLECTION,
+          deletes: [{ q: { user_id: userId, version: { $ne: version } }, limit: 0 }],
+        });
+
         return jsonResponse({
           ok: true,
           usedBytes: sizeBytes,
           maxBytes: MAX_AI_BACKUP_BYTES,
           updatedAt: now,
           counts,
-          chunks: chunkList.length,
+          chunks: safeChunkList.length,
         });
       }
 
@@ -345,14 +351,23 @@ export default {
           const totalChunks = meta.chunks;
           let fullB64 = "";
           if (totalChunks > 0) {
+            const chunkFilter = meta.version
+              ? { user_id: userId, kind: "chunk", version: meta.version }
+              : { user_id: userId, kind: "chunk" };
             const chunksRes = await runLayerbaseCommand(env, {
               find: COLLECTION,
-              filter: { user_id: userId, kind: "chunk" },
+              filter: chunkFilter,
               projection: { _id: 0, idx: 1, data: 1 },
               sort: { idx: 1 },
               limit: Math.max(totalChunks + 10, 50),
             });
             const rows = extractRows(chunksRes).sort((a, b) => (a.idx || 0) - (b.idx || 0));
+            if (rows.length !== totalChunks) {
+              return jsonResponse(
+                { error: `Incomplete backup snapshot (${rows.length}/${totalChunks} chunks)` },
+                500
+              );
+            }
             for (const row of rows) {
               if (typeof row.data === "string") fullB64 += row.data;
             }

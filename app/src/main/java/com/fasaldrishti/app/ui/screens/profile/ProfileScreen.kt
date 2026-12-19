@@ -64,6 +64,17 @@ fun ProfileScreen(
     val chatManager = remember { com.fasaldrishti.app.data.local.LocalChatManager(context) }
     var chatStorageInfo by remember { mutableStateOf(chatManager.getChatStorageSizeFormatted()) }
     var chatMsgCount by remember { mutableIntStateOf(chatManager.getChatMessageCount()) }
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                chatStorageInfo = chatManager.getChatStorageSizeFormatted()
+                chatMsgCount = chatManager.getChatMessageCount()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val toolHistoryManager = remember(context) { com.fasaldrishti.app.data.local.LocalToolHistoryManager(context) }
     val savedToolReports by toolHistoryManager.reports.collectAsState()
     var toolStorageInfo by remember(savedToolReports) { mutableStateOf(toolHistoryManager.getStorageSizeFormatted()) }

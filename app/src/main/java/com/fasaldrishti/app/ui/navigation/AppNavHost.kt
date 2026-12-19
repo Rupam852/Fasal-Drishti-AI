@@ -189,10 +189,12 @@ fun AppNavHost(
                         }
 
                         // If opened via notification cold start, push destination on top of Home
-                        when (target) {
-                            "updater" -> navController.navigate(Screen.Updater.route)
-                            "reminders" -> navController.navigate(Screen.Reminders.route)
-                            "scan" -> navController.navigate(Screen.Scan.route)
+                        if (currentUser != null) {
+                            when (target) {
+                                "updater" -> navController.navigate(Screen.Updater.route)
+                                "reminders" -> navController.navigate(Screen.Reminders.route)
+                                "scan" -> navController.navigate(Screen.Scan.route)
+                            }
                         }
                     }
                 )
@@ -483,18 +485,7 @@ fun AppNavHost(
             ) { backStackEntry ->
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val localChatManager = remember { com.fasaldrishti.app.data.local.LocalChatManager(context) }
-                val rawContext = backStackEntry.arguments?.getString("context")
-                val contextParam = rawContext?.let {
-                    try {
-                        if (it.contains("%") && !it.contains("% ")) {
-                            java.net.URLDecoder.decode(it, "UTF-8")
-                        } else {
-                            it
-                        }
-                    } catch (e: Exception) {
-                        it
-                    }
-                }
+                val contextParam = backStackEntry.arguments?.getString("context")
                 val chatViewModel = remember(contextParam) { ChatViewModel(diseaseRepository, localChatManager) }
                 ChatScreen(
                     contextInfo = contextParam,

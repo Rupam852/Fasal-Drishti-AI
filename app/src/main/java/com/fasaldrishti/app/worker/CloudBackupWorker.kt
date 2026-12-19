@@ -22,6 +22,7 @@ import androidx.work.WorkerParameters
 import com.fasaldrishti.app.FasalDrishtiApp
 import com.fasaldrishti.app.MainActivity
 import com.fasaldrishti.app.R
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 /**
@@ -73,17 +74,18 @@ class CloudBackupWorker(
                 val toolMgr = com.fasaldrishti.app.data.local.LocalToolHistoryManager(app)
                 val chatMgr = com.fasaldrishti.app.data.local.LocalChatManager(app)
                 val aiClient = com.fasaldrishti.app.data.remote.AiDataBackupClient(app)
-                val hasAnyData = toolMgr.getReportCount() > 0 || chatMgr.getChatMessageCount() > 0
-                val aiRes = if (hasAnyData) {
-                    aiClient.syncBackup(token, userId)
-                } else {
-                    aiClient.clearCloudBackup(token, userId)
-                }
-                if (aiRes.quotaExceeded) {
-                    notifyAiQuotaFull(context)
-                } else if (!aiRes.success) {
-                    Log.d(TAG, "AI data backup failed: ${aiRes.message}; scheduling retry.")
-                    shouldRetry = true
+                val reminderCount = runCatching {
+                    com.fasaldrishti.app.data.local.AppDatabase.getInstance(app).reminderDao().getReminders(userId).first().size
+                }.getOrDefault(0)
+                val hasAnyData = toolMgr.getReportCount() > 0 || chatMgr.getChatMessageCount() > 0 || reminderCount > 0
+                if (hasAnyData) {
+                    val aiRes = aiClient.syncBackup(token, userId)
+                    if (aiRes.quotaExceeded) {
+                        notifyAiQuotaFull(context)
+                    } else if (!aiRes.success) {
+                        Log.d(TAG, "AI data backup failed: ${aiRes.message}; scheduling retry.")
+                        shouldRetry = true
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "AI data backup failed", e)
@@ -112,7 +114,7 @@ class CloudBackupWorker(
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context.applicationContext)
-                .enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.REPLACE, request)
+                .enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.KEEP, request)
         }
 
         fun notifyAiQuotaFull(context: Context, force: Boolean = false) {

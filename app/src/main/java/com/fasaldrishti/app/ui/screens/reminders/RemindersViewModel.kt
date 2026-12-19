@@ -149,6 +149,7 @@ class RemindersViewModel(
     }
 
     fun translateAllNow() {
+        if (_isTranslating.value) return
         viewModelScope.launch {
             _isTranslating.value = true
             try {
@@ -176,6 +177,29 @@ class RemindersViewModel(
 
     fun stopSpeaking() {
         ttsHelper.stop()
+    }
+
+    fun createCustomReminder(
+        cropName: String,
+        titleEn: String,
+        messageEn: String,
+        reminderType: ReminderType,
+        dueDate: Long
+    ) {
+        viewModelScope.launch {
+            val newRem = FarmReminder(
+                id = UUID.randomUUID().toString(),
+                userId = _currentUserId.value,
+                cropName = cropName,
+                diseaseName = "",
+                reminderType = reminderType,
+                titleEn = titleEn,
+                messageEn = messageEn,
+                dueDate = dueDate
+            )
+            reminderRepository.saveReminder(newRem)
+            com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(appContext, newRem)
+        }
     }
 
     fun addSprayReminder(cropName: String, diseaseName: String, daysDelay: Int = 7) {

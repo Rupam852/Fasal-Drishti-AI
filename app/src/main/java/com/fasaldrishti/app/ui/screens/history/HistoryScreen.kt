@@ -133,19 +133,28 @@ fun HistoryScreen(
     val scope = rememberCoroutineScope()
     var activePendingDeleteId by remember { mutableStateOf<String?>(null) }
 
+    var generatingPdfScanId by remember { mutableStateOf<String?>(null) }
+
     val shareScanPdf: (ScanRecord) -> Unit = { scan ->
-        scope.launch {
-            val pdfFile = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.fasaldrishti.app.util.PdfPrescriptionGenerator.generatePrescriptionPdf(
-                    context = context,
-                    scan = scan,
-                    languageCode = app?.languageManager?.pdfLanguage?.value?.code ?: "en"
-                )
-            }
-            if (pdfFile != null) {
-                com.fasaldrishti.app.util.PdfPrescriptionGenerator.sharePrescription(context, pdfFile)
-            } else {
-                android.widget.Toast.makeText(context, "Failed to generate PDF", android.widget.Toast.LENGTH_SHORT).show()
+        if (generatingPdfScanId == null) {
+            generatingPdfScanId = scan.id
+            scope.launch {
+                try {
+                    val pdfFile = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.fasaldrishti.app.util.PdfPrescriptionGenerator.generatePrescriptionPdf(
+                            context = context,
+                            scan = scan,
+                            languageCode = app?.languageManager?.pdfLanguage?.value?.code ?: "en"
+                        )
+                    }
+                    if (pdfFile != null) {
+                        com.fasaldrishti.app.util.PdfPrescriptionGenerator.sharePrescription(context, pdfFile)
+                    } else {
+                        android.widget.Toast.makeText(context, "Failed to generate PDF", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                } finally {
+                    generatingPdfScanId = null
+                }
             }
         }
     }

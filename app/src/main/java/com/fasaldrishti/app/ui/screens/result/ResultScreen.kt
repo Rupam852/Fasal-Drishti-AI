@@ -1031,24 +1031,27 @@ fun ResultScreen(
                                                 if (app != null && !isPredictingRisk) {
                                                     predictingRiskScanIds = predictingRiskScanIds + cacheKey
                                                     screenScope.launch {
-                                                        runCatching { app.weatherManager.refreshWeather() }
-                                                        val freshWeather = app.weatherManager.weatherData.value
-                                                        val targetLang = activeLang.englishName
-                                                        val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). For ${scan.cropName} with $effectiveDiseaseName (severity ${scan.severity}), humidity ${freshWeather.humidity}%, rain chance ${freshWeather.rainProbability}%, wind ${freshWeather.windSpeed} km/h: give a concise 3-bullet spread risk forecast and immediate preventive steps for the next 5 days."
-                                                        val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
-                                                            app = app,
-                                                            contextTitle = "Spread Risk: $effectiveDiseaseName",
-                                                            prompt = prompt,
-                                                            language = targetLang
-                                                        )
-                                                        val output = res.getOrNull()
-                                                        if (!output.isNullOrBlank()) {
-                                                            spreadPrefs.edit().putString(cacheKey, output).apply()
-                                                            spreadAdviceByScan = spreadAdviceByScan + (cacheKey to output)
-                                                        } else {
-                                                            spreadAdviceByScan = spreadAdviceByScan + (cacheKey to "Unable to fetch live AI forecast right now.")
+                                                        try {
+                                                            runCatching { app.weatherManager.refreshWeather() }
+                                                            val freshWeather = app.weatherManager.weatherData.value
+                                                            val targetLang = activeLang.englishName
+                                                            val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). For ${scan.cropName} with $effectiveDiseaseName (severity ${scan.severity}), humidity ${freshWeather.humidity}%, rain chance ${freshWeather.rainProbability}%, wind ${freshWeather.windSpeed} km/h: give a concise 3-bullet spread risk forecast and immediate preventive steps for the next 5 days."
+                                                            val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
+                                                                app = app,
+                                                                contextTitle = "Spread Risk: $effectiveDiseaseName",
+                                                                prompt = prompt,
+                                                                language = targetLang
+                                                            )
+                                                            val output = res.getOrNull()
+                                                            if (!output.isNullOrBlank()) {
+                                                                spreadPrefs.edit().putString(cacheKey, output).apply()
+                                                                spreadAdviceByScan = spreadAdviceByScan + (cacheKey to output)
+                                                            } else {
+                                                                spreadAdviceByScan = spreadAdviceByScan + (cacheKey to "Unable to fetch live AI forecast right now.")
+                                                            }
+                                                        } finally {
+                                                            predictingRiskScanIds = predictingRiskScanIds - cacheKey
                                                         }
-                                                        predictingRiskScanIds = predictingRiskScanIds - cacheKey
                                                     }
                                                 }
                                             },
@@ -1076,7 +1079,6 @@ fun ResultScreen(
                                         Button(
                                             onClick = {
                                                 if (app != null && !sprayScheduled) {
-                                                    scheduledSprayScanIds = scheduledSprayScanIds + scan.id
                                                     screenScope.launch {
                                                         runCatching { app.weatherManager.refreshWeather() }
                                                         val freshWeather = app.weatherManager.weatherData.value
@@ -1093,6 +1095,8 @@ fun ResultScreen(
                                                             dueDate = due
                                                         )
                                                         app.reminderRepository.saveReminder(reminder)
+                                                        com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(context.applicationContext, reminder)
+                                                        scheduledSprayScanIds = scheduledSprayScanIds + scan.id
                                                         val whenStr = java.text.SimpleDateFormat("dd MMM, hh:mm a", java.util.Locale.getDefault())
                                                             .format(java.util.Date(due))
                                                         spraySuccessInfo = scan.cropName to whenStr

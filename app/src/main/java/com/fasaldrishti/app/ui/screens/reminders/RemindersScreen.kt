@@ -171,22 +171,13 @@ fun RemindersScreen(
                         val msg = notesInput.trim().ifBlank { "Scheduled reminder for $crop." }
                         val due = System.currentTimeMillis() + daysAhead * 24L * 3600_000L +
                             (if (daysAhead == 0) 2L * 3600_000L else 0L)
-                        val newRem = FarmReminder(
-                            id = java.util.UUID.randomUUID().toString(),
-                            userId = app?.supabaseManager?.currentUser?.value?.id ?: "",
+                        viewModel.createCustomReminder(
                             cropName = crop,
-                            diseaseName = "",
-                            reminderType = typeChoice,
                             titleEn = title,
                             messageEn = msg,
+                            reminderType = typeChoice,
                             dueDate = due
                         )
-                        if (app != null) {
-                            scope.launch {
-                                app.reminderRepository.saveReminder(newRem)
-                                com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(context, newRem)
-                            }
-                        }
                         showAddDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)

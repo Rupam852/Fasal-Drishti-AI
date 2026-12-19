@@ -19,10 +19,10 @@ data class FarmReminder(
     val createdAt: Long = System.currentTimeMillis()
 ) {
     val displayTitle: String
-        get() = if (titleLocalized.isNotBlank()) titleLocalized else titleEn
+        get() = if (languageCode != "en" && titleLocalized.isNotBlank()) titleLocalized else titleEn
 
     val displayMessage: String
-        get() = if (messageLocalized.isNotBlank()) messageLocalized else messageEn
+        get() = if (languageCode != "en" && messageLocalized.isNotBlank()) messageLocalized else messageEn
 }
 
 enum class ReminderType {

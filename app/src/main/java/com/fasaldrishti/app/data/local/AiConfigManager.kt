@@ -275,26 +275,27 @@ class AiConfigManager(private val context: Context) {
                     .post(payload.toString().toRequestBody("application/json".toMediaType()))
                     .build()
 
-                val response = client.newCall(request).execute()
-                val latency = System.currentTimeMillis() - startTime
-                val body = response.body?.string() ?: ""
+                client.newCall(request).execute().use { response ->
+                    val latency = System.currentTimeMillis() - startTime
+                    val body = response.body?.string() ?: ""
 
-                if (response.isSuccessful && body.contains("candidates")) {
-                    val candidateModelNote = if (model == primaryModelName) "Active Primary" else "Verified Active Fallback"
-                    return@withContext DiagnosticResult(
-                        provider = AiProvider.GEMINI,
-                        model = model,
-                        isSuccess = true,
-                        latencyMs = latency,
-                        message = "Operational • $candidateModelNote ($latency ms)"
-                    )
-                } else {
-                    lastLatency = latency
-                    lastError = try {
-                        val errObj = JSONObject(body).getJSONObject("error")
-                        errObj.optString("message", "HTTP ${response.code}")
-                    } catch (_: Exception) {
-                        "HTTP ${response.code}: $body"
+                    if (response.isSuccessful && body.contains("candidates")) {
+                        val candidateModelNote = if (model == primaryModelName) "Active Primary" else "Verified Active Fallback"
+                        return@withContext DiagnosticResult(
+                            provider = AiProvider.GEMINI,
+                            model = model,
+                            isSuccess = true,
+                            latencyMs = latency,
+                            message = "Operational • $candidateModelNote ($latency ms)"
+                        )
+                    } else {
+                        lastLatency = latency
+                        lastError = try {
+                            val errObj = JSONObject(body).getJSONObject("error")
+                            errObj.optString("message", "HTTP ${response.code}")
+                        } catch (_: Exception) {
+                            "HTTP ${response.code}: $body"
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -348,32 +349,33 @@ class AiConfigManager(private val context: Context) {
                 .post(payload.toString().toRequestBody("application/json".toMediaType()))
                 .build()
 
-            val response = client.newCall(request).execute()
-            val latency = System.currentTimeMillis() - startTime
-            val body = response.body?.string() ?: ""
+            client.newCall(request).execute().use { response ->
+                val latency = System.currentTimeMillis() - startTime
+                val body = response.body?.string() ?: ""
 
-            if (response.isSuccessful && body.contains("candidates")) {
-                DiagnosticResult(
-                    provider = AiProvider.GEMINI,
-                    model = modelName,
-                    isSuccess = true,
-                    latencyMs = latency,
-                    message = "Active & Operational ($latency ms)"
-                )
-            } else {
-                val errorMsg = try {
-                    val errObj = JSONObject(body).getJSONObject("error")
-                    errObj.optString("message", "HTTP ${response.code}")
-                } catch (_: Exception) {
-                    "HTTP ${response.code}: $body"
+                if (response.isSuccessful && body.contains("candidates")) {
+                    DiagnosticResult(
+                        provider = AiProvider.GEMINI,
+                        model = modelName,
+                        isSuccess = true,
+                        latencyMs = latency,
+                        message = "Active & Operational ($latency ms)"
+                    )
+                } else {
+                    val errorMsg = try {
+                        val errObj = JSONObject(body).getJSONObject("error")
+                        errObj.optString("message", "HTTP ${response.code}")
+                    } catch (_: Exception) {
+                        "HTTP ${response.code}: $body"
+                    }
+                    DiagnosticResult(
+                        provider = AiProvider.GEMINI,
+                        model = modelName,
+                        isSuccess = false,
+                        latencyMs = latency,
+                        message = errorMsg
+                    )
                 }
-                DiagnosticResult(
-                    provider = AiProvider.GEMINI,
-                    model = modelName,
-                    isSuccess = false,
-                    latencyMs = latency,
-                    message = errorMsg
-                )
             }
         } catch (e: Exception) {
             val latency = System.currentTimeMillis() - startTime
@@ -475,32 +477,33 @@ class AiConfigManager(private val context: Context) {
                 .post(payload.toString().toRequestBody("application/json".toMediaType()))
                 .build()
 
-            val response = client.newCall(request).execute()
-            val latency = System.currentTimeMillis() - startTime
-            val body = response.body?.string() ?: ""
+            client.newCall(request).execute().use { response ->
+                val latency = System.currentTimeMillis() - startTime
+                val body = response.body?.string() ?: ""
 
-            if (response.isSuccessful && body.contains("choices")) {
-                DiagnosticResult(
-                    provider = AiProvider.NVIDIA,
-                    model = modelName,
-                    isSuccess = true,
-                    latencyMs = latency,
-                    message = "Active & Operational ($latency ms)"
-                )
-            } else {
-                val errorMsg = try {
-                    val errObj = JSONObject(body)
-                    errObj.optString("detail", errObj.optString("message", "HTTP ${response.code}"))
-                } catch (_: Exception) {
-                    "HTTP ${response.code}: $body"
+                if (response.isSuccessful && body.contains("choices")) {
+                    DiagnosticResult(
+                        provider = AiProvider.NVIDIA,
+                        model = modelName,
+                        isSuccess = true,
+                        latencyMs = latency,
+                        message = "Active & Operational ($latency ms)"
+                    )
+                } else {
+                    val errorMsg = try {
+                        val errObj = JSONObject(body)
+                        errObj.optString("detail", errObj.optString("message", "HTTP ${response.code}"))
+                    } catch (_: Exception) {
+                        "HTTP ${response.code}: $body"
+                    }
+                    DiagnosticResult(
+                        provider = AiProvider.NVIDIA,
+                        model = modelName,
+                        isSuccess = false,
+                        latencyMs = latency,
+                        message = errorMsg
+                    )
                 }
-                DiagnosticResult(
-                    provider = AiProvider.NVIDIA,
-                    model = modelName,
-                    isSuccess = false,
-                    latencyMs = latency,
-                    message = errorMsg
-                )
             }
         } catch (e: Exception) {
             val latency = System.currentTimeMillis() - startTime

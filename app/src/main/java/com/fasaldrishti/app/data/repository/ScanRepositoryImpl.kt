@@ -526,14 +526,19 @@ class ScanRepositoryImpl(
     }
 
     override suspend fun saveScan(scan: ScanRecord) {
-        scanDao.insertScan(ScanEntity.fromDomain(scan))
-        // If user performed 2nd online verification on an already-synced scan, update Supabase immediately
         val user = supabaseManager.currentUser.value
         val backupAllowed = cloudBackupPreferences?.isBackupEnabled?.value == true &&
             user != null && !user.isGuest
-        if (backupAllowed && (scan.isSynced || scan.imageUrl.startsWith("http"))) {
+        val shouldSyncCloud = backupAllowed && (scan.isSynced || scan.imageUrl.startsWith("http"))
+        scanDao.insertScan(ScanEntity.fromDomain(if (shouldSyncCloud) scan.copy(isSynced = false) else scan))
+        if (shouldSyncCloud) {
             CoroutineScope(Dispatchers.IO).launch {
-                supabaseManager.syncScanRecordToCloud(scan)
+                syncMutex.withLock {
+                    val synced = supabaseManager.syncScanRecordToCloud(scan)
+                    if (synced) {
+                        scanDao.insertScan(ScanEntity.fromDomain(scan.copy(isSynced = true)))
+                    }
+                }
             }
         }
     }
@@ -602,8 +607,11 @@ class ScanRepositoryImpl(
                         imageUrl = info.url,
                         imageSizeBytes = info.sizeBytes,
                         b2FileId = info.fileId,
-                        b2FileName = info.fileName
+                        b2FileName = info.fileName,
+                        isSynced = false
                     )
+                    // Persist uploaded B2 metadata immediately so retries don't re-upload the image
+                    scanDao.insertScan(ScanEntity.fromDomain(updated))
                 }
                 val synced = supabaseManager.syncScanRecordToCloud(updated)
                 if (synced) {

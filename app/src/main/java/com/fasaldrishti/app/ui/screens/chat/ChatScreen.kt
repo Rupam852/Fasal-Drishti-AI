@@ -113,10 +113,11 @@ fun ChatScreen(
                 for (uri in toProcess) {
                     val compressed = compressImageUriToBase64(context, uri)
                     if (compressed != null) {
-                        newlyCompressed.add(Pair(uri, compressed.second))
+                        val persistentUri = Uri.fromFile(java.io.File(compressed.first))
+                        newlyCompressed.add(Pair(persistentUri, compressed.second))
                     }
                 }
-                attachedImages = (attachedImages + newlyCompressed).take(3)
+                attachedImages = (attachedImages + newlyCompressed).distinctBy { it.first.toString() }.take(3)
                 isCompressingImage = false
             }
         }
@@ -549,7 +550,7 @@ fun ChatScreen(
                             shape = RoundedCornerShape(20.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
-                            modifier = Modifier.clickable {
+                            modifier = Modifier.clickable(enabled = isConnected && !uiState.isAiTyping) {
                                 viewModel.sendMessage(chip)
                             }
                         ) {
@@ -606,7 +607,7 @@ fun ChatScreen(
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(attachedImages) { item ->
+                            items(attachedImages, key = { it.first.toString() }) { item ->
                                 val uri = item.first
                                 Box(
                                     modifier = Modifier
@@ -782,7 +783,7 @@ fun ChatScreen(
 
                         Spacer(modifier = Modifier.width(4.dp))
 
-                        val canSend = isConnected && (inputText.isNotBlank() || attachedImages.isNotEmpty()) && !isCompressingImage
+                        val canSend = isConnected && !uiState.isAiTyping && (inputText.isNotBlank() || attachedImages.isNotEmpty()) && !isCompressingImage
                         IconButton(
                             onClick = {
                                 if (canSend) {
