@@ -585,7 +585,7 @@ private fun buildWorkflows(): List<AppWorkflow> = listOf(
             FlowNode("n3", "03", "TFLite Router", "Rice / Wheat / Base net", "TFLite NNAPI", "~45ms", Icons.Default.Memory, 90f, 240f, isDecision = true),
             FlowNode("n4", "04", "Offline Dossier", "ICAR salt & dosage", "Room SQLite", "~10ms", Icons.Default.Storage, 10f, 360f),
             FlowNode("n5", "05", "Cloud 2nd Opinion", "Gemini / Groq / CF / NVIDIA", "HTTPS Multimodal", "~1.1s", Icons.Default.AutoAwesome, 225f, 360f),
-            FlowNode("n6", "06", "Result & History", "Rx report saved locally", "Compose UI + Room", "Instant", Icons.Default.Verified, 115f, 480f)
+            FlowNode("n6", "06", "Result & Cloud Sync", "Rx saved + verified re-sync", "Room + Supabase", "Instant", Icons.Default.Verified, 115f, 480f)
         ),
         edges = listOf(
             FlowEdge("n1", "n2", "Bitmap -> 224x224 Tensor"),
@@ -593,28 +593,48 @@ private fun buildWorkflows(): List<AppWorkflow> = listOf(
             FlowEdge("n3", "n4", "Class ID -> ICAR Dossier"),
             FlowEdge("n3", "n5", "Low Conf / Online -> Vision API"),
             FlowEdge("n4", "n6", "Local Rx -> Result Screen"),
-            FlowEdge("n5", "n6", "Verified JSON -> Result Screen")
+            FlowEdge("n5", "n6", "Verified JSON -> Room + Cloud")
         )
     ),
     AppWorkflow(
         id = "backup",
-        title = "100 MB Cloud Backup & Sync",
+        title = "Dual Cloud Backup (100MB + 20MB)",
         category = "Storage & Sync",
         icon = Icons.Default.CloudUpload,
-        summary = "Optional user-controlled backup with 100 MB quota, private image proxy, and conflict-free delete.",
-        totalLatency = "~650ms / scan",
+        summary = "WorkManager background sync: 100 MB Scan Media (Supabase/Vercel) + 20 MB AI Tools & Chats (Cloudflare + Layerbase).",
+        totalLatency = "~650ms / sync",
         nodes = listOf(
-            FlowNode("b1", "01", "Backup Toggle Gate", "Checks Auth & ON state", "CloudBackupPrefs", "1ms", Icons.Default.ToggleOn, 95f, 20f, isDecision = true),
-            FlowNode("b2", "02", "100 MB Quota Check", "Sums image_size_bytes", "Supabase REST", "~120ms", Icons.Default.DataUsage, 95f, 130f, isDecision = true),
-            FlowNode("b3", "03", "JPEG Compressor", "Max 1024px @ 80%", "BitmapFactory", "~40ms", Icons.Default.Compress, 95f, 240f),
-            FlowNode("b4", "04", "Private Media API", "Signed upload & proxy URL", "Vercel Serverless", "~420ms", Icons.Default.CloudDone, 95f, 350f),
-            FlowNode("b5", "05", "Metadata Upsert", "UUID + size + fileId", "Supabase DB", "~90ms", Icons.Default.Dns, 95f, 460f)
+            FlowNode("b1", "01", "WorkManager Gate", "Auth + Toggle + Network check", "CloudBackupWorker", "1ms", Icons.Default.ToggleOn, 105f, 20f, isDecision = true),
+            FlowNode("b2", "02", "100 MB Scan Quota", "JPEG 1024px -> Private Proxy", "Vercel + Supabase", "~450ms", Icons.Default.CloudDone, 10f, 150f),
+            FlowNode("b3", "03", "20 MB AI Data", "Tool Reports, Chats & Alarms", "Cloudflare Worker", "~220ms", Icons.Default.AutoAwesome, 215f, 150f),
+            FlowNode("b4", "04", "Chunked Doc DB", "5.5K Base64 chunks + meta", "Layerbase Cloud", "~310ms", Icons.Default.Storage, 215f, 290f),
+            FlowNode("b5", "05", "Parallel Restore", "Scans + AI Data restored", "Backup Settings", "~500ms", Icons.Default.Verified, 105f, 410f)
         ),
         edges = listOf(
-            FlowEdge("b1", "b2", "Backup ON -> Check Quota"),
-            FlowEdge("b2", "b3", "Under 100MB -> Compress"),
-            FlowEdge("b3", "b4", "JPEG Bytes -> /api/upload-image"),
-            FlowEdge("b4", "b5", "Proxy URL + Size -> public.scans")
+            FlowEdge("b1", "b2", "Scan Backup ON -> Media Upload"),
+            FlowEdge("b1", "b3", "AI Backup ON -> JSON Snapshot"),
+            FlowEdge("b3", "b4", "/ai-backup/sync -> Layerbase"),
+            FlowEdge("b2", "b5", "Supabase Rows -> Local Room"),
+            FlowEdge("b4", "b5", "Reassembled Chunks -> Local UI")
+        )
+    ),
+    AppWorkflow(
+        id = "tools",
+        title = "AI Agro Tools & Bottle OCR",
+        category = "Multimodal Tools",
+        icon = Icons.Default.Medication,
+        summary = "Medicine Bottle Scanner, Soil Health AI & Govt Schemes saved locally with instant PDF export & cloud backup.",
+        totalLatency = "~1.2s",
+        nodes = listOf(
+            FlowNode("t1", "01", "Tool Input / Label", "Bottle photo, NPK or State", "Camera / Form UI", "Instant", Icons.Default.CameraAlt, 95f, 20f),
+            FlowNode("t2", "02", "Multimodal Router", "Gemini / Groq / CF / NVIDIA", "AiFallbackClient", "~1.0s", Icons.Default.Psychology, 95f, 130f, isDecision = true),
+            FlowNode("t3", "03", "Local Tool History", "Saved for offline & PDF", "LocalToolHistory", "~5ms", Icons.Default.History, 95f, 240f),
+            FlowNode("t4", "04", "PDF & Cloud Sync", "1-tap PDF + 20 MB backup", "ToolReportExporter", "Instant", Icons.Default.PictureAsPdf, 95f, 350f)
+        ),
+        edges = listOf(
+            FlowEdge("t1", "t2", "Input / Image -> AI Cascade"),
+            FlowEdge("t2", "t3", "Structured Guide -> Local DB"),
+            FlowEdge("t3", "t4", "Saved Report -> PDF / Cloud")
         )
     ),
     AppWorkflow(
