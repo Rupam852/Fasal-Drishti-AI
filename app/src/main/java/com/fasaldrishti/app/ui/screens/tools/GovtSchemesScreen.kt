@@ -229,25 +229,159 @@ fun GovtSchemesScreen(
                     colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                     border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
                 ) {
+                    val indianStates = remember {
+                        listOf(
+                            "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+                            "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand",
+                            "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur",
+                            "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab",
+                            "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+                            "Uttar Pradesh", "Uttarakhand", "West Bengal",
+                            "Andaman & Nicobar Islands", "Chandigarh", "Dadra & Nagar Haveli and Daman & Diu",
+                            "Delhi", "Jammu & Kashmir", "Ladakh", "Lakshadweep", "Puducherry"
+                        )
+                    }
+                    var showStateDialog by remember { mutableStateOf(false) }
+                    var schemeLang by remember {
+                        mutableStateOf(
+                            app?.languageManager?.diagnosisLanguage?.value
+                                ?: com.fasaldrishti.app.data.local.AppLanguage.ENGLISH
+                        )
+                    }
+
+                    if (showStateDialog) {
+                        androidx.compose.ui.window.Dialog(
+                            onDismissRequest = { showStateDialog = false },
+                            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+                        ) {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.92f)
+                                    .fillMaxHeight(0.75f),
+                                shape = RoundedCornerShape(26.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+                                border = BorderStroke(1.2.dp, EmeraldPrimary.copy(alpha = 0.45f))
+                            ) {
+                                Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Select State / UT",
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
+                                        )
+                                        IconButton(onClick = { showStateDialog = false }) {
+                                            Icon(Icons.Default.Close, contentDescription = "Close")
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    LazyColumn(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        items(indianStates.size) { idx ->
+                                            val st = indianStates[idx]
+                                            val selected = schemeStateInput.equals(st, ignoreCase = true)
+                                            Surface(
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = if (selected) EmeraldPrimary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                                border = BorderStroke(
+                                                    if (selected) 1.5.dp else 1.dp,
+                                                    if (selected) EmeraldPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
+                                                ),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .clickable {
+                                                        schemeStateInput = st
+                                                        showStateDialog = false
+                                                    }
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(st, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp)
+                                                    if (selected) {
+                                                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "AI Govt Scheme Eligibility Matcher",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = schemeStateInput,
-                                onValueChange = { schemeStateInput = it },
-                                label = { Text("State", fontSize = 11.sp) },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "AI Scheme Matcher",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = EmeraldPrimary
                             )
+                            com.fasaldrishti.app.ui.components.AiLanguagePickerButton(
+                                selectedLanguage = schemeLang,
+                                onLanguageSelected = { newLang ->
+                                    val prev = schemeLang
+                                    schemeLang = newLang
+                                    val existing = schemeMatchedText
+                                    if (app != null && newLang != prev && !existing.isNullOrBlank() && !isSchemeMatching) {
+                                        isSchemeMatching = true
+                                        screenScope.launch {
+                                            val trPrompt = "Translate these matched Indian government schemes strictly into ${newLang.englishName} only (keep bullets concise, preserve ₹ amounts):\n\n$existing"
+                                            val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
+                                                app = app,
+                                                contextTitle = "Translate Govt Schemes",
+                                                prompt = trPrompt,
+                                                language = newLang.englishName
+                                            )
+                                            res.getOrNull()?.let { schemeMatchedText = it }
+                                            isSchemeMatching = false
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(56.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { showStateDialog = true }
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = schemeStateInput.ifBlank { "Select State / UT" },
+                                        fontSize = 13.sp,
+                                        fontWeight = if (schemeStateInput.isNotBlank()) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = if (schemeStateInput.isNotBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                        maxLines = 1
+                                    )
+                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = EmeraldPrimary)
+                                }
+                            }
                             OutlinedTextField(
                                 value = schemeAcresInput,
                                 onValueChange = { schemeAcresInput = it.filter { c -> c.isDigit() || c == '.' } },
@@ -264,7 +398,7 @@ fun GovtSchemesScreen(
                             OutlinedTextField(
                                 value = schemeCropInput,
                                 onValueChange = { schemeCropInput = it },
-                                label = { Text("Main Crop (e.g. Paddy, Wheat)", fontSize = 11.sp) },
+                                label = { Text("Main Crop (any language)", fontSize = 11.sp) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp)
@@ -274,8 +408,8 @@ fun GovtSchemesScreen(
                                     if (app != null && !isSchemeMatching) {
                                         isSchemeMatching = true
                                         screenScope.launch {
-                                            val targetLang = app.languageManager.diagnosisLanguage.value.englishName
-                                            val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). Farmer profile — State: ${schemeStateInput.ifBlank { "India" }}, Land: ${schemeAcresInput.ifBlank { "2" }} acres, Crop: ${schemeCropInput.ifBlank { "Mixed crops" }}. List the top 4 Indian government schemes they are eligible for (e.g. PM-KISAN, PMFBY, KCC, state subsidies) with benefit amount, key documents, and short apply steps."
+                                            val targetLang = schemeLang.englishName
+                                            val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). The crop name may be written in English, Hinglish, Hindi, Bengali, or another Indian language—identify it accurately. Farmer profile — State: ${schemeStateInput.ifBlank { "India" }}, Land: ${schemeAcresInput.ifBlank { "2" }} acres, Crop: ${schemeCropInput.ifBlank { "Mixed crops" }}. List the top 4 Indian government schemes they are eligible for (e.g. PM-KISAN, PMFBY, KCC, state subsidies) with benefit amount, key documents, and short apply steps."
                                             val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                 app = app,
                                                 contextTitle = "Govt Scheme Matcher",
@@ -288,17 +422,46 @@ fun GovtSchemesScreen(
                                     }
                                 },
                                 shape = RoundedCornerShape(12.dp),
+                                enabled = !isSchemeMatching,
                                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                             ) {
-                                Text(if (isSchemeMatching) "Finding..." else "Match", fontSize = 12.sp)
+                                if (isSchemeMatching) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = Color.Black
+                                    )
+                                } else {
+                                    Text(
+                                        text = if (!schemeMatchedText.isNullOrBlank()) "Regenerate" else "Match",
+                                        color = Color.Black,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
-                        schemeMatchedText?.let { txt ->
-                            com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
-                                title = "Matched Eligible Schemes",
-                                text = txt,
-                                initiallyExpanded = false
-                            )
+                        if (isSchemeMatching) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                com.fasaldrishti.app.ui.components.ShimmerBox(
+                                    modifier = Modifier.fillMaxWidth(0.92f).height(13.dp)
+                                )
+                                com.fasaldrishti.app.ui.components.ShimmerBox(
+                                    modifier = Modifier.fillMaxWidth(0.76f).height(13.dp)
+                                )
+                                com.fasaldrishti.app.ui.components.ShimmerBox(
+                                    modifier = Modifier.fillMaxWidth(0.56f).height(13.dp)
+                                )
+                            }
+                        } else {
+                            schemeMatchedText?.let { txt ->
+                                com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
+                                    title = "Matched Eligible Schemes",
+                                    text = txt,
+                                    initiallyExpanded = false
+                                )
+                            }
                         }
                     }
                 }

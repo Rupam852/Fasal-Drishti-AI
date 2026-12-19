@@ -52,6 +52,12 @@ fun MedicineScannerScreen(
     var activeRequestId by remember { mutableIntStateOf(0) }
     var resultText by remember { mutableStateOf<String?>(null) }
     var errorText by remember { mutableStateOf<String?>(null) }
+    var scanLang by remember {
+        mutableStateOf(
+            app?.languageManager?.diagnosisLanguage?.value
+                ?: com.fasaldrishti.app.data.local.AppLanguage.ENGLISH
+        )
+    }
 
     fun analyzeUri(uri: Uri, cleanupFile: File? = null) {
         val reqId = ++activeRequestId
@@ -81,7 +87,7 @@ fun MedicineScannerScreen(
                     • Safety Warning & Pre-Harvest Interval (PHI)
                     If the photo is NOT a medicine/pesticide/fertilizer label, say so clearly and ask the user to retake the label photo.
                 """.trimIndent()
-                val lang = app.languageManager.diagnosisLanguage.value.englishName
+                val lang = scanLang.englishName
                 val res = SmartAiHelper.ask(
                     app = app,
                     contextTitle = "Agricultural Medicine Label Scanner",
@@ -159,6 +165,35 @@ fun MedicineScannerScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    Box(modifier = Modifier.padding(end = 10.dp)) {
+                        com.fasaldrishti.app.ui.components.AiLanguagePickerButton(
+                            selectedLanguage = scanLang,
+                            onLanguageSelected = { newLang ->
+                                val prev = scanLang
+                                scanLang = newLang
+                                val existing = resultText
+                                if (app != null && newLang != prev && !existing.isNullOrBlank() && !isScanning) {
+                                    val reqId = ++activeRequestId
+                                    isScanning = true
+                                    scope.launch {
+                                        val trPrompt = "Translate this agricultural medicine bottle analysis strictly into ${newLang.englishName} only (keep bullets concise, preserve doses):\n\n$existing"
+                                        val res = SmartAiHelper.ask(
+                                            app = app,
+                                            contextTitle = "Translate Medicine Analysis",
+                                            prompt = trPrompt,
+                                            language = newLang.englishName
+                                        )
+                                        if (reqId == activeRequestId) {
+                                            res.getOrNull()?.let { resultText = it }
+                                            isScanning = false
+                                        }
+                                    }
+                                }
+                            }
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = glassTopBarContainerColor())

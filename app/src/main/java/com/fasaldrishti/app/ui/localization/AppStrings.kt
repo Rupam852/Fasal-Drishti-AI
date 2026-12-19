@@ -174,7 +174,7 @@ val EnglishStrings = Strings(
     navProfile = "Profile",
 
     homeGreeting = "Namaste",
-    homeSubtitle = "Smart Farming & Crop Care Companion",
+    homeSubtitle = "AI Precision Agronomy & Crop Vision",
     homeWeatherTitle = "Agri-Weather & Spray Advisory",
     homeQuickScanTitle = "Diagnose Crop Disease",
     homeQuickScanSubtitle = "Point camera at leaf for instant AI prescription",

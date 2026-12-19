@@ -74,6 +74,16 @@ fun SoilHealthScreen(
         )
     }
 
+    val appInstance = context.applicationContext as? FasalDrishtiApp
+    var reportLang by remember {
+        mutableStateOf(
+            appInstance?.languageManager?.diagnosisLanguage?.value
+                ?: com.fasaldrishti.app.data.local.AppLanguage.ENGLISH
+        )
+    }
+    var isTranslatingReport by remember { mutableStateOf(false) }
+    var translatedInsight by remember { mutableStateOf<String?>(null) }
+
     var selectedSoil by remember { mutableStateOf(soilTypes[0]) }
     var nitrogenLevel by remember { mutableFloatStateOf(280f) } // kg/ha (Low: <280, Med: 280-560, High: >560)
     var phosphorusLevel by remember { mutableFloatStateOf(22f) } // kg/ha (Low: <10, Med: 10-25, High: >25)
@@ -417,10 +427,41 @@ fun SoilHealthScreen(
                         border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.4f))
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldPrimary)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(text = "Soil Health Diagnostic Report", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldPrimary)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Soil Diagnostic Report",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
+                                    )
+                                }
+                                com.fasaldrishti.app.ui.components.AiLanguagePickerButton(
+                                    selectedLanguage = reportLang,
+                                    onLanguageSelected = { newLang ->
+                                        val prev = reportLang
+                                        reportLang = newLang
+                                        val source = translatedInsight ?: result.rawAiInsight
+                                        if (appInstance != null && newLang != prev && source.isNotBlank() && !isTranslatingReport) {
+                                            isTranslatingReport = true
+                                            coroutineScope.launch {
+                                                val trPrompt = "Translate this soil health diagnostic report strictly into ${newLang.englishName} only (keep bullets concise, preserve NPK/pH numbers):\n\n$source"
+                                                val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
+                                                    app = appInstance,
+                                                    contextTitle = "Translate Soil Report",
+                                                    prompt = trPrompt,
+                                                    language = newLang.englishName
+                                                )
+                                                res.getOrNull()?.let { translatedInsight = it }
+                                                isTranslatingReport = false
+                                            }
+                                        }
+                                    }
+                                )
                             }
 
                             Spacer(modifier = Modifier.height(14.dp))
@@ -489,17 +530,34 @@ fun SoilHealthScreen(
 
                             Spacer(modifier = Modifier.height(12.dp))
 
-                            // Raw AI Insight
+                            // Clean formatted AI Insight (zero raw markdown asterisks)
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.background.copy(alpha = 0.6f),
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.2f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = result.rawAiInsight,
-                                    modifier = Modifier.padding(12.dp),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f))
-                                )
+                                if (isTranslatingReport) {
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                                    ) {
+                                        com.fasaldrishti.app.ui.components.ShimmerBox(
+                                            modifier = Modifier.fillMaxWidth(0.9f).height(13.dp)
+                                        )
+                                        com.fasaldrishti.app.ui.components.ShimmerBox(
+                                            modifier = Modifier.fillMaxWidth(0.75f).height(13.dp)
+                                        )
+                                        com.fasaldrishti.app.ui.components.ShimmerBox(
+                                            modifier = Modifier.fillMaxWidth(0.55f).height(13.dp)
+                                        )
+                                    }
+                                } else {
+                                    com.fasaldrishti.app.ui.components.FormattedAiText(
+                                        text = translatedInsight ?: result.rawAiInsight,
+                                        modifier = Modifier.padding(14.dp)
+                                    )
+                                }
                             }
                         }
                     }
