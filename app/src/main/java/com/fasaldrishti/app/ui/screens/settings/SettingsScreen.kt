@@ -105,98 +105,18 @@ fun SettingsScreen(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // 1. APP LANGUAGE CARD
+
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .clickable {
-                            val openLang = onNavigateToLanguageSettings
-                            if (openLang != null) openLang() else showLanguageDialog = true
-                        },
-                    shape = RoundedCornerShape(24.dp),
-                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
-                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(EmeraldPrimary.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Translate,
-                                    contentDescription = null,
-                                    tint = EmeraldPrimary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column {
-                                Text(
-                                    text = strings.settingsLanguageTitle,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp
-                                    )
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "${selectedLanguage.flag} ${selectedLanguage.nativeName} (${selectedLanguage.englishName})",
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            color = EmeraldPrimary,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 13.5.sp
-                                        )
-                                    )
-                                }
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = EmeraldPrimary.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.3f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Change",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = EmeraldPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp
-                                    )
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    tint = EmeraldPrimary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                        }
-                    }
-                }
+                Text(
+                    text = "APPEARANCE & LANGUAGE",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f)
+                    ),
+                    modifier = Modifier.padding(start = 6.dp, top = 2.dp, bottom = 0.dp)
+                )
             }
-
             // 2. THEME & APPEARANCE SECTION
             item {
                 Card(
@@ -322,6 +242,192 @@ fun SettingsScreen(
                 }
             }
 
+            // 1. APP LANGUAGE CARD
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .clickable {
+                            val openLang = onNavigateToLanguageSettings
+                            if (openLang != null) openLang() else showLanguageDialog = true
+                        },
+                    shape = RoundedCornerShape(24.dp),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(EmeraldPrimary.copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Translate,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column {
+                                Text(
+                                    text = strings.settingsLanguageTitle,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp
+                                    )
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "${selectedLanguage.flag} ${selectedLanguage.nativeName} (${selectedLanguage.englishName})",
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            color = EmeraldPrimary,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.5.sp
+                                        )
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = EmeraldPrimary.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.3f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Change",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = EmeraldPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp
+                                    )
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+
+            item {
+                Text(
+                    text = "AI & SCANNING",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f)
+                    ),
+                    modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 0.dp)
+                )
+            }
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .clickable { onNavigateToScanSettings() },
+                    shape = RoundedCornerShape(24.dp),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(EmeraldPrimary.copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.DocumentScanner,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = strings.scanSettingsTitle,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 16.sp
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = EmeraldPrimary.copy(alpha = 0.15f)
+                                    ) {
+                                        Text(
+                                            text = "TFLite / AI",
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = EmeraldPrimary
+                                            )
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = strings.scanSettingsCardSubtitle,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 12.sp
+                                    )
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            // CLOUD BACKUP SETTINGS CARD
             // 3. AI CONFIGURATION CARD
             item {
                 Card(
@@ -405,88 +511,54 @@ fun SettingsScreen(
             }
 
             // SCAN OPTION SETTINGS CARD
+            // 4. HARDWARE ACCELERATION & AI DIAGNOSTICS
             item {
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .clickable { onNavigateToScanSettings() },
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
                     colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
-                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(EmeraldPrimary.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.DocumentScanner,
-                                    contentDescription = null,
-                                    tint = EmeraldPrimary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = strings.scanSettingsTitle,
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 16.sp
-                                        )
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = EmeraldPrimary.copy(alpha = 0.15f)
-                                    ) {
-                                        Text(
-                                            text = "TFLite / AI",
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 9.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = EmeraldPrimary
-                                            )
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = strings.scanSettingsCardSubtitle,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 12.sp
-                                    )
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                            modifier = Modifier.size(20.dp)
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Text(
+                            text = strings.settingsAiEngineTitle,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        SettingsSwitchTile(
+                            icon = Icons.Default.Memory,
+                            title = strings.settingsNnapiAccelerator,
+                            subtitle = "Hardware inference delegate on mobile NPU",
+                            checked = true,
+                            onCheckedChange = {}
+                        )
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), modifier = Modifier.padding(vertical = 10.dp))
+
+                        SettingsSwitchTile(
+                            icon = Icons.Default.Speed,
+                            title = strings.settings120HzLock,
+                            subtitle = "Locks display refresh rate to 120 FPS",
+                            checked = true,
+                            onCheckedChange = {}
                         )
                     }
                 }
             }
 
-            // CLOUD BACKUP SETTINGS CARD
+
+            item {
+                Text(
+                    text = "DATA & CLOUD",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f)
+                    ),
+                    modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 0.dp)
+                )
+            }
             item {
                 Card(
                     modifier = Modifier
@@ -548,108 +620,18 @@ fun SettingsScreen(
                 }
             }
 
-            // 4. UPDATER PROMINENT CARD
+
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .clickable { onNavigateToUpdater() },
-                    shape = RoundedCornerShape(24.dp),
-                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
-                    border = BorderStroke(
-                        1.dp,
-                        if (updateInfo.hasUpdate) SolarGold.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        if (updateInfo.hasUpdate) SolarGold.copy(alpha = 0.15f)
-                                        else EmeraldPrimary.copy(alpha = 0.15f)
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.SystemUpdateAlt,
-                                    contentDescription = null,
-                                    tint = if (updateInfo.hasUpdate) SolarGold else EmeraldPrimary,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column {
-                                Text(
-                                    text = strings.settingsSoftwareUpdates,
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                                )
-                                Text(
-                                    text = if (updateInfo.hasUpdate) "${strings.settingsUpdateAvailable} (${updateInfo.latestVersion})" else strings.settingsUpToDate,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        color = if (updateInfo.hasUpdate) SolarGold else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                                        fontSize = 12.sp,
-                                        fontWeight = if (updateInfo.hasUpdate) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                )
-                            }
-                        }
-
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
+                Text(
+                    text = "ALERTS & REMINDERS",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f)
+                    ),
+                    modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 0.dp)
+                )
             }
-
-            // 4. HARDWARE ACCELERATION & AI DIAGNOSTICS
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Text(
-                            text = strings.settingsAiEngineTitle,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        SettingsSwitchTile(
-                            icon = Icons.Default.Memory,
-                            title = strings.settingsNnapiAccelerator,
-                            subtitle = "Hardware inference delegate on mobile NPU",
-                            checked = true,
-                            onCheckedChange = {}
-                        )
-
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), modifier = Modifier.padding(vertical = 10.dp))
-
-                        SettingsSwitchTile(
-                            icon = Icons.Default.Speed,
-                            title = strings.settings120HzLock,
-                            subtitle = "Locks display refresh rate to 120 FPS",
-                            checked = true,
-                            onCheckedChange = {}
-                        )
-                    }
-                }
-            }
-
             // 5. NOTIFICATIONS
             item {
                 Card(
@@ -751,6 +733,84 @@ fun SettingsScreen(
                                 )
                             }
                         }
+                    }
+                }
+            }
+
+
+            item {
+                Text(
+                    text = "SYSTEM & ABOUT",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f)
+                    ),
+                    modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 0.dp)
+                )
+            }
+            // 4. UPDATER PROMINENT CARD
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .clickable { onNavigateToUpdater() },
+                    shape = RoundedCornerShape(24.dp),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                    border = BorderStroke(
+                        1.dp,
+                        if (updateInfo.hasUpdate) SolarGold.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        if (updateInfo.hasUpdate) SolarGold.copy(alpha = 0.15f)
+                                        else EmeraldPrimary.copy(alpha = 0.15f)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.SystemUpdateAlt,
+                                    contentDescription = null,
+                                    tint = if (updateInfo.hasUpdate) SolarGold else EmeraldPrimary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column {
+                                Text(
+                                    text = strings.settingsSoftwareUpdates,
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                )
+                                Text(
+                                    text = if (updateInfo.hasUpdate) "${strings.settingsUpdateAvailable} (${updateInfo.latestVersion})" else strings.settingsUpToDate,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = if (updateInfo.hasUpdate) SolarGold else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                        fontSize = 12.sp,
+                                        fontWeight = if (updateInfo.hasUpdate) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                )
+                            }
+                        }
+
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }
