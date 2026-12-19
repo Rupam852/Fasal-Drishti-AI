@@ -1983,7 +1983,7 @@ private fun MandiCard(record: MandiRecord) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

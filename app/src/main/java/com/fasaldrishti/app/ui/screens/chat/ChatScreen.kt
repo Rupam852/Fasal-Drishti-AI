@@ -477,34 +477,19 @@ fun ChatScreen(
             }
         },
         bottomBar = {
-            val chatBg = MaterialTheme.colorScheme.background
+            val bottomBarBg = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) {
+                Color.Transparent
+            } else {
+                MaterialTheme.colorScheme.background
+            }
             Column(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(bottomBarBg)
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 8.dp)
             ) {
-                // Soft vertical fade scrim above quick-suggestion chips so messages
-                // dissolve smoothly instead of clipping along a hard invisible line.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(18.dp)
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    chatBg.copy(alpha = 0.72f),
-                                    chatBg.copy(alpha = 0.94f)
-                                )
-                            )
-                        )
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(chatBg.copy(alpha = 0.96f))
-                        .navigationBarsPadding()
-                        .imePadding()
-                        .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp)
-                ) {
                 // Offline notice banner
                 AnimatedVisibility(visible = !isConnected) {
                     Surface(
@@ -828,7 +813,6 @@ fun ChatScreen(
                         }
                     }
                 }
-            }
             }
         }
     ) { innerPadding ->
