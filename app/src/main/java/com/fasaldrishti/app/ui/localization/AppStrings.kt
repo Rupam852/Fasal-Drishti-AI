@@ -149,7 +149,21 @@ data class Strings(
     val historySearchHint: String = "Search crop or disease name...",
     val historyEmptyTitle: String = "No scan records found",
     val historyEmptySubtitle: String = "Scan your field crops to monitor health, disease spread, and yield.",
-    val historyStartScanning: String = "Start Scanning"
+    val historyStartScanning: String = "Start Scanning",
+
+    // Result Screen Risk Badges, Weather Line & Spray Reminder
+    val riskLow: String = "LOW RISK",
+    val riskMedium: String = "MEDIUM RISK",
+    val riskHigh: String = "HIGH RISK",
+    val weatherHumidityLabel: String = "Humidity",
+    val weatherRainLabel: String = "Rain",
+    val weatherWindLabel: String = "Wind",
+    val spreadRiskReportTitle: String = "5-Day Spread Risk Report",
+    val sprayReminderTitle: String = "Set 7-Day Spray Reminder",
+    val sprayReminderScheduledTitle: String = "Reminder Scheduled",
+    val sprayReminderSubtitle: String = "Smart alerts for second dose spray schedule",
+    val sprayReminderScheduledSubtitle: String = "Alert set in Farm Reminders",
+    val setAlertBtn: String = "Set Alert"
 )
 
 val EnglishStrings = Strings(
@@ -361,7 +375,19 @@ val HindiStrings = Strings(
     historySearchHint = "फसल या रोग का नाम खोजें...",
     historyEmptyTitle = "कोई स्कैन रिकॉर्ड नहीं मिला",
     historyEmptySubtitle = "फसल स्वास्थ्य और रोग निगरानी के लिए अपनी फसल स्कैन करें।",
-    historyStartScanning = "स्कैन शुरू करें"
+    historyStartScanning = "स्कैन शुरू करें",
+    riskLow = "कम जोखिम",
+    riskMedium = "मध्यम जोखिम",
+    riskHigh = "उच्च जोखिम",
+    weatherHumidityLabel = "नमी",
+    weatherRainLabel = "बारिश",
+    weatherWindLabel = "हवा",
+    spreadRiskReportTitle = "5-दिन की फैलाव जोखिम रिपोर्ट",
+    sprayReminderTitle = "7-दिन का स्प्रे रिमाइंडर सेट करें",
+    sprayReminderScheduledTitle = "रिमाइंडर शेड्यूल हो गया",
+    sprayReminderSubtitle = "दूसरी खुराक स्प्रे शेड्यूल के लिए स्मार्ट अलर्ट",
+    sprayReminderScheduledSubtitle = "फार्म रिमाइंडर में अलर्ट सेट है",
+    setAlertBtn = "अलर्ट सेट करें"
 )
 
 val BengaliStrings = Strings(
@@ -473,7 +499,19 @@ val BengaliStrings = Strings(
     historySearchHint = "ফসল বা রোগের নাম খুঁজুন...",
     historyEmptyTitle = "কোনো স্ক্যান রেকর্ড পাওয়া যায়নি",
     historyEmptySubtitle = "ফসলের স্বাস্থ্য ও রোগ নজরদারির জন্য স্ক্যান করুন।",
-    historyStartScanning = "স্ক্যান শুরু করুন"
+    historyStartScanning = "স্ক্যান শুরু করুন",
+    riskLow = "কম ঝুঁকি",
+    riskMedium = "মাঝারি ঝুঁকি",
+    riskHigh = "উচ্চ ঝুঁকি",
+    weatherHumidityLabel = "আর্দ্রতা",
+    weatherRainLabel = "বৃষ্টি",
+    weatherWindLabel = "বাতাস",
+    spreadRiskReportTitle = "৫-দিনের ছড়ানোর ঝুঁকি রিপোর্ট",
+    sprayReminderTitle = "৭-দিনের স্প্রে রিমাইন্ডার সেট করুন",
+    sprayReminderScheduledTitle = "রিমাইন্ডার সেট হয়েছে",
+    sprayReminderSubtitle = "দ্বিতীয় ডোজ স্প্রে সূচির জন্য স্মার্ট অ্যালার্ট",
+    sprayReminderScheduledSubtitle = "ফার্ম রিমাইন্ডারে অ্যালার্ট সেট আছে",
+    setAlertBtn = "অ্যালার্ট সেট করুন"
 )
 
 val PunjabiStrings = Strings(
@@ -578,7 +616,19 @@ val PunjabiStrings = Strings(
     historySearchHint = "ਫਸਲ ਜਾਂ ਰੋਗ ਦਾ ਨਾਮ ਖੋਜੋ...",
     historyEmptyTitle = "ਕੋਈ ਸਕੈਨ ਰਿਕਾਰਡ ਨਹੀਂ ਮਿਲਿਆ",
     historyEmptySubtitle = "ਫਸਲ ਦੀ ਸਿਹਤ ਅਤੇ ਰੋਗ ਨਿਗਰਾਨੀ ਲਈ ਸਕੈਨ ਸ਼ੁਰੂ ਕਰੋ।",
-    historyStartScanning = "ਸਕੈਨ ਸ਼ੁਰੂ ਕਰੋ"
+    historyStartScanning = "ਸਕੈਨ ਸ਼ੁਰੂ ਕਰੋ",
+    riskLow = "ਘੱਟ ਜੋਖਮ",
+    riskMedium = "ਮੱਧਮ ਜੋਖਮ",
+    riskHigh = "ਉੱਚ ਜੋਖਮ",
+    weatherHumidityLabel = "ਨਮੀ",
+    weatherRainLabel = "ਮੀਂਹ",
+    weatherWindLabel = "ਹਵਾ",
+    spreadRiskReportTitle = "5-ਦਿਨਾਂ ਦੀ ਫੈਲਾਅ ਜੋਖਮ ਰਿਪੋਰਟ",
+    sprayReminderTitle = "7-ਦਿਨਾਂ ਦਾ ਸਪਰੇਅ ਰਿਮਾਈਂਡਰ ਸੈੱਟ ਕਰੋ",
+    sprayReminderScheduledTitle = "ਰਿਮਾਈਂਡਰ ਸੈੱਟ ਹੋ ਗਿਆ",
+    sprayReminderSubtitle = "ਦੂਜੀ ਖੁਰਾਕ ਸਪਰੇਅ ਲਈ ਸਮਾਰਟ ਅਲਰਟ",
+    sprayReminderScheduledSubtitle = "ਫਾਰਮ ਰਿਮਾਈਂਡਰ ਵਿੱਚ ਅਲਰਟ ਸੈੱਟ ਹੈ",
+    setAlertBtn = "ਅਲਰਟ ਸੈੱਟ ਕਰੋ"
 )
 
 val MarathiStrings = Strings(
@@ -683,7 +733,19 @@ val MarathiStrings = Strings(
     historySearchHint = "पीक किंवा रोगाचे नाव शोधा...",
     historyEmptyTitle = "कोणताही स्कॅन आढळला नाही",
     historyEmptySubtitle = "पीक आरोग्याचे निरीक्षण करण्यासाठी स्कॅन सुरू करा.",
-    historyStartScanning = "स्कॅन सुरू करा"
+    historyStartScanning = "स्कॅन सुरू करा",
+    riskLow = "कमी धोका",
+    riskMedium = "मध्यम धोका",
+    riskHigh = "उच्च धोका",
+    weatherHumidityLabel = "आर्द्रता",
+    weatherRainLabel = "पाऊस",
+    weatherWindLabel = "वारा",
+    spreadRiskReportTitle = "५-दिवस प्रसार धोका अहवाल",
+    sprayReminderTitle = "७-दिवस फवारणी रिमाइंडर सेट करा",
+    sprayReminderScheduledTitle = "रिमाइंडर सेट झाले",
+    sprayReminderSubtitle = "दुसऱ्या डोस फवारणीसाठी स्मार्ट अलर्ट",
+    sprayReminderScheduledSubtitle = "फार्म रिमाइंडरमध्ये अलर्ट सेट आहे",
+    setAlertBtn = "अलर्ट सेट करा"
 )
 
 val TeluguStrings = Strings(
@@ -788,7 +850,19 @@ val TeluguStrings = Strings(
     historySearchHint = "పంట లేదా వ్యాధి పేరు వెతకండి...",
     historyEmptyTitle = "స్కాన్ రికార్డులు కనుగొనబడలేదు",
     historyEmptySubtitle = "పంట ఆరోగ్యాన్ని పర్యవేక్షించడానికి స్కాన్ చేయండి.",
-    historyStartScanning = "స్కాన్ ప్రారంభించండి"
+    historyStartScanning = "స్కాన్ ప్రారంభించండి",
+    riskLow = "తక్కువ ప్రమాదం",
+    riskMedium = "మధ్యస్థ ప్రమాదం",
+    riskHigh = "అధిక ప్రమాదం",
+    weatherHumidityLabel = "తేమ",
+    weatherRainLabel = "వర్షం",
+    weatherWindLabel = "గాలి",
+    spreadRiskReportTitle = "5-రోజుల వ్యాప్తి ప్రమాద నివేదిక",
+    sprayReminderTitle = "7-రోజుల స్ప్రే రిమైండర్ సెట్ చేయండి",
+    sprayReminderScheduledTitle = "రిమైండర్ సెట్ అయింది",
+    sprayReminderSubtitle = "రెండవ డోస్ స్ప్రే కోసం స్మార్ట్ అలర్ట్",
+    sprayReminderScheduledSubtitle = "ఫార్మ్ రిమైండర్లలో అలర్ట్ సెట్ ఉంది",
+    setAlertBtn = "అలర్ట్ సెట్"
 )
 
 val TamilStrings = Strings(
@@ -893,7 +967,19 @@ val TamilStrings = Strings(
     historySearchHint = "பயிர் அல்லது நோய் பெயரைத் தேடுங்கள்...",
     historyEmptyTitle = "ஸ்கேன் பதிவுகள் இல்லை",
     historyEmptySubtitle = "பயிர் ஆரோக்கியத்தைக் கண்காணிக்க ஸ்கேன் செய்யுங்கள்.",
-    historyStartScanning = "ஸ்கேன் தொடங்கு"
+    historyStartScanning = "ஸ்கேன் தொடங்கு",
+    riskLow = "குறைந்த அபாயம்",
+    riskMedium = "நடுத்தர அபாயம்",
+    riskHigh = "அதிக அபாயம்",
+    weatherHumidityLabel = "ஈரப்பதம்",
+    weatherRainLabel = "மழை",
+    weatherWindLabel = "காற்று",
+    spreadRiskReportTitle = "5-நாள் பரவல் அபாய அறிக்கை",
+    sprayReminderTitle = "7-நாள் தெளிப்பு நினைவூட்டல் அமை",
+    sprayReminderScheduledTitle = "நினைவூட்டல் அமைக்கப்பட்டது",
+    sprayReminderSubtitle = "இரண்டாம் தவணை தெளிப்புக்கு ஸ்மார்ட் எச்சரிக்கை",
+    sprayReminderScheduledSubtitle = "பண்ணை நினைவூட்டல்களில் சேர்க்கப்பட்டது",
+    setAlertBtn = "அமை"
 )
 
 val GujaratiStrings = Strings(
@@ -998,7 +1084,19 @@ val GujaratiStrings = Strings(
     historySearchHint = "પાક અથવા રોગનું નામ શોધો...",
     historyEmptyTitle = "કોઈ સ્કેન રેકોર્ડ મળ્યો નથી",
     historyEmptySubtitle = "પાકના આરોગ્યની દેખરેખ માટે સ્કેન શરૂ કરો.",
-    historyStartScanning = "સ્કેન શરૂ કરો"
+    historyStartScanning = "સ્કેન શરૂ કરો",
+    riskLow = "ઓછું જોખમ",
+    riskMedium = "મધ્યમ જોખમ",
+    riskHigh = "ઉચ્ચ જોખમ",
+    weatherHumidityLabel = "ભેજ",
+    weatherRainLabel = "વરસાદ",
+    weatherWindLabel = "પવન",
+    spreadRiskReportTitle = "5-દિવસ ફેલાવા જોખમ રિપોર્ટ",
+    sprayReminderTitle = "7-દિવસ સ્પ્રે રિમાઇન્ડર સેટ કરો",
+    sprayReminderScheduledTitle = "રિમાઇન્ડર સેટ થયું",
+    sprayReminderSubtitle = "બીજા ડોઝ સ્પ્રે માટે સ્માર્ટ અલર્ટ",
+    sprayReminderScheduledSubtitle = "ફાર્મ રિમાઇન્ડરમાં અલર્ટ સેટ છે",
+    setAlertBtn = "અલર્ટ સેટ"
 )
 
 val KannadaStrings = Strings(
@@ -1103,7 +1201,19 @@ val KannadaStrings = Strings(
     historySearchHint = "ಬೆಳೆ ಅಥವಾ ರೋಗದ ಹೆಸರನ್ನು ಹುಡುಕಿ...",
     historyEmptyTitle = "ಯಾವುದೇ ಸ್ಕ್ಯಾನ್ ದಾಖಲೆಗಳಿಲ್ಲ",
     historyEmptySubtitle = "ಬೆಳೆ ಆರೋಗ್ಯವನ್ನು ಮೇಲ್ವಿಚಾರಣೆ ಮಾಡಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.",
-    historyStartScanning = "ಸ್ಕ್ಯಾನ್ ಪ್ರಾರಂಭಿಸಿ"
+    historyStartScanning = "ಸ್ಕ್ಯಾನ್ ಪ್ರಾರಂಭಿಸಿ",
+    riskLow = "ಕಡಿಮೆ ಅಪಾಯ",
+    riskMedium = "ಮಧ್ಯಮ ಅಪಾಯ",
+    riskHigh = "ಹೆಚ್ಚಿನ ಅಪಾಯ",
+    weatherHumidityLabel = "ತೇವಾಂಶ",
+    weatherRainLabel = "ಮಳೆ",
+    weatherWindLabel = "ಗಾಳಿ",
+    spreadRiskReportTitle = "5-ದಿನಗಳ ಹರಡುವ ಅಪಾಯ ವರದಿ",
+    sprayReminderTitle = "7-ದಿನಗಳ ಸ್ಪ್ರೇ ಜ್ಞಾಪನೆ ಹೊಂದಿಸಿ",
+    sprayReminderScheduledTitle = "ಜ್ಞಾಪನೆ ಹೊಂದಿಸಲಾಗಿದೆ",
+    sprayReminderSubtitle = "ಎರಡನೇ ಡೋಸ್ ಸ್ಪ್ರೇಗೆ ಸ್ಮಾರ್ಟ್ ಎಚ್ಚರಿಕೆ",
+    sprayReminderScheduledSubtitle = "ಫಾರ್ಮ್ ಜ್ಞಾಪನೆಗಳಲ್ಲಿ ಹೊಂದಿಸಲಾಗಿದೆ",
+    setAlertBtn = "ಎಚ್ಚರಿಕೆ ಹೊಂದಿಸಿ"
 )
 
 val OdiaStrings = Strings(
@@ -1208,7 +1318,19 @@ val OdiaStrings = Strings(
     historySearchHint = "ଫସଲ ବା ରୋଗ ନାମ ଖୋଜନ୍ତୁ...",
     historyEmptyTitle = "କୌଣସି ସ୍କାନ୍ ରେକର୍ଡ ମିଳିଲା ନାହିଁ",
     historyEmptySubtitle = "ଫସଲ ସ୍ୱାସ୍ଥ୍ୟ ନିରୀକ୍ଷଣ ପାଇଁ ସ୍କାନ୍ ଆରମ୍ଭ କରନ୍ତୁ।",
-    historyStartScanning = "ସ୍କାନ୍ ଆରମ୍ଭ କରନ୍ତୁ"
+    historyStartScanning = "ସ୍କାନ୍ ଆରମ୍ଭ କରନ୍ତୁ",
+    riskLow = "କମ୍ ବିପଦ",
+    riskMedium = "ମଧ୍ୟମ ବିପଦ",
+    riskHigh = "ଉଚ୍ଚ ବିପଦ",
+    weatherHumidityLabel = "ଆର୍ଦ୍ରତା",
+    weatherRainLabel = "ବର୍ଷା",
+    weatherWindLabel = "ପବନ",
+    spreadRiskReportTitle = "5-ଦିନର ବ୍ୟାପିବା ବିପଦ ରିପୋର୍ଟ",
+    sprayReminderTitle = "7-ଦିନର ସ୍ପ୍ରେ ରିମାଇଣ୍ଡର ସେଟ୍ କରନ୍ତୁ",
+    sprayReminderScheduledTitle = "ରିମାଇଣ୍ଡର ସେଟ୍ ହୋଇଛି",
+    sprayReminderSubtitle = "ଦ୍ୱିତୀୟ ଡୋଜ୍ ସ୍ପ୍ରେ ପାଇଁ ସ୍ମାର୍ଟ ଆଲର୍ଟ",
+    sprayReminderScheduledSubtitle = "ଫାର୍ମ ରିମାଇଣ୍ଡରରେ ଆଲର୍ଟ ସେଟ୍ ଅଛି",
+    setAlertBtn = "ଆଲର୍ଟ ସେଟ୍"
 )
 
 fun getAppStrings(language: AppLanguage): Strings {

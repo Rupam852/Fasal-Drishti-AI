@@ -781,8 +781,13 @@ fun ResultScreen(
                                             shape = RoundedCornerShape(8.dp),
                                             color = riskColor.copy(alpha = 0.16f)
                                         ) {
+                                            val riskBadgeText = when (riskLevel) {
+                                                "HIGH" -> strings.riskHigh
+                                                "MEDIUM" -> strings.riskMedium
+                                                else -> strings.riskLow
+                                            }
                                             Text(
-                                                text = "$riskLevel RISK",
+                                                text = riskBadgeText,
                                                 color = riskColor,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontSize = 11.sp,
@@ -791,13 +796,13 @@ fun ResultScreen(
                                         }
                                     }
                                     Text(
-                                        text = "Humidity ${weather.humidity}% • Rain ${weather.rainProbability}% • Wind ${weather.windSpeed} km/h — ${weather.sprayAdvisory}",
+                                        text = "${strings.weatherHumidityLabel} ${weather.humidity}% • ${strings.weatherRainLabel} ${weather.rainProbability}% • ${strings.weatherWindLabel} ${weather.windSpeed} km/h — ${weather.sprayAdvisory}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
                                     )
                                     spreadAdvice?.let { adv ->
                                         com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
-                                            title = "5-Day Spread Risk Report",
+                                            title = strings.spreadRiskReportTitle,
                                             text = adv,
                                             initiallyExpanded = false,
                                             accentColor = riskColor
@@ -1094,7 +1099,7 @@ fun ResultScreen(
                                     Spacer(modifier = Modifier.width(14.dp))
                                     Column {
                                         Text(
-                                            text = if (reminderScheduled) "Reminder Scheduled ✅" else "Set 7-Day Spray Reminder ⏰",
+                                            text = if (reminderScheduled) "${strings.sprayReminderScheduledTitle} ✅" else strings.sprayReminderTitle,
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 15.sp,
@@ -1102,7 +1107,7 @@ fun ResultScreen(
                                             )
                                         )
                                         Text(
-                                            text = if (reminderScheduled) "Alert set in Farm Reminders" else "Smart alerts for second dose spray schedule",
+                                            text = if (reminderScheduled) strings.sprayReminderScheduledSubtitle else strings.sprayReminderSubtitle,
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                                                 fontSize = 12.sp
@@ -1116,7 +1121,7 @@ fun ResultScreen(
                                     color = if (reminderScheduled) Color(0xFFD1FAE5) else Color(0xFF0284C7)
                                 ) {
                                     Text(
-                                        text = if (reminderScheduled) "Scheduled" else "Set Alert",
+                                        text = if (reminderScheduled) strings.scheduledLabel else strings.setAlertBtn,
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             color = if (reminderScheduled) Color(0xFF047857) else Color.White,
