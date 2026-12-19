@@ -589,6 +589,17 @@ private fun HistoryListCard(
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val confidencePct = (scan.confidence * 100).toInt().coerceIn(0, 100)
+    val relDate = remember(scan.timestamp) {
+        val diffHours = ((System.currentTimeMillis() - scan.timestamp) / (3600L * 1000L)).coerceAtLeast(0L)
+        when {
+            diffHours < 1L -> "Just now"
+            diffHours < 24L -> "${diffHours}h ago"
+            diffHours < 48L -> "Yesterday"
+            else -> "${diffHours / 24L}d ago"
+        }
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -597,7 +608,10 @@ private fun HistoryListCard(
             .clickable { onClick() },
         shape = RoundedCornerShape(22.dp),
         colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+        )
     ) {
         Row(
             modifier = Modifier
@@ -607,9 +621,10 @@ private fun HistoryListCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(70.dp)
+                    .size(76.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
             ) {
                 if (!scan.imageUrl.isNullOrBlank()) {
                     AsyncImage(
@@ -619,57 +634,140 @@ private fun HistoryListCard(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(imageVector = Icons.Default.Eco, contentDescription = null, tint = EmeraldDark)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        EmeraldPrimary.copy(alpha = 0.18f),
+                                        EmeraldDark.copy(alpha = 0.10f)
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Eco,
+                            contentDescription = null,
+                            tint = EmeraldDark.copy(alpha = 0.8f),
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+                if (scan.isVerified) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(4.dp)
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .background(EmeraldPrimary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Verified",
+                            tint = Color.Black,
+                            modifier = Modifier.size(11.dp)
+                        )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = scan.cropName.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 0.5.sp
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = EmeraldPrimary.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = scan.cropName.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = EmeraldPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.5.sp,
+                                letterSpacing = 0.5.sp
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Text(
+                        text = relDate,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f),
+                            fontSize = 10.sp
+                        ),
+                        maxLines = 1
                     )
-                )
+                }
+
                 Text(
                     text = scan.diseaseName,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontSize = 14.5.sp
                     ),
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SeverityBadge(severity = scan.severity)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(confidencePct / 100f)
+                                .clip(CircleShape)
+                                .background(EmeraldPrimary)
+                        )
+                    }
                     Text(
-                        text = "${(scan.confidence * 100).toInt()}% Confidence",
+                        text = "$confidencePct%",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                            fontSize = 11.sp
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 10.5.sp
                         )
                     )
                 }
             }
 
+            Spacer(modifier = Modifier.width(6.dp))
+
             IconButton(
                 onClick = onDelete,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f))
             ) {
                 Icon(
                     imageVector = Icons.Default.DeleteOutline,
                     contentDescription = "Delete",
-                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.75f),
-                    modifier = Modifier.size(20.dp)
+                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
