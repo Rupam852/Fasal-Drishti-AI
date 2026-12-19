@@ -265,10 +265,14 @@ fun AppNavHost(
                             backupPrefs.markBackupPromptSeen()
                             showOneTimeBackupPrompt = false
                         },
-                        title = { androidx.compose.material3.Text("Back Up Your Crop Scans?") },
+                        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+                        title = { androidx.compose.material3.Text("Enable Cloud Backup?") },
                         text = {
                             androidx.compose.material3.Text(
-                                "You get 100 MB of free private cloud storage so your crop scans and photos stay safe even if you uninstall the app. You can turn this on or off anytime in Settings."
+                                "Keep your farm records safe across devices with two separate private backups:\n\n" +
+                                    "• 100 MB — Crop Scan photos & reports\n" +
+                                    "• 20 MB — AI Tool reports & Chat history (text only)\n\n" +
+                                    "You can turn each backup ON or OFF separately anytime in Cloud Backup Settings."
                             )
                         },
                         confirmButton = {
@@ -279,7 +283,7 @@ fun AppNavHost(
                                     navController.navigate(Screen.CloudBackupSettings.route)
                                 }
                             ) {
-                                androidx.compose.material3.Text("Turn On Backup")
+                                androidx.compose.material3.Text("Open Backup Settings")
                             }
                         },
                         dismissButton = {
