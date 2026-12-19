@@ -428,7 +428,18 @@ fun ProfileScreen(
                 }
             }
 
-            // 4. ACTION TILES
+            // 4. QUICK ACCESS CARD
+            item {
+                Text(
+                    text = "QUICK ACCESS",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f)
+                    ),
+                    modifier = Modifier.padding(start = 6.dp, top = 2.dp)
+                )
+            }
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -452,36 +463,22 @@ fun ProfileScreen(
                             subtitle = "View past diagnoses & prescriptions",
                             onClick = onNavigateToHistory
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 14.dp))
-                        ProfileTile(
-                            icon = Icons.Default.DeleteSweep,
-                            title = "Clear All Scan History",
-                            subtitle = "Permanently remove device & cloud records",
-                            onClick = { showClearDialog = true },
-                            tint = CrimsonCoral
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 14.dp))
-                        ProfileTile(
-                            icon = Icons.Default.ChatBubbleOutline,
-                            title = "Clear AI Chat History",
-                            subtitle = "Delete local conversation messages",
-                            extraSubtitle = "💾 $chatStorageInfo  •  $chatMsgCount messages",
-                            onClick = { showClearChatDialog = true },
-                            tint = CrimsonCoral
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 14.dp))
-                        ProfileTile(
-                            icon = Icons.AutoMirrored.Filled.Logout,
-                            title = "Sign Out",
-                            subtitle = "Log out from current session",
-                            onClick = { showLogoutDialog = true },
-                            tint = CrimsonCoral
-                        )
                     }
                 }
             }
 
             // 5. LEGAL & SUPPORT CARD
+            item {
+                Text(
+                    text = "SUPPORT & LEGAL",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f)
+                    ),
+                    modifier = Modifier.padding(start = 6.dp, top = 6.dp)
+                )
+            }
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -490,15 +487,6 @@ fun ProfileScreen(
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 ) {
                     Column(modifier = Modifier.padding(6.dp)) {
-                        Text(
-                            text = "Legal & Support",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 13.sp
-                            ),
-                            modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 4.dp)
-                        )
                         ProfileTile(
                             icon = Icons.Default.Description,
                             title = "Terms & Conditions",
@@ -523,6 +511,72 @@ fun ProfileScreen(
                             tint = EmeraldPrimary
                         )
                     }
+                }
+            }
+
+            // 6. DATA & PRIVACY (SEPARATED DESTRUCTIVE ACTIONS)
+            item {
+                Text(
+                    text = "DATA & PRIVACY",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = CrimsonCoral.copy(alpha = 0.8f)
+                    ),
+                    modifier = Modifier.padding(start = 6.dp, top = 6.dp)
+                )
+            }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, CrimsonCoral.copy(alpha = 0.28f))
+                ) {
+                    Column(modifier = Modifier.padding(6.dp)) {
+                        ProfileTile(
+                            icon = Icons.Default.ChatBubbleOutline,
+                            title = "Clear AI Chat History",
+                            subtitle = "Delete local conversation messages",
+                            extraSubtitle = "💾 $chatStorageInfo  •  $chatMsgCount messages",
+                            onClick = { showClearChatDialog = true },
+                            tint = CrimsonCoral
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 14.dp))
+                        ProfileTile(
+                            icon = Icons.Default.DeleteSweep,
+                            title = "Clear All Scan History",
+                            subtitle = "Permanently remove device & cloud records",
+                            onClick = { showClearDialog = true },
+                            tint = CrimsonCoral
+                        )
+                    }
+                }
+            }
+
+            // 7. STANDALONE SIGN OUT BUTTON
+            item {
+                OutlinedButton(
+                    onClick = { showLogoutDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.2.dp, CrimsonCoral.copy(alpha = 0.55f))
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = null,
+                        tint = CrimsonCoral,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Sign Out",
+                        color = CrimsonCoral,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
                 }
             }
         }
