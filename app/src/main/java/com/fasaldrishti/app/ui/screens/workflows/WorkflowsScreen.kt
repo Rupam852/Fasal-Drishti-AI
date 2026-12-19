@@ -508,6 +508,7 @@ private fun InteractiveFlowchartSimulator(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Row(
@@ -560,7 +561,7 @@ private fun InteractiveFlowchartSimulator(
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (isPlaying) "Pause" else "Play",
-                                tint = Color.White
+                                tint = Color.Black
                             )
                         }
                     }

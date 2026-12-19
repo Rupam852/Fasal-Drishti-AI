@@ -324,7 +324,11 @@ fun ChatScreen(
 
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    Column {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                    ) {
                         Text(
                             text = strings.chatTitle,
                             style = MaterialTheme.typography.titleMedium.copy(
@@ -339,22 +343,21 @@ fun ChatScreen(
                                 modifier = Modifier
                                     .size(6.dp)
                                     .clip(CircleShape)
-                                    .background(EmeraldPrimary)
+                                    .background(if (isConnected) EmeraldPrimary else SolarGold)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = "Online • Cloud AI (Auto-Failover)",
+                                text = if (isConnected) "Online • Cloud AI (Auto-Failover)" else "Offline • Internet unavailable",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f),
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Medium
                                 ),
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         }
                     }
-
-                    Spacer(modifier = Modifier.weight(1f))
 
                     var showLanguageMenu by remember { mutableStateOf(false) }
                     val supportedLanguages = listOf(
@@ -396,7 +399,9 @@ fun ChatScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurface
-                                    )
+                                    ),
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
                                 Spacer(modifier = Modifier.width(2.dp))
                                 Icon(
@@ -884,7 +889,10 @@ fun ChatScreen(
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = EmeraldPrimary,
                                                 fontSize = 12.sp
-                                            )
+                                            ),
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Surface(
@@ -898,6 +906,7 @@ fun ChatScreen(
                                                     fontSize = 9.sp,
                                                     color = EmeraldPrimary
                                                 ),
+                                                maxLines = 1,
                                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                                             )
                                         }
@@ -908,7 +917,9 @@ fun ChatScreen(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.5.sp,
                                             color = MaterialTheme.colorScheme.onSurface
-                                        )
+                                        ),
+                                        maxLines = 2,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -1262,13 +1273,13 @@ private fun ChatMessageBubble(
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = null,
-                                tint = Color.Black,
+                                tint = ObsidianVoid,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Retry",
-                                color = Color.Black,
+                                color = ObsidianVoid,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.5.sp
                             )

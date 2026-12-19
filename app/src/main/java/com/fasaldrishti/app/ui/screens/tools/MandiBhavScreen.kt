@@ -158,9 +158,12 @@ fun MandiBhavScreen(
         }
     }
 
+    var isLoadingStateData by remember { mutableStateOf(false) }
+
     // Load data for selected state
     fun loadStateData(state: String, isForceLiveSync: Boolean = false) {
         coroutineScope.launch {
+            isLoadingStateData = true
             if (isForceLiveSync) isLiveSyncing = true
             try {
                 val records = agmarknetClient.fetchLiveStateMandiRates(state)
@@ -169,6 +172,7 @@ fun MandiBhavScreen(
                 stateRecords = agmarknetClient.getStateBaselineRecords(state)
             } finally {
                 isLiveSyncing = false
+                isLoadingStateData = false
             }
         }
     }
@@ -1080,14 +1084,16 @@ fun MandiBhavScreen(
                                 Surface(
                                     onClick = { selectedCropCategory = cat },
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (isSelected) Color(0xFF00E5FF) else MaterialTheme.colorScheme.surface,
+                                    color = if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(
                                         1.dp,
-                                        if (isSelected) Color(0xFF00E5FF) else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                                        if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
                                     )
                                 ) {
                                     Text(
                                         text = cat,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -1115,20 +1121,43 @@ fun MandiBhavScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = EmeraldPrimary,
                                 fontSize = 12.sp
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp)
                         )
                         Text(
                             text = "🟢 Agmarknet Live",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                                 fontSize = 11.sp
-                            )
+                            ),
+                            maxLines = 1
                         )
                     }
                 }
 
                 // 6. MANDI RATE CARDS
-                if (filteredRecords.isEmpty()) {
+                if (isLoadingStateData && filteredRecords.isEmpty()) {
+                    items(3) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = com.fasaldrishti.app.ui.theme.glassCardColors()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                com.fasaldrishti.app.ui.components.ShimmerBox(modifier = Modifier.fillMaxWidth(0.55f).height(16.dp))
+                                com.fasaldrishti.app.ui.components.ShimmerBox(modifier = Modifier.fillMaxWidth(0.8f).height(12.dp))
+                                com.fasaldrishti.app.ui.components.ShimmerBox(modifier = Modifier.fillMaxWidth().height(36.dp))
+                            }
+                        }
+                    }
+                } else if (filteredRecords.isEmpty()) {
                     item {
                         Box(
                             modifier = Modifier

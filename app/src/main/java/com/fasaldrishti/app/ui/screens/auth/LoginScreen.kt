@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ fun LoginScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    var localError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
@@ -74,11 +76,14 @@ fun LoginScreen(
                 val url = viewModel.getOAuthUrl("google")
                 val customTabsIntent = CustomTabsIntent.Builder().setShowTitle(true).build()
                 customTabsIntent.launchUrl(context, Uri.parse(url))
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+                localError = "Google sign-in could not be completed. Please try again."
+            }
         }
     }
 
     fun launchGoogleSignIn() {
+        localError = null
         try {
             val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                 .requestEmail()
@@ -92,7 +97,9 @@ fun LoginScreen(
                 val url = viewModel.getOAuthUrl("google")
                 val customTabsIntent = CustomTabsIntent.Builder().setShowTitle(true).build()
                 customTabsIntent.launchUrl(context, Uri.parse(url))
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+                localError = "Unable to open Google Sign-In. Please check your connection or browser."
+            }
         }
     }
 
@@ -116,100 +123,124 @@ fun LoginScreen(
                 )
         )
 
-        // Top Branding Header
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(top = 48.dp, start = 24.dp, end = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxSize()
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            AppLogo(
-                size = 92.dp,
-                animated = true
-            )
-            Spacer(modifier = Modifier.height(18.dp))
-            Text(
-                text = "Fasal Drishti AI",
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 30.sp,
-                    letterSpacing = 1.sp
-                )
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Precision Agronomy & Crop Disease Vision",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = EmeraldPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                )
-            )
-        }
-
-        // Bottom Sheet Authentication Card
-        AnimatedVisibility(
-            visible = true,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            modifier = Modifier.align(Alignment.BottomCenter)
-        ) {
-            Surface(
+            // Top Branding Header
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .wrapContentHeight(),
-                shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 24.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                    .statusBarsPadding()
+                    .padding(top = 48.dp, bottom = 24.dp, start = 24.dp, end = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
+                AppLogo(
+                    size = 92.dp,
+                    animated = true
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                Text(
+                    text = "Fasal Drishti AI",
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 30.sp,
+                        letterSpacing = 1.sp
+                    )
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Precision Agronomy & Crop Disease Vision",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = EmeraldPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
+                )
+            }
+
+            // Bottom Sheet Authentication Card
+            AnimatedVisibility(
+                visible = true,
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn()
+            ) {
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 28.dp, vertical = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .wrapContentHeight(),
+                    shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = if (com.fasaldrishti.app.ui.theme.LocalGlassDesign.current) 0.dp else 24.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                 ) {
-                    Text(
-                        text = "Welcome Back",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 22.sp
-                        ),
-                        textAlign = TextAlign.Center
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 28.dp, vertical = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Welcome Back",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 22.sp
+                            ),
+                            textAlign = TextAlign.Center
+                        )
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                    Text(
-                        text = "Sign in with your device account to access your crop scan history & AI prescriptions",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                            fontSize = 13.5.sp
-                        ),
-                        textAlign = TextAlign.Center
-                    )
+                        Text(
+                            text = "Sign in with your device account to access your crop scan history & AI prescriptions",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                fontSize = 13.5.sp
+                            ),
+                            textAlign = TextAlign.Center
+                        )
 
-                    Spacer(modifier = Modifier.height(28.dp))
+                        val displayError = uiState.errorMessage ?: localError
+                        if (!displayError.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = displayError,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                                )
+                            }
+                        }
 
-                    // Google Native Sign-In Button (Opens Android Device Google Account Picker)
-                    AuthButton(
-                        text = "Continue with Google",
-                        onClick = { launchGoogleSignIn() },
-                        isLoading = uiState.isLoading
-                    )
+                        Spacer(modifier = Modifier.height(24.dp))
 
-                    Spacer(modifier = Modifier.height(26.dp))
+                        // Google Native Sign-In Button (Opens Android Device Google Account Picker)
+                        AuthButton(
+                            text = "Continue with Google",
+                            onClick = { launchGoogleSignIn() },
+                            isLoading = uiState.isLoading
+                        )
 
-                    Text(
-                        text = "By signing in, you agree to our Terms of Service & Privacy Policy",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontSize = 11.sp
-                        ),
-                        textAlign = TextAlign.Center
-                    )
+                        Spacer(modifier = Modifier.height(26.dp))
+
+                        Text(
+                            text = "By signing in, you agree to our Terms of Service & Privacy Policy",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                fontSize = 11.sp
+                            ),
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }

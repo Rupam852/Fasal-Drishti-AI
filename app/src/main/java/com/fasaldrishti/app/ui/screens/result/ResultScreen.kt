@@ -246,7 +246,7 @@ fun ResultScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                     }
 
-                    // Translate button with language flag / name
+                    // Compact Translate button (keeps TopAppBar title readable on narrow phones)
                     Surface(
                         onClick = { showTranslateDialog = true },
                         shape = RoundedCornerShape(12.dp),
@@ -257,23 +257,20 @@ fun ResultScreen(
                         )
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Translate,
                                 contentDescription = "Translate",
                                 tint = if (uiState.currentLanguage != AppLanguage.ENGLISH) EmeraldPrimary else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(17.dp)
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(5.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "${uiState.currentLanguage.flag} ${uiState.currentLanguage.nativeName}",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.5.sp,
-                                    color = if (uiState.currentLanguage != AppLanguage.ENGLISH) EmeraldPrimary else MaterialTheme.colorScheme.onSurface
-                                )
+                                text = uiState.currentLanguage.flag,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                                maxLines = 1
                             )
                         }
                     }
@@ -311,6 +308,7 @@ fun ResultScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .navigationBarsPadding()
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -903,7 +901,12 @@ fun ResultScreen(
                                         Text(
                                             text = strings.spreadRiskTitle,
                                             style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(end = 8.dp)
                                         )
                                         Surface(
                                             shape = RoundedCornerShape(8.dp),
@@ -1193,7 +1196,7 @@ fun ResultScreen(
                                         modifier = Modifier
                                             .size(46.dp)
                                             .clip(RoundedCornerShape(14.dp))
-                                            .background(if (reminderScheduled) Color(0xFFECFDF5) else Color(0xFFE0F2FE)),
+                                            .background(if (reminderScheduled) EmeraldPrimary.copy(alpha = 0.15f) else Color(0xFF0284C7).copy(alpha = 0.15f)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -1211,105 +1214,37 @@ fun ResultScreen(
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 15.sp,
                                                 color = MaterialTheme.colorScheme.onSurface
-                                            )
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = if (reminderScheduled) strings.sprayReminderScheduledSubtitle else strings.sprayReminderSubtitle,
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                                                 fontSize = 12.sp
-                                            )
+                                            ),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
 
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (reminderScheduled) Color(0xFFD1FAE5) else Color(0xFF0284C7)
+                                    color = if (reminderScheduled) EmeraldPrimary.copy(alpha = 0.16f) else Color(0xFF0284C7)
                                 ) {
                                     Text(
                                         text = if (reminderScheduled) strings.scheduledLabel else strings.setAlertBtn,
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontWeight = FontWeight.Bold,
-                                            color = if (reminderScheduled) Color(0xFF047857) else Color.White,
+                                            color = if (reminderScheduled) EmeraldPrimary else Color.White,
                                             fontSize = 12.sp
                                         ),
+                                        maxLines = 1,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                                     )
                                 }
-                            }
-                        }
-                    }
-
-                    // 3. ASK AI KRISHI DOCTOR BANNER (NVIDIA NIM)
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .glassAwareShadow(8.dp, RoundedCornerShape(24.dp), spotColor = EmeraldPrimary.copy(alpha = 0.35f))
-                                .clip(RoundedCornerShape(24.dp))
-                                .clickable {
-                                    val contextMsg = "Condition: $effectiveDiseaseName (${(scan.confidence * 100).toInt()}% confidence, Severity: ${scan.severity})"
-                                    onNavigateToChat(contextMsg)
-                                },
-                            shape = RoundedCornerShape(24.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            border = BorderStroke(1.5.dp, EmeraldPrimary.copy(alpha = 0.5f))
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(18.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(46.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                brush = Brush.radialGradient(listOf(EmeraldPrimary, EmeraldDark))
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Psychology,
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(26.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(14.dp))
-                                    Column {
-                                        Text(
-                                            text = strings.resultConsultAiDoctor,
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 15.sp,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        )
-                                        Text(
-                                            text = "Get exact spray doses & custom remedies",
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                                                fontSize = 12.sp
-                                            )
-                                        )
-                                    }
-                                }
-
-                                Icon(
-                                    imageVector = Icons.Default.ChatBubble,
-                                    contentDescription = null,
-                                    tint = EmeraldPrimary,
-                                    modifier = Modifier.size(24.dp)
-                                )
                             }
                         }
                     }

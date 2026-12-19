@@ -452,11 +452,11 @@ fun OfflineModelInfoScreen(
                         // Key Metric Badges
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            MetricChip(title = "Classes", value = "43 Disease Types")
-                            MetricChip(title = "Latency", value = "45ms - 120ms")
-                            MetricChip(title = "Internet", value = "0% Required")
+                            MetricChip(title = "Classes", value = "62 Disease Types", modifier = Modifier.weight(1f))
+                            MetricChip(title = "Latency", value = "45ms - 120ms", modifier = Modifier.weight(1f))
+                            MetricChip(title = "Internet", value = "0% Required", modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -622,14 +622,15 @@ fun OfflineModelInfoScreen(
 }
 
 @Composable
-private fun MetricChip(title: String, value: String) {
+private fun MetricChip(title: String, value: String, modifier: Modifier = Modifier) {
     Surface(
+        modifier = modifier,
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -637,15 +638,18 @@ private fun MetricChip(title: String, value: String) {
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = 10.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                ),
+                maxLines = 1
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontWeight = FontWeight.Bold,
                     color = EmeraldPrimary,
-                    fontSize = 11.5.sp
-                )
+                    fontSize = 11.sp
+                ),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
         }
     }
@@ -697,20 +701,29 @@ private fun CropDetailCard(cropItem: CropCatalogItem, currentLanguage: AppLangua
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(text = cropItem.emoji, fontSize = 24.sp)
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = localizedCropTitle,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${cropItem.diseases.size} conditions recognized",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 11.5.sp
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                     }
                 }

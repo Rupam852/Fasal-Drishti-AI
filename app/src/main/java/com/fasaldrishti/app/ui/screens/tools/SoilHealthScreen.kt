@@ -613,15 +613,21 @@ Return the translated text using EXACTLY these 5 marker lines (NO JSON, NO brace
                             Spacer(modifier = Modifier.height(14.dp))
 
                             // Status Badges
+                            val isDarkSoil = com.fasaldrishti.app.ui.theme.LocalIsDarkTheme.current
+                            val phTextColor = if (isDarkSoil) Color(0xFF00E5FF) else Color(0xFF0284C7)
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
                                     color = EmeraldPrimary.copy(alpha = 0.15f),
                                     border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.3f)),
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(text = "Fertility Index", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)))
@@ -630,16 +636,18 @@ Return the translated text using EXACTLY these 5 marker lines (NO JSON, NO brace
                                                 modifier = Modifier.fillMaxWidth(0.85f).height(14.dp)
                                             )
                                         } else {
-                                            Text(text = translatedFertility ?: result.fertilityScore, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary))
+                                            Text(text = translatedFertility ?: result.fertilityScore, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = if (isDarkSoil) EmeraldPrimary else EmeraldDark))
                                         }
                                     }
                                 }
 
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = Color(0xFF00E5FF).copy(alpha = 0.15f),
-                                    border = BorderStroke(1.dp, Color(0xFF00E5FF).copy(alpha = 0.3f)),
-                                    modifier = Modifier.weight(1f)
+                                    color = phTextColor.copy(alpha = 0.15f),
+                                    border = BorderStroke(1.dp, phTextColor.copy(alpha = 0.3f)),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(text = "pH Category", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)))
@@ -648,7 +656,7 @@ Return the translated text using EXACTLY these 5 marker lines (NO JSON, NO brace
                                                 modifier = Modifier.fillMaxWidth(0.85f).height(14.dp)
                                             )
                                         } else {
-                                            Text(text = translatedPh ?: result.phStatus, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = Color(0xFF00E5FF)))
+                                            Text(text = translatedPh ?: result.phStatus, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = phTextColor))
                                         }
                                     }
                                 }

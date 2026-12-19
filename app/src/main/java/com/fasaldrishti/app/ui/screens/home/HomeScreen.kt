@@ -107,7 +107,12 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         // Google Account Avatar with Clickable Dialog & Red Notification Dot
                         Box(
                             modifier = Modifier
@@ -156,7 +161,7 @@ fun HomeScreen(
                             }
                         }
                         Spacer(modifier = Modifier.width(14.dp))
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = "${strings.homeGreeting}, ${user?.name?.substringBefore(" ") ?: "Kisan"}",
@@ -164,7 +169,10 @@ fun HomeScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 19.sp,
                                         color = MaterialTheme.colorScheme.onBackground
-                                    )
+                                    ),
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 if (!isConnected) {
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -174,7 +182,8 @@ fun HomeScreen(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp,
                                             color = Color(0xFFE53935)
-                                        )
+                                        ),
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -192,7 +201,9 @@ fun HomeScreen(
                                         color = EmeraldPrimaryVariant,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 11.sp
-                                    )
+                                    ),
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -801,7 +812,9 @@ fun HomeScreen(
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
-                                        )
+                                        ),
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = strings.toolMandiSubtitle,
@@ -809,7 +822,8 @@ fun HomeScreen(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                         ),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -859,7 +873,9 @@ fun HomeScreen(
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
-                                        )
+                                        ),
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = strings.toolFertilizerSubtitle,
@@ -867,7 +883,8 @@ fun HomeScreen(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                         ),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -923,7 +940,9 @@ fun HomeScreen(
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
-                                        )
+                                        ),
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = strings.toolSchemesSubtitle,
@@ -931,7 +950,8 @@ fun HomeScreen(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                         ),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -981,7 +1001,9 @@ fun HomeScreen(
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
-                                        )
+                                        ),
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = strings.toolSoilSubtitle,
@@ -989,7 +1011,8 @@ fun HomeScreen(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                         ),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -1043,7 +1066,8 @@ fun HomeScreen(
                                     Text(
                                         text = strings.toolMedicineTitle,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = strings.toolMedicineSubtitle,
@@ -1051,7 +1075,8 @@ fun HomeScreen(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                         ),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -1099,7 +1124,8 @@ fun HomeScreen(
                                     Text(
                                         text = strings.toolLibraryTitle,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = strings.toolLibrarySubtitle,
@@ -1107,7 +1133,8 @@ fun HomeScreen(
                                             fontSize = 10.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                         ),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -1129,7 +1156,10 @@ fun HomeScreen(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
-                        )
+                        ),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onNavigateToLibrary) {
                         Text(
@@ -1449,8 +1479,8 @@ private fun HomeAccountDialogActionRow(
                     .size(40.dp)
                     .clip(CircleShape)
                     .background(
-                        if (isDestructive) Color(0xFFFEE2E2)
-                        else if (hasBadge) Color(0xFFFEF3C7)
+                        if (isDestructive) CrimsonCoral.copy(alpha = 0.15f)
+                        else if (hasBadge) SolarGold.copy(alpha = 0.16f)
                         else MaterialTheme.colorScheme.surfaceVariant
                     ),
                 contentAlignment = Alignment.Center
@@ -1458,7 +1488,7 @@ private fun HomeAccountDialogActionRow(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isDestructive) Color(0xFFDC2626) else if (hasBadge) Color(0xFFD97706) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (isDestructive) CrimsonCoral else if (hasBadge) SolarGold else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -1472,7 +1502,7 @@ private fun HomeAccountDialogActionRow(
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.5.sp,
-                            color = if (isDestructive) Color(0xFFDC2626) else MaterialTheme.colorScheme.onSurface
+                            color = if (isDestructive) CrimsonCoral else MaterialTheme.colorScheme.onSurface
                         )
                     )
                     if (hasBadge) {
@@ -1583,7 +1613,9 @@ private fun RecentScanCard(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
-                    )
+                    ),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -1592,7 +1624,8 @@ private fun RecentScanCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     ),
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(

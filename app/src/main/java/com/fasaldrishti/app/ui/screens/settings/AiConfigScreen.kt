@@ -702,7 +702,12 @@ fun AiConfigScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Icon(
                                         imageVector = Icons.Default.Psychology,
                                         contentDescription = null,
@@ -712,17 +717,20 @@ fun AiConfigScreen(
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
                                         text = "Google Gemini Engine",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
                                     IconButton(
                                         onClick = { apiHelpProvider = AiProvider.GEMINI },
-                                        modifier = Modifier.size(28.dp)
+                                        modifier = Modifier.size(40.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.HelpOutline,
                                             contentDescription = "How to get Gemini API key",
                                             tint = EmeraldPrimary,
-                                            modifier = Modifier.size(17.dp)
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
                                 }
@@ -730,13 +738,13 @@ fun AiConfigScreen(
                                     FilterChip(
                                         selected = primaryProvider == AiProvider.GEMINI,
                                         onClick = { primaryProvider = AiProvider.GEMINI },
-                                        label = { Text(if (primaryProvider == AiProvider.GEMINI) "Primary" else "Set Primary", fontSize = 11.sp) }
+                                        label = { Text(if (primaryProvider == AiProvider.GEMINI) "Primary" else "Set Primary", fontSize = 11.sp, maxLines = 1) }
                                     )
                                     IconButton(
                                         onClick = {
                                             expandedProvider = if (expandedProvider == AiProvider.GEMINI) null else AiProvider.GEMINI
                                         },
-                                        modifier = Modifier.size(28.dp)
+                                        modifier = Modifier.size(40.dp)
                                     ) {
                                         Icon(
                                             imageVector = if (expandedProvider == AiProvider.GEMINI) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,

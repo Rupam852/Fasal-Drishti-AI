@@ -535,22 +535,20 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        SettingsSwitchTile(
+                        SettingsStatusBadgeRow(
                             icon = Icons.Default.Memory,
                             title = strings.settingsNnapiAccelerator,
                             subtitle = "Hardware inference delegate on mobile NPU",
-                            checked = true,
-                            onCheckedChange = {}
+                            badge = "ACTIVE"
                         )
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), modifier = Modifier.padding(vertical = 10.dp))
 
-                        SettingsSwitchTile(
+                        SettingsStatusBadgeRow(
                             icon = Icons.Default.Speed,
                             title = strings.settings120HzLock,
                             subtitle = "Locks display refresh rate to 120 FPS",
-                            checked = true,
-                            onCheckedChange = {}
+                            badge = "AUTO"
                         )
                     }
                 }
@@ -779,7 +777,12 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
@@ -798,10 +801,12 @@ fun SettingsScreen(
                                 )
                             }
                             Spacer(modifier = Modifier.width(14.dp))
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = strings.settingsSoftwareUpdates,
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = if (updateInfo.hasUpdate) "${strings.settingsUpdateAvailable} (${updateInfo.latestVersion})" else strings.settingsUpToDate,
@@ -809,7 +814,9 @@ fun SettingsScreen(
                                         color = if (updateInfo.hasUpdate) SolarGold else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                                         fontSize = 12.sp,
                                         fontWeight = if (updateInfo.hasUpdate) FontWeight.Bold else FontWeight.Normal
-                                    )
+                                    ),
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -1121,9 +1128,77 @@ private fun SettingsSwitchTile(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                 checkedTrackColor = EmeraldPrimary
             )
         )
+    }
+}
+
+@Composable
+private fun SettingsStatusBadgeRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    badge: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(EmeraldPrimary.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = EmeraldPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                        fontSize = 11.5.sp
+                    ),
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
+        }
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = EmeraldPrimary.copy(alpha = 0.14f)
+        ) {
+            Text(
+                text = badge,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = EmeraldPrimary,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 10.sp
+                ),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
     }
 }

@@ -484,10 +484,11 @@ private fun DosageCard(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    val isDark = com.fasaldrishti.app.ui.theme.LocalIsDarkTheme.current
+    Card(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
+        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
         border = BorderStroke(1.dp, color.copy(alpha = 0.35f))
     ) {
         Column(
@@ -504,7 +505,9 @@ private fun DosageCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.5.sp
                     ),
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 6.dp)
                 )
                 Box(
                     modifier = Modifier
@@ -527,15 +530,19 @@ private fun DosageCard(
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 20.sp,
-                    color = color
-                )
+                    color = if (isDark) color else MaterialTheme.colorScheme.onSurface
+                ),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     fontSize = 10.5.sp
-                )
+                ),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
         }
     }

@@ -829,7 +829,8 @@ private fun SchemeCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
-                    onClick = { isExpanded = !isExpanded }
+                    onClick = { isExpanded = !isExpanded },
+                    modifier = Modifier.weight(1f, fill = false)
                 ) {
                     Text(
                         text = if (isExpanded) "Hide Details ▲" else "View Eligibility & Docs ▼",
@@ -837,27 +838,36 @@ private fun SchemeCard(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
                             fontSize = 12.sp
-                        )
+                        ),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
+
+                val portalContentColor = Color.Black
                 Button(
                     onClick = { onOpenUrl(scheme.officialUrl) },
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = scheme.color),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = scheme.color,
+                        contentColor = portalContentColor
+                    ),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(
                         text = "Official Portal",
-                        color = Color.Black,
+                        color = portalContentColor,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
+                        maxLines = 1
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                         contentDescription = null,
-                        tint = Color.Black,
+                        tint = portalContentColor,
                         modifier = Modifier.size(14.dp)
                     )
                 }

@@ -286,11 +286,14 @@ fun MedicineScannerScreen(
                                 .weight(1f)
                                 .height(48.dp),
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = EmeraldPrimary,
+                                contentColor = Color.Black
+                            )
                         ) {
                             Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Camera")
+                            Text("Camera", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                         OutlinedButton(
                             onClick = { galleryLauncher.launch("image/*") },
@@ -302,7 +305,7 @@ fun MedicineScannerScreen(
                         ) {
                             Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Gallery")
+                            Text("Gallery", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -312,7 +315,7 @@ fun MedicineScannerScreen(
                 AsyncImage(
                     model = uri,
                     contentDescription = "Medicine label",
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(210.dp)
@@ -347,10 +350,15 @@ fun MedicineScannerScreen(
             errorText?.let { err ->
                 Card(
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0x22EF4444)),
-                    border = BorderStroke(1.dp, Color(0x66EF4444))
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
                 ) {
-                    Text(err, modifier = Modifier.padding(14.dp), color = Color(0xFFEF4444), fontSize = 13.sp)
+                    Text(
+                        text = err,
+                        modifier = Modifier.padding(14.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        fontSize = 13.sp
+                    )
                 }
             }
 

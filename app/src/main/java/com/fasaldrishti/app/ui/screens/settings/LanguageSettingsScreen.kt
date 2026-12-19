@@ -285,7 +285,7 @@ fun LanguageSettingsScreen(
                             ) {
                                 Text(
                                     text = if (isGlobalActive) "ON" else "OFF",
-                                    color = if (isGlobalActive) Color.Black else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                    color = if (isGlobalActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 11.sp,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -311,14 +311,24 @@ fun LanguageSettingsScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Match Phone", fontSize = 12.sp)
+                                Text(
+                                    "Match Phone",
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
                             }
                             OutlinedButton(
                                 onClick = { languageManager.setGlobalLanguage(AppLanguage.ENGLISH) },
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Reset English", fontSize = 12.sp)
+                                Text(
+                                    "Reset English",
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }

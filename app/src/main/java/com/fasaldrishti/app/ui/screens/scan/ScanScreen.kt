@@ -134,7 +134,11 @@ fun ScanScreen(
                 outputStream.close()
                 onNavigateToAnalyzing(tempFile.absolutePath)
             } catch (_: Exception) {
-                // Ignore load error
+                android.widget.Toast.makeText(
+                    context,
+                    "Unable to load selected image",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -228,34 +232,43 @@ fun ScanScreen(
             }
 
             // Clean Status Pill
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = Color.Black.copy(alpha = 0.50f),
-                border = BorderStroke(
-                    1.dp,
-                    if (isOfflineModeActive) SolarGold.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.22f)
-                )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.Black.copy(alpha = 0.50f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (isOfflineModeActive) SolarGold.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.22f)
+                    )
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(if (isOfflineModeActive) SolarGold else EmeraldPrimary)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (isOfflineModeActive) "Offline • 62 Classes" else "Leaf Scanner",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            letterSpacing = 0.3.sp
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(if (isOfflineModeActive) SolarGold else EmeraldPrimary)
                         )
-                    )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (isOfflineModeActive) "Offline • 62 Classes" else "Leaf Scanner",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                letterSpacing = 0.3.sp
+                            ),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 

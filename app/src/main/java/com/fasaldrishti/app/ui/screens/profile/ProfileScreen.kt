@@ -668,10 +668,10 @@ private fun StatCard(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Card(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
+        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
         border = BorderStroke(1.dp, color.copy(alpha = 0.35f))
     ) {
         Column(

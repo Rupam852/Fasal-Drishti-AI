@@ -79,9 +79,13 @@ fun CropLibraryScreen(
         "gu" to "ગુજરાતી"
     )
 
+    var isLoadingLibrary by remember { mutableStateOf(true) }
+
     LaunchedEffect(Unit) {
+        isLoadingLibrary = true
         val res = diseaseRepository.getAllDiseases()
         diseases = res.getOrDefault(emptyList())
+        isLoadingLibrary = false
     }
 
     val baseCrops = listOf(
@@ -169,14 +173,18 @@ fun CropLibraryScreen(
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 18.sp
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = getLibrarySubtitle(localLangCode),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                                 fontSize = 11.5.sp
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
@@ -220,7 +228,9 @@ fun CropLibraryScreen(
                                         fontWeight = FontWeight.ExtraBold,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontSize = 11.5.sp
-                                    )
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Spacer(modifier = Modifier.width(2.dp))
                                 Icon(
@@ -420,7 +430,27 @@ fun CropLibraryScreen(
             }
         }
     ) { innerPadding ->
-        if (filteredDiseases.isEmpty()) {
+        if (isLoadingLibrary) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 20.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(6) {
+                    com.fasaldrishti.app.ui.components.ShimmerBox(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(175.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                    )
+                }
+            }
+        } else if (filteredDiseases.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -445,6 +475,18 @@ fun CropLibraryScreen(
                         text = "Try searching with crop or disease name.",
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     )
+                    if (searchQuery.isNotBlank() || selectedCategoryId != "All") {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        OutlinedButton(
+                            onClick = {
+                                searchQuery = ""
+                                selectedCategoryId = "All"
+                            },
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Clear Filters")
+                        }
+                    }
                 }
             }
         } else {

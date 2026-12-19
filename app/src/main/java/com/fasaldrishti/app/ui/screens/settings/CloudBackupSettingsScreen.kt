@@ -80,6 +80,7 @@ fun CloudBackupSettingsScreen(
     var isAiSyncing by remember { mutableStateOf(false) }
     var aiStatusMessage by remember { mutableStateOf<String?>(null) }
     var showClearAiCloudDialog by remember { mutableStateOf(false) }
+    var cloudLoadError by remember { mutableStateOf<String?>(null) }
     val aiMaxBytes = CloudBackupPreferences.MAX_AI_DATA_QUOTA_BYTES
 
     val maxBytes = CloudBackupPreferences.MAX_QUOTA_BYTES
@@ -89,12 +90,19 @@ fun CloudBackupSettingsScreen(
             usedBytes = 0L
             isLoadingQuota = false
             cloudScans = emptyList()
+            cloudLoadError = null
             return
         }
         scope.launch {
+            cloudLoadError = null
             isLoadingQuota = true
-            usedBytes = scanRepository.getCloudUsedBytes()
-            isLoadingQuota = false
+            try {
+                usedBytes = scanRepository.getCloudUsedBytes()
+            } catch (_: Exception) {
+                cloudLoadError = "Could not load cloud storage status. Check your internet connection."
+            } finally {
+                isLoadingQuota = false
+            }
             val uid = currentUser?.id.orEmpty()
             if (uid.isNotBlank()) {
                 val token = supabaseManager.getValidAccessToken()
@@ -108,8 +116,13 @@ fun CloudBackupSettingsScreen(
             }
             if (loadList) {
                 isLoadingCloudList = true
-                cloudScans = scanRepository.fetchCloudScansList()
-                isLoadingCloudList = false
+                try {
+                    cloudScans = scanRepository.fetchCloudScansList()
+                } catch (_: Exception) {
+                    cloudLoadError = "Unable to fetch cloud scans right now."
+                } finally {
+                    isLoadingCloudList = false
+                }
             }
         }
     }
@@ -175,13 +188,19 @@ fun CloudBackupSettingsScreen(
                             Text(
                                 text = "Cloud Storage Quota",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp)
                             )
                             Text(
                                 text = if (isLoadingQuota) "Checking..." else "${formatStorageSize(usedBytes)} / 100 MB",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = progressColor
+                                color = progressColor,
+                                maxLines = 1
                             )
                         }
                         Spacer(modifier = Modifier.height(10.dp))
@@ -377,23 +396,32 @@ fun CloudBackupSettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Icon(
                                         imageVector = Icons.Default.CloudUpload,
                                         contentDescription = null,
                                         tint = EmeraldPrimary
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = "View & Manage Cloud Data",
                                             style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = "Inspect or delete specific backed-up scans",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
                                     }
                                 }
@@ -443,6 +471,26 @@ fun CloudBackupSettingsScreen(
                                                         )
                                                     }
                                                 }
+                                            }
+                                        }
+                                    } else if (cloudLoadError != null && cloudScans.isEmpty()) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = cloudLoadError ?: "Failed to load cloud data.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(end = 8.dp)
+                                            )
+                                            TextButton(onClick = { refreshQuotaAndList(loadList = true) }) {
+                                                Text("Retry", fontWeight = FontWeight.Bold)
                                             }
                                         }
                                     } else if (cloudScans.isEmpty()) {
