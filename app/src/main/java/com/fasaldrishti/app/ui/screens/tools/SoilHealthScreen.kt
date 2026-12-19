@@ -540,14 +540,13 @@ fun SoilHealthScreen(
                                                 val cropsJoined = result.recommendedCrops.joinToString(" | ")
                                                 val tipsJoined = result.soilHealthTips.joinToString(" | ")
                                                 val trPrompt = """
-Translate this entire soil diagnostic report into ${newLang.englishName}. Use the EXACT local/native crop names commonly used by farmers speaking ${newLang.englishName}. Return ONLY valid JSON with these exact keys (no markdown fences):
-{
-  "fertility": "${result.fertilityScore}",
-  "ph": "${result.phStatus}",
-  "crops": "$cropsJoined",
-  "tips": "$tipsJoined",
-  "insight": "${result.rawAiInsight.replace("\"", "'").replace("\n", " ")}"
-}
+Translate this entire soil diagnostic report into ${newLang.englishName}. Use the EXACT local/native crop names commonly used by farmers speaking ${newLang.englishName}.
+Return the translated text using EXACTLY these 5 marker lines (NO JSON, NO braces { }, NO markdown fences):
+[FERTILITY] ${result.fertilityScore}
+[PH] ${result.phStatus}
+[CROPS] $cropsJoined
+[TIPS] $tipsJoined
+[INSIGHT] ${result.rawAiInsight.replace("\n", " ")}
                                                 """.trimIndent()
                                                 val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                     app = appInstance,
@@ -556,25 +555,72 @@ Translate this entire soil diagnostic report into ${newLang.englishName}. Use th
                                                     language = newLang.englishName
                                                 )
                                                 val raw = res.getOrNull().orEmpty()
-                                                try {
-                                                    val s = raw.indexOf('{')
-                                                    val e = raw.lastIndexOf('}')
-                                                    if (s != -1 && e > s) {
-                                                        val obj = org.json.JSONObject(raw.substring(s, e + 1))
-                                                        translatedFertility = obj.optString("fertility").takeIf { it.isNotBlank() }
-                                                        translatedPh = obj.optString("ph").takeIf { it.isNotBlank() }
-                                                        translatedCrops = obj.optString("crops")
-                                                            .split("|").map { it.trim() }.filter { it.isNotBlank() }
-                                                            .takeIf { it.isNotEmpty() }
-                                                        translatedTips = obj.optString("tips")
-                                                            .split("|").map { it.trim() }.filter { it.isNotBlank() }
-                                                            .takeIf { it.isNotEmpty() }
-                                                        translatedInsight = obj.optString("insight").takeIf { it.isNotBlank() }
-                                                    } else if (raw.isNotBlank()) {
-                                                        translatedInsight = raw
+                                                    .replace("```json", "")
+                                                    .replace("```", "")
+                                                    .trim()
+
+                                                fun extractTag(tag: String, nextTags: List<String>): String? {
+                                                    val marker = "[$tag]"
+                                                    val start = raw.indexOf(marker, ignoreCase = true)
+                                                    if (start == -1) return null
+                                                    val contentStart = start + marker.length
+                                                    val end = nextTags
+                                                        .map { raw.indexOf("[$it]", contentStart, ignoreCase = true) }
+                                                        .filter { it != -1 }
+                                                        .minOrNull() ?: raw.length
+                                                    return raw.substring(contentStart, end).trim().takeIf { it.isNotBlank() }
+                                                }
+
+                                                val parsedFertility = extractTag("FERTILITY", listOf("PH", "CROPS", "TIPS", "INSIGHT"))
+                                                val parsedPh = extractTag("PH", listOf("CROPS", "TIPS", "INSIGHT"))
+                                                val parsedCrops = extractTag("CROPS", listOf("TIPS", "INSIGHT"))
+                                                    ?.split("|", ",", "،")?.map { it.trim() }?.filter { it.isNotBlank() }
+                                                    ?.takeIf { it.isNotEmpty() }
+                                                val parsedTips = extractTag("TIPS", listOf("INSIGHT"))
+                                                    ?.split("|", "\n")?.map { it.trim().trimStart('•', '-', ' ') }?.filter { it.isNotBlank() }
+                                                    ?.takeIf { it.isNotEmpty() }
+                                                val parsedInsight = extractTag("INSIGHT", emptyList())
+
+                                                if (parsedFertility != null || parsedPh != null || parsedCrops != null || parsedInsight != null) {
+                                                    if (parsedFertility != null) translatedFertility = parsedFertility
+                                                    if (parsedPh != null) translatedPh = parsedPh
+                                                    if (parsedCrops != null) translatedCrops = parsedCrops
+                                                    if (parsedTips != null) translatedTips = parsedTips
+                                                    if (parsedInsight != null) translatedInsight = parsedInsight
+                                                } else if (raw.isNotBlank()) {
+                                                    // Try graceful JSON rescue in case a provider still responds with JSON,
+                                                    // but NEVER dump raw '{' JSON text into the UI.
+                                                    var rescued = false
+                                                    try {
+                                                        val s = raw.indexOf('{')
+                                                        val e = raw.lastIndexOf('}')
+                                                        if (s != -1 && e > s) {
+                                                            val obj = org.json.JSONObject(raw.substring(s, e + 1))
+                                                            obj.optString("fertility").takeIf { it.isNotBlank() }?.let { translatedFertility = it; rescued = true }
+                                                            obj.optString("ph").takeIf { it.isNotBlank() }?.let { translatedPh = it; rescued = true }
+                                                            obj.optString("crops").split("|").map { it.trim() }.filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { translatedCrops = it; rescued = true }
+                                                            obj.optString("tips").split("|").map { it.trim() }.filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { translatedTips = it; rescued = true }
+                                                            obj.optString("insight").takeIf { it.isNotBlank() }?.let { translatedInsight = it; rescued = true }
+                                                        }
+                                                    } catch (_: Exception) { }
+
+                                                    if (!rescued) {
+                                                        if (raw.contains('{') || raw.contains("\"fertility\"")) {
+                                                            android.widget.Toast.makeText(
+                                                                context,
+                                                                "Translation incomplete. Please try again.",
+                                                                android.widget.Toast.LENGTH_SHORT
+                                                            ).show()
+                                                        } else {
+                                                            translatedInsight = raw
+                                                        }
                                                     }
-                                                } catch (_: Exception) {
-                                                    if (raw.isNotBlank()) translatedInsight = raw
+                                                } else {
+                                                    android.widget.Toast.makeText(
+                                                        context,
+                                                        res.exceptionOrNull()?.message ?: "Translation unavailable right now.",
+                                                        android.widget.Toast.LENGTH_SHORT
+                                                    ).show()
                                                 }
                                                 isTranslatingReport = false
                                             }
@@ -596,9 +642,15 @@ Translate this entire soil diagnostic report into ${newLang.englishName}. Use th
                                     border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.3f)),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Column(modifier = Modifier.padding(10.dp)) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(text = "Fertility Index", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)))
-                                        Text(text = translatedFertility ?: result.fertilityScore, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary))
+                                        if (isTranslatingReport) {
+                                            com.fasaldrishti.app.ui.components.ShimmerBox(
+                                                modifier = Modifier.fillMaxWidth(0.85f).height(14.dp)
+                                            )
+                                        } else {
+                                            Text(text = translatedFertility ?: result.fertilityScore, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary))
+                                        }
                                     }
                                 }
 
@@ -608,9 +660,15 @@ Translate this entire soil diagnostic report into ${newLang.englishName}. Use th
                                     border = BorderStroke(1.dp, Color(0xFF00E5FF).copy(alpha = 0.3f)),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Column(modifier = Modifier.padding(10.dp)) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(text = "pH Category", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)))
-                                        Text(text = translatedPh ?: result.phStatus, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = Color(0xFF00E5FF)))
+                                        if (isTranslatingReport) {
+                                            com.fasaldrishti.app.ui.components.ShimmerBox(
+                                                modifier = Modifier.fillMaxWidth(0.85f).height(14.dp)
+                                            )
+                                        } else {
+                                            Text(text = translatedPh ?: result.phStatus, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = Color(0xFF00E5FF)))
+                                        }
                                     }
                                 }
                             }
@@ -619,31 +677,42 @@ Translate this entire soil diagnostic report into ${newLang.englishName}. Use th
 
                             Text(text = "🌾 Best Recommended Crops:", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                             Spacer(modifier = Modifier.height(6.dp))
-                            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                            androidx.compose.foundation.layout.FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                val displayCrops = translatedCrops ?: result.recommendedCrops
-                                displayCrops.forEachIndexed { idx, crop ->
-                                    val engCrop = result.recommendedCrops.getOrElse(idx) { crop }
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = EmeraldPrimary.copy(alpha = 0.15f),
-                                        border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.3f)),
-                                        modifier = Modifier.clickable { onNavigateToChat(engCrop) }
-                                    ) {
-                                        Text(
-                                            text = "🌱 $crop ↗",
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                color = EmeraldPrimary
-                                            )
+                            if (isTranslatingReport) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    repeat(3) {
+                                        com.fasaldrishti.app.ui.components.ShimmerBox(
+                                            modifier = Modifier.width(82.dp).height(28.dp),
+                                            shape = RoundedCornerShape(10.dp)
                                         )
+                                    }
+                                }
+                            } else {
+                                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                                androidx.compose.foundation.layout.FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    val displayCrops = translatedCrops ?: result.recommendedCrops
+                                    displayCrops.forEachIndexed { idx, crop ->
+                                        val engCrop = result.recommendedCrops.getOrElse(idx) { crop }
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = EmeraldPrimary.copy(alpha = 0.15f),
+                                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.3f)),
+                                            modifier = Modifier.clickable { onNavigateToChat(engCrop) }
+                                        ) {
+                                            Text(
+                                                text = "🌱 $crop ↗",
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = EmeraldPrimary
+                                                )
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -652,8 +721,19 @@ Translate this entire soil diagnostic report into ${newLang.englishName}. Use th
 
                             Text(text = "💡 Soil Enrichment Advisory:", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                             Spacer(modifier = Modifier.height(6.dp))
-                            (translatedTips ?: result.soilHealthTips).forEach { tip ->
-                                Text(text = "• $tip", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)))
+                            if (isTranslatingReport) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    com.fasaldrishti.app.ui.components.ShimmerBox(
+                                        modifier = Modifier.fillMaxWidth(0.92f).height(12.dp)
+                                    )
+                                    com.fasaldrishti.app.ui.components.ShimmerBox(
+                                        modifier = Modifier.fillMaxWidth(0.72f).height(12.dp)
+                                    )
+                                }
+                            } else {
+                                (translatedTips ?: result.soilHealthTips).forEach { tip ->
+                                    Text(text = "• $tip", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)))
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))
