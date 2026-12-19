@@ -57,21 +57,16 @@ fun ToolHistoryTopBarButton(
     var pendingDelete by remember { mutableStateOf<ToolReportRecord?>(null) }
 
     Box(modifier = modifier) {
-        Surface(
+        IconButton(
             onClick = { showHistoryDialog = true },
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
             modifier = Modifier.size(38.dp)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Default.History,
-                    contentDescription = "${toolType.chipLabel} History",
-                    modifier = Modifier.size(20.dp),
-                    tint = if (toolReports.isNotEmpty()) accentColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                )
-            }
+            Icon(
+                imageVector = Icons.Default.History,
+                contentDescription = "${toolType.chipLabel} History",
+                modifier = Modifier.size(21.dp),
+                tint = if (toolReports.isNotEmpty()) accentColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
+            )
         }
         if (toolReports.isNotEmpty()) {
             Box(

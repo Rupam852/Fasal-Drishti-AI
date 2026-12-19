@@ -111,20 +111,16 @@ fun FertilizerCalculatorScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Surface(
+                    IconButton(
                         onClick = onNavigateBack,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier.size(38.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            modifier = Modifier.size(22.dp),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                     Spacer(modifier = Modifier.width(14.dp))
                     Column {
@@ -146,21 +142,16 @@ fun FertilizerCalculatorScreen(
                 }
 
                 // Help Guide Button (?)
-                Surface(
+                IconButton(
                     onClick = { showHelpDialog = true },
-                    shape = CircleShape,
-                    color = EmeraldPrimary.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f)),
                     modifier = Modifier.size(38.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.HelpOutline,
-                            contentDescription = "Calculator Guide",
-                            modifier = Modifier.size(20.dp),
-                            tint = EmeraldPrimary
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.HelpOutline,
+                        contentDescription = "Calculator Guide",
+                        modifier = Modifier.size(22.dp),
+                        tint = EmeraldPrimary
+                    )
                 }
             }
             }
