@@ -18,9 +18,21 @@ class ThemeManager(context: Context) {
     private val _themeMode = MutableStateFlow(loadThemeMode())
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
-    // Material 3 Glass Design mode (OFF by default after update)
-    private val _isGlassDesignEnabled = MutableStateFlow(prefs.getBoolean("glass_design_enabled", false))
+    // Material 3 Glass Design mode (ON by default for new & updated users)
+    private val _isGlassDesignEnabled = MutableStateFlow(loadGlassDesignEnabled())
     val isGlassDesignEnabled: StateFlow<Boolean> = _isGlassDesignEnabled.asStateFlow()
+
+    private fun loadGlassDesignEnabled(): Boolean {
+        val isMigrated = prefs.getBoolean("v1_2_0_glass_design_migrated", false)
+        if (!isMigrated) {
+            prefs.edit()
+                .putBoolean("glass_design_enabled", true)
+                .putBoolean("v1_2_0_glass_design_migrated", true)
+                .apply()
+            return true
+        }
+        return prefs.getBoolean("glass_design_enabled", true)
+    }
 
     private fun loadThemeMode(): ThemeMode {
         // One-time migration for v1.1.0 to set default Light Mode for all existing & new users
