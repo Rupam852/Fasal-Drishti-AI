@@ -165,25 +165,29 @@ fun ChatScreen(
     val totalItemsCount = (if (hasHeader) 1 else 0) + uiState.messages.size + (if (uiState.isAiTyping) 1 else 0)
     val lastItemIndex = maxOf(0, totalItemsCount - 1)
 
-    // Track whether the screen has completed its initial load for this session
-    // so re-entering ChatScreen lands at the VERY BOTTOM (ChatGPT / Gemini style),
+    // Track initial positioning per session so the very first visible frame is
+    // ALREADY at the bottom (zero visible scroll-jump on screen entry),
     // while a brand-new live AI reply still scrolls smoothly to the START of the answer.
     var prevMessageCount by remember(uiState.currentSessionId) { mutableIntStateOf(-1) }
+    var isInitialScrollReady by remember(uiState.currentSessionId) { mutableStateOf(false) }
 
-    // 1. Initial Load / Re-entering screen: jump straight to the very bottom of the latest message
+    // 1. Initial Load / Re-entering screen: settle at the very bottom BEFORE revealing Frame 1
     LaunchedEffect(uiState.currentSessionId, uiState.messages.size) {
-        if (totalItemsCount == 0) return@LaunchedEffect
+        if (totalItemsCount == 0) {
+            isInitialScrollReady = true
+            return@LaunchedEffect
+        }
 
         if (prevMessageCount == -1) {
-            // First load when opening/re-entering ChatScreen -> very bottom (scrollOffset = Int.MAX_VALUE)
-            kotlinx.coroutines.delay(90)
+            // Wait 1 layout frame so LazyColumn knows exact item heights, snap to bottom, then reveal
+            withFrameNanos { }
             listState.scrollToItem(index = lastItemIndex, scrollOffset = Int.MAX_VALUE)
-            // Extra settling pass after markdown layout completes
-            kotlinx.coroutines.delay(180)
+            withFrameNanos { }
             listState.scrollToItem(index = lastItemIndex, scrollOffset = Int.MAX_VALUE)
+            isInitialScrollReady = true
         } else if (uiState.messages.size > prevMessageCount) {
             val newestMsg = uiState.messages.lastOrNull()
-            kotlinx.coroutines.delay(60)
+            kotlinx.coroutines.delay(50)
             if (newestMsg != null && !newestMsg.isUser) {
                 // Live new AI reply -> smoothly scroll to the START of the answer so farmer can read from top
                 listState.animateScrollToItem(index = lastItemIndex, scrollOffset = 0)
@@ -827,6 +831,7 @@ fun ChatScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .graphicsLayer { alpha = if (isInitialScrollReady) 1f else 0f }
                 .padding(top = innerPadding.calculateTopPadding())
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(
