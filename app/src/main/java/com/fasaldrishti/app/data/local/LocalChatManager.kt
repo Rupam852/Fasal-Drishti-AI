@@ -181,5 +181,67 @@ class LocalChatManager(context: Context) {
     fun savePreferredLanguage(language: String) {
         prefs.edit().putString("chat_response_language", language).apply()
     }
+
+    /**
+     * Exports all local chat sessions as text-only JSON for optional 20 MB cloud backup.
+     * Local photo file paths are omitted so backups stay ultra-lightweight and portable.
+     */
+    fun exportAllSessionsForBackup(): JSONObject {
+        val root = JSONObject()
+        val sessionKeys = prefs.all.keys.filter { it.startsWith("chat_session_") }
+        for (key in sessionKeys) {
+            val raw = prefs.getString(key, null) ?: continue
+            runCatching {
+                val arr = JSONArray(raw)
+                val cleanArr = JSONArray()
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    cleanArr.put(
+                        JSONObject().apply {
+                            put("id", obj.optString("id"))
+                            put("text", obj.optString("text"))
+                            put("is_user", obj.optBoolean("is_user"))
+                            put("timestamp", obj.optLong("timestamp", System.currentTimeMillis()))
+                        }
+                    )
+                }
+                root.put(key.removePrefix("chat_session_"), cleanArr)
+            }
+        }
+        return root
+    }
+
+    /**
+     * Merges restored chat sessions back into local storage without wiping newer local messages.
+     */
+    fun importSessionsFromBackup(root: JSONObject): Int {
+        var importedMessages = 0
+        val keys = root.keys()
+        while (keys.hasNext()) {
+            val sessionId = keys.next()
+            val arr = root.optJSONArray(sessionId) ?: continue
+            val existing = loadMessages(sessionId)
+            val existingIds = existing.map { it.id }.toHashSet()
+            val merged = existing.toMutableList()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optString("id")
+                if (id.isBlank() || id in existingIds) continue
+                merged.add(
+                    ChatMessage(
+                        id = id,
+                        text = obj.optString("text"),
+                        isUser = obj.optBoolean("is_user"),
+                        timestamp = obj.optLong("timestamp", System.currentTimeMillis())
+                    )
+                )
+                importedMessages++
+            }
+            if (merged.isNotEmpty()) {
+                saveMessages(sessionId, merged.sortedBy { it.timestamp })
+            }
+        }
+        return importedMessages
+    }
 }
 

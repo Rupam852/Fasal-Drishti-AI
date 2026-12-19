@@ -7,9 +7,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudUpload
@@ -68,6 +71,18 @@ fun CloudBackupSettingsScreen(
     var cloudScans by remember { mutableStateOf<List<CloudScanItem>>(emptyList()) }
     var itemPendingDelete by remember { mutableStateOf<CloudScanItem?>(null) }
     var showGuestAlert by remember { mutableStateOf(false) }
+
+    // Separate 20 MB AI Data & History Backup (Tool Reports + Chat Text + Reminders)
+    val aiDataBackupClient = remember(context) { com.fasaldrishti.app.data.remote.AiDataBackupClient(context) }
+    val isAiDataBackupEnabled by cloudBackupPreferences.isAiDataBackupEnabled.collectAsState()
+    var aiUsedBytes by remember { mutableLongStateOf(cloudBackupPreferences.getCachedAiDataUsedBytes()) }
+    var aiLastSyncTime by remember { mutableLongStateOf(cloudBackupPreferences.getLastAiDataSyncTime()) }
+    var isAiSyncing by remember { mutableStateOf(false) }
+    var aiStatusMessage by remember { mutableStateOf<String?>(null) }
+    var showClearAiCloudDialog by remember { mutableStateOf(false) }
+    var showWorkerUrlDialog by remember { mutableStateOf(false) }
+    var workerUrlInput by remember { mutableStateOf(cloudBackupPreferences.getAiDataWorkerUrl()) }
+    val aiMaxBytes = CloudBackupPreferences.MAX_AI_DATA_QUOTA_BYTES
 
     val maxBytes = CloudBackupPreferences.MAX_QUOTA_BYTES
 
@@ -444,7 +459,351 @@ fun CloudBackupSettingsScreen(
                     }
                 }
             }
+
+            // 4. Separate 20 MB AI Data & History Backup Card
+            item {
+                val aiRawProgress = (aiUsedBytes.toFloat() / aiMaxBytes.toFloat()).coerceIn(0f, 1f)
+                val aiProgress = if (aiUsedBytes > 0L) aiRawProgress.coerceAtLeast(0.03f) else 0f
+                val aiProgressColor = when {
+                    aiProgress >= 0.95f -> Color(0xFFEF4444)
+                    aiProgress >= 0.80f -> Color(0xFFF59E0B)
+                    else -> Color(0xFF0EA5E9)
+                }
+                val isEndpointConfigured = aiDataBackupClient.isConfigured()
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = glassCardColors(),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color(0xFF0EA5E9).copy(alpha = 0.14f),
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = Color(0xFF0EA5E9),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                                Column {
+                                    Text(
+                                        text = "AI Data & History Backup",
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.5.sp
+                                        )
+                                    )
+                                    Text(
+                                        text = "Tool reports & AI chats (text only)",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                            fontSize = 11.sp
+                                        )
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "${formatStorageSize(aiUsedBytes)} / 20 MB",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = aiProgressColor,
+                                    fontSize = 12.sp
+                                )
+                            )
+                        }
+
+                        LinearProgressIndicator(
+                            progress = { aiProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                            color = aiProgressColor,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Auto-Backup AI Data",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                                )
+                                Text(
+                                    text = if (aiLastSyncTime > 0L) {
+                                        com.fasaldrishti.app.ui.components.formatSavedTimestamp(aiLastSyncTime)
+                                    } else {
+                                        "Not backed up yet"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f),
+                                        fontSize = 11.5.sp
+                                    )
+                                )
+                            }
+                            Switch(
+                                checked = isAiDataBackupEnabled,
+                                onCheckedChange = { enabled ->
+                                    if (!isSignedIn && enabled) {
+                                        showGuestAlert = true
+                                    } else {
+                                        cloudBackupPreferences.setAiDataBackupEnabled(enabled)
+                                    }
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = Color(0xFF0EA5E9)
+                                )
+                            )
+                        }
+
+                        if (!isEndpointConfigured) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0x1AF59E0B),
+                                border = BorderStroke(1.dp, Color(0x55F59E0B)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showWorkerUrlDialog = true }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Link,
+                                        contentDescription = null,
+                                        tint = Color(0xFFF59E0B),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "Tap to set AI backup server URL",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    val token = supabaseManager.getSavedAccessToken()
+                                    if (!isSignedIn || token.isNullOrBlank()) {
+                                        showGuestAlert = true
+                                        return@Button
+                                    }
+                                    if (!isEndpointConfigured) {
+                                        showWorkerUrlDialog = true
+                                        return@Button
+                                    }
+                                    if (!isAiSyncing) {
+                                        isAiSyncing = true
+                                        aiStatusMessage = "Backing up AI data..."
+                                        scope.launch {
+                                            val res = aiDataBackupClient.syncBackup(token)
+                                            aiUsedBytes = res.usedBytes.takeIf { it > 0L || res.success } ?: aiUsedBytes
+                                            if (res.success) aiLastSyncTime = System.currentTimeMillis()
+                                            aiStatusMessage = res.message
+                                            isAiSyncing = false
+                                        }
+                                    }
+                                },
+                                enabled = !isAiSyncing,
+                                modifier = Modifier.weight(1f).height(42.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0EA5E9))
+                            ) {
+                                Text("Back Up", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val token = supabaseManager.getSavedAccessToken()
+                                    if (!isSignedIn || token.isNullOrBlank()) {
+                                        showGuestAlert = true
+                                        return@OutlinedButton
+                                    }
+                                    if (!isEndpointConfigured) {
+                                        showWorkerUrlDialog = true
+                                        return@OutlinedButton
+                                    }
+                                    if (!isAiSyncing) {
+                                        isAiSyncing = true
+                                        aiStatusMessage = "Restoring AI data..."
+                                        scope.launch {
+                                            val res = aiDataBackupClient.restoreBackup(token)
+                                            if (res.usedBytes > 0L) aiUsedBytes = res.usedBytes
+                                            aiStatusMessage = res.message
+                                            isAiSyncing = false
+                                        }
+                                    }
+                                },
+                                enabled = !isAiSyncing,
+                                modifier = Modifier.weight(1f).height(42.dp),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("Restore", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                            }
+                        }
+
+                        if (isAiSyncing) {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(4.dp)),
+                                color = Color(0xFF0EA5E9)
+                            )
+                        }
+
+                        aiStatusMessage?.let { msg ->
+                            Text(
+                                text = msg,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                                    fontSize = 11.5.sp
+                                )
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(
+                                onClick = { showWorkerUrlDialog = true },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text("Server URL", fontSize = 11.5.sp)
+                            }
+                            TextButton(
+                                onClick = { showClearAiCloudDialog = true },
+                                enabled = !isAiSyncing && isSignedIn,
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    "Clear Cloud AI Data",
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    if (showWorkerUrlDialog) {
+        AlertDialog(
+            onDismissRequest = { showWorkerUrlDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("AI Backup Server URL", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Paste your deployed Cloudflare Worker HTTPS URL for 20 MB AI data backups.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedTextField(
+                        value = workerUrlInput,
+                        onValueChange = { workerUrlInput = it },
+                        placeholder = { Text("https://fasal-drishti-ai-backup....workers.dev") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        cloudBackupPreferences.setAiDataWorkerUrl(workerUrlInput)
+                        showWorkerUrlDialog = false
+                        aiStatusMessage = "Backup endpoint saved."
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                ) {
+                    Text("Save", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showWorkerUrlDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showClearAiCloudDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearAiCloudDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("Clear Cloud AI Data?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("This removes ONLY your cloud-backed AI Tool Reports & Chat History from the 20 MB quota. Your Crop Scans and data on your phone stay safe.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showClearAiCloudDialog = false
+                        val token = supabaseManager.getSavedAccessToken()
+                        if (token.isNullOrBlank()) {
+                            showGuestAlert = true
+                            return@Button
+                        }
+                        isAiSyncing = true
+                        scope.launch {
+                            val res = aiDataBackupClient.clearCloudBackup(token)
+                            if (res.success) {
+                                aiUsedBytes = 0L
+                                aiLastSyncTime = 0L
+                            }
+                            aiStatusMessage = res.message
+                            isAiSyncing = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Clear Cloud", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearAiCloudDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     if (showGuestAlert) {

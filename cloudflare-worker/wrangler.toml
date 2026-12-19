@@ -1,0 +1,10 @@
+name = "fasal-drishti-ai-backup"
+main = "ai-backup-worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+LAYERBASE_QUERY_URL = "https://cedar.cloud.layerbase.dev/v1/databases/17785a41-5978-4f9e-bfaa-c0db447f92cf/query"
+# Set these safely via Cloudflare Dashboard or `wrangler secret put`:
+#   wrangler secret put LAYERBASE_API_KEY
+#   wrangler secret put SUPABASE_URL
+#   wrangler secret put SUPABASE_ANON_KEY

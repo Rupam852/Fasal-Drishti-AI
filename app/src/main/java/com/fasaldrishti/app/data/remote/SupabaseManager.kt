@@ -199,6 +199,7 @@ class SupabaseManager(private val context: Context) {
                             diseasedCount = prefs.getInt("diseased_count", 0)
                         )
                         saveUserToPrefs(user)
+                        prefs.edit().putString("access_token", token).apply()
                         _currentUser.value = user
                         return@withContext Result.success(user)
                     }
@@ -209,6 +210,10 @@ class SupabaseManager(private val context: Context) {
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    fun getSavedAccessToken(): String? {
+        return prefs.getString("access_token", null)?.takeIf { it.isNotBlank() }
     }
 
     suspend fun signOut() = withContext(Dispatchers.IO) {
