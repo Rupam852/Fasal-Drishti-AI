@@ -104,6 +104,86 @@ fun ResultScreen(
 
     val scan = uiState.scanRecord
     val diseaseInfo = uiState.diseaseInfo
+    var pdfShareStage by remember { mutableStateOf<String?>(null) } // null, "PREPARING", "READY"
+
+    pdfShareStage?.let { stage ->
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { if (stage == "READY") pdfShareStage = null }
+        ) {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f)),
+                tonalElevation = 8.dp
+            ) {
+                androidx.compose.animation.AnimatedContent(
+                    targetState = stage,
+                    label = "pdf_share_stage"
+                ) { currentStage ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        if (currentStage == "READY") {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(EmeraldPrimary.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Complete!",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = EmeraldPrimary
+                                    )
+                                )
+                                Text(
+                                    text = "Opening share window...",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                    )
+                                )
+                            }
+                        } else {
+                            CircularProgressIndicator(
+                                color = EmeraldPrimary,
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(34.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Preparing PDF...",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                )
+                                Text(
+                                    text = "Formatting prescription & dosage guide",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     LaunchedEffect(scan?.isVerified) {
         if (scan != null && !scan.isVerified) {
@@ -1054,7 +1134,8 @@ fun ResultScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 20.dp)
                                 .clip(RoundedCornerShape(22.dp))
-                                .clickable {
+                                .clickable(enabled = pdfShareStage == null) {
+                                    pdfShareStage = "PREPARING"
                                     screenScope.launch {
                                         val pdfFile = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                             com.fasaldrishti.app.util.PdfPrescriptionGenerator.generatePrescriptionPdf(
@@ -1072,8 +1153,12 @@ fun ResultScreen(
                                             )
                                         }
                                         if (pdfFile != null) {
+                                            pdfShareStage = "READY"
+                                            kotlinx.coroutines.delay(380)
+                                            pdfShareStage = null
                                             com.fasaldrishti.app.util.PdfPrescriptionGenerator.sharePrescription(context, pdfFile)
                                         } else {
+                                            pdfShareStage = null
                                             android.widget.Toast.makeText(context, "Failed to generate PDF", android.widget.Toast.LENGTH_SHORT).show()
                                         }
                                     }
