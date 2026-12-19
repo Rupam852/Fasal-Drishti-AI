@@ -129,11 +129,20 @@ class LanguageManager(context: Context) {
         return matched
     }
 
+    fun hasSeenLanguagePrompt(): Boolean {
+        return prefs.getBoolean(KEY_LANG_PROMPT_SEEN, false)
+    }
+
+    fun markLanguagePromptSeen() {
+        prefs.edit().putBoolean(KEY_LANG_PROMPT_SEEN, true).apply()
+    }
+
     companion object {
         private const val KEY_APP_UI = "selected_app_language_code"
         private const val KEY_DIAGNOSIS = "selected_diagnosis_language_code"
         private const val KEY_AI_CHAT = "selected_ai_chat_language_code"
         private const val KEY_VOICE = "selected_voice_language_code"
         private const val KEY_PDF_REPORT = "selected_pdf_language_code"
+        private const val KEY_LANG_PROMPT_SEEN = "has_seen_language_onboarding_prompt"
     }
 }

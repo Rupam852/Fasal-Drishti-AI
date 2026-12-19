@@ -47,7 +47,10 @@ data class PdfReportStrings(
     val signatureLabel: String,
     val signatureSubLabel: String,
     val footerText: String,
-    val pageText: String
+    val pageText: String,
+    val specimenCaption: String = "SPECIMEN",
+    val noPhotoLabel: String = "NO PHOTO",
+    val digitalStampNote: String = "Digitally generated report — valid for field reference"
 )
 
 object PdfPrescriptionGenerator {
@@ -205,7 +208,7 @@ object PdfPrescriptionGenerator {
             paint.color = Color.parseColor("#94A3B8")
             paint.textSize = 7.5f
             paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            val noImg = "NO PHOTO"
+            val noImg = labels.noPhotoLabel
             canvas.drawText(noImg, photoX + (photoSize - paint.measureText(noImg)) / 2f, photoY + photoSize / 2f + 2f, paint)
         }
 
@@ -213,7 +216,7 @@ object PdfPrescriptionGenerator {
         paint.color = Color.parseColor("#64748B")
         paint.textSize = 6.8f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        val cap = "SPECIMEN"
+        val cap = labels.specimenCaption
         canvas.drawText(cap, photoX + (photoSize - paint.measureText(cap)) / 2f, photoY + photoSize + 10f, paint)
 
         // Left metadata column
@@ -487,7 +490,7 @@ object PdfPrescriptionGenerator {
         paint.color = Color.parseColor("#94A3B8")
         paint.textSize = 7f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        canvas.drawText("Digitally generated report — valid for field reference", LEFT, sigLineY + 9f, paint)
+        canvas.drawText(labels.digitalStampNote, LEFT, sigLineY + 9f, paint)
 
         // Bottom-right KVK / Agri Officer Signature line
         val sigStartX = RIGHT - 175f
@@ -663,7 +666,10 @@ object PdfPrescriptionGenerator {
                 signatureLabel = "कृषि अधिकारी / KVK सत्यापन",
                 signatureSubLabel = "हस्ताक्षर एवं मुहर",
                 footerText = "फसल दृष्टि द्वारा निर्मित • रसायन उपयोग से पहले KVK से परामर्श लें",
-                pageText = "पृष्ठ 1 / 1"
+                pageText = "पृष्ठ 1 / 1",
+                specimenCaption = "नमूना फोटो",
+                noPhotoLabel = "फोटो नहीं",
+                digitalStampNote = "डिजिटल रूप से निर्मित रिपोर्ट — खेत संदर्भ हेतु मान्य"
             )
             "bn" -> PdfReportStrings(
                 appSubtitle = "নির্ভুল কৃষিবিজ্ঞান ও ফসল রোগ নির্ণয় রিপোর্ট",
@@ -688,7 +694,10 @@ object PdfPrescriptionGenerator {
                 signatureLabel = "কৃষি আধিকারিক / KVK যাচাইকরণ",
                 signatureSubLabel = "স্বাক্ষর ও সিলমোহর",
                 footerText = "ফসল দৃষ্টি দ্বারা প্রস্তুত • প্রয়োগের আগে KVK-র পরামর্শ নিন",
-                pageText = "পৃষ্ঠা ১ / ১"
+                pageText = "পৃষ্ঠা ১ / ১",
+                specimenCaption = "নমুনা ছবি",
+                noPhotoLabel = "ছবি নেই",
+                digitalStampNote = "ডিজিটালভাবে প্রস্তুত রিপোর্ট — মাঠের রেফারেন্সের জন্য প্রযোজ্য"
             )
             "mr" -> PdfReportStrings(
                 appSubtitle = "अचूक कृषी विज्ञान आणि पीक रोग निदान अहवाल",
@@ -713,7 +722,10 @@ object PdfPrescriptionGenerator {
                 signatureLabel = "कृषी अधिकारी / KVK पडताळणी",
                 signatureSubLabel = "स्वाक्षरी आणि शिक्का",
                 footerText = "फसल दृष्टी द्वारे निर्मित • वापरण्यापूर्वी KVK चा सल्ला घ्या",
-                pageText = "पान १ / १"
+                pageText = "पान १ / १",
+                specimenCaption = "नमुना फोटो",
+                noPhotoLabel = "फोटो नाही",
+                digitalStampNote = "डिजिटल पद्धतीने तयार केलेला अहवाल — शेती संदर्भासाठी वैध"
             )
             else -> PdfReportStrings(
                 appSubtitle = "Precision Agronomy & Crop Pathology Report",

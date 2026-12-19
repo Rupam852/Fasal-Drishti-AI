@@ -230,6 +230,9 @@ fun AppNavHost(
                 var showOneTimeBackupPrompt by remember {
                     mutableStateOf(!backupEnabled && !backupPrefs.hasSeenBackupPrompt())
                 }
+                var showOneTimeLanguagePrompt by remember {
+                    mutableStateOf(!languageManager.hasSeenLanguagePrompt())
+                }
 
                 val homeViewModel = remember { HomeViewModel(scanRepository, authRepository, weatherManager) }
                 val authViewModel = remember { AuthViewModel(authRepository) }
@@ -288,6 +291,40 @@ fun AppNavHost(
                                 }
                             ) {
                                 androidx.compose.material3.Text("Not Now")
+                            }
+                        }
+                    )
+                } else if (showOneTimeLanguagePrompt) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = {
+                            languageManager.markLanguagePromptSeen()
+                            showOneTimeLanguagePrompt = false
+                        },
+                        title = { androidx.compose.material3.Text("Choose Your Preferred Language") },
+                        text = {
+                            androidx.compose.material3.Text(
+                                "You can set one Global Language for the entire app, or customize separate languages for App UI, AI Chat, Voice Assistant, Diagnosis, and PDF Reports anytime in Settings → Language Settings."
+                            )
+                        },
+                        confirmButton = {
+                            androidx.compose.material3.Button(
+                                onClick = {
+                                    languageManager.markLanguagePromptSeen()
+                                    showOneTimeLanguagePrompt = false
+                                    navController.navigate(Screen.LanguageSettings.route)
+                                }
+                            ) {
+                                androidx.compose.material3.Text("Language Settings")
+                            }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(
+                                onClick = {
+                                    languageManager.markLanguagePromptSeen()
+                                    showOneTimeLanguagePrompt = false
+                                }
+                            ) {
+                                androidx.compose.material3.Text("Keep English")
                             }
                         }
                     )
