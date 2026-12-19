@@ -320,7 +320,7 @@ fun ChatScreen(
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = "Online • 4-Engine AI",
+                                text = "Online • Cloud AI (Auto-Failover)",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f),
                                     fontSize = 10.5.sp,
