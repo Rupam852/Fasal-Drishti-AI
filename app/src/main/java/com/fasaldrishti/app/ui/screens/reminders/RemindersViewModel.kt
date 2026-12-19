@@ -65,6 +65,39 @@ class RemindersViewModel(
         }
     }
 
+    fun snoozeReminder(id: String, days: Int = 1) {
+        viewModelScope.launch {
+            val reminder = reminderRepository.getReminderById(id) ?: return@launch
+            val baseTime = maxOf(System.currentTimeMillis(), reminder.dueDate)
+            val newDue = baseTime + (days * 24L * 3600L * 1000L)
+            val updated = reminder.copy(dueDate = newDue, isPaused = false, pauseUntil = 0L)
+            reminderRepository.saveReminder(updated)
+            CropReminderWorker.dismissNotification(appContext, id)
+            com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(appContext, updated)
+        }
+    }
+
+    fun rescheduleReminder(id: String, daysFromNow: Int) {
+        viewModelScope.launch {
+            val reminder = reminderRepository.getReminderById(id) ?: return@launch
+            val newDue = System.currentTimeMillis() + (daysFromNow.coerceAtLeast(0) * 24L * 3600L * 1000L) +
+                (if (daysFromNow == 0) 2L * 3600L * 1000L else 0L)
+            val updated = reminder.copy(dueDate = newDue, isPaused = false, pauseUntil = 0L)
+            reminderRepository.saveReminder(updated)
+            CropReminderWorker.dismissNotification(appContext, id)
+            com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(appContext, updated)
+        }
+    }
+
+    fun restoreDeletedReminder(reminder: FarmReminder) {
+        viewModelScope.launch {
+            reminderRepository.saveReminder(reminder)
+            if (!reminder.isCompleted && !reminder.isPaused) {
+                com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(appContext, reminder)
+            }
+        }
+    }
+
     fun pauseReminder(id: String, days: Int = 2) {
         viewModelScope.launch {
             val pauseUntil = System.currentTimeMillis() + (days * 24L * 3600L * 1000L)

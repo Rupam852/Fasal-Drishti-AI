@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,9 +69,12 @@ fun RemindersScreen(
     }
 
     var activeFilter by remember { mutableStateOf<ReminderType?>(null) }
+    var showPausedOnly by remember { mutableStateOf(false) }
     var showLanguageMenu by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var rescheduleTarget by remember { mutableStateOf<FarmReminder?>(null) }
     var showDiagnostics by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
     val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
     val scope = rememberCoroutineScope()
 
@@ -86,17 +90,19 @@ fun RemindersScreen(
     )
 
     val pendingReminders = reminders.filter { !it.isCompleted }
+    val pausedReminders = pendingReminders.filter { it.isPaused }
     val completedReminders = reminders.filter { it.isCompleted }
 
-    val filteredList = if (activeFilter == null) {
-        pendingReminders
-    } else {
-        pendingReminders.filter { it.reminderType == activeFilter }
+    val filteredList = when {
+        showPausedOnly -> pausedReminders
+        activeFilter == null -> pendingReminders
+        else -> pendingReminders.filter { it.reminderType == activeFilter }
     }
 
     if (showAddDialog) {
         var cropInput by remember { mutableStateOf("") }
         var titleInput by remember { mutableStateOf("") }
+        var notesInput by remember { mutableStateOf("") }
         var typeChoice by remember { mutableStateOf(ReminderType.SPRAY) }
         var daysAhead by remember { mutableStateOf(1) }
 
@@ -123,6 +129,15 @@ fun RemindersScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
+                    OutlinedTextField(
+                        value = notesInput,
+                        onValueChange = { notesInput = it },
+                        label = { Text("Notes / Dosage (Optional)") },
+                        placeholder = { Text("e.g. 2 ml/L water in evening") },
+                        maxLines = 2,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = typeChoice == ReminderType.SPRAY,
@@ -135,8 +150,8 @@ fun RemindersScreen(
                             label = { Text("Inspection", fontSize = 12.sp) }
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(1 to "Tomorrow", 3 to "+3 Days", 7 to "+7 Days").forEach { (d, lbl) ->
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(listOf(0 to "Today", 1 to "Tomorrow", 2 to "+2d", 5 to "+5d", 7 to "+7d")) { (d, lbl) ->
                             FilterChip(
                                 selected = daysAhead == d,
                                 onClick = { daysAhead = d },
@@ -153,7 +168,9 @@ fun RemindersScreen(
                         val title = titleInput.trim().ifBlank {
                             if (typeChoice == ReminderType.SPRAY) "Spray $crop" else "Inspect $crop"
                         }
-                        val due = System.currentTimeMillis() + daysAhead * 24L * 3600_000L
+                        val msg = notesInput.trim().ifBlank { "Scheduled reminder for $crop." }
+                        val due = System.currentTimeMillis() + daysAhead * 24L * 3600_000L +
+                            (if (daysAhead == 0) 2L * 3600_000L else 0L)
                         val newRem = FarmReminder(
                             id = java.util.UUID.randomUUID().toString(),
                             userId = app?.supabaseManager?.currentUser?.value?.id ?: "",
@@ -161,12 +178,13 @@ fun RemindersScreen(
                             diseaseName = "",
                             reminderType = typeChoice,
                             titleEn = title,
-                            messageEn = "Scheduled reminder for $crop.",
+                            messageEn = msg,
                             dueDate = due
                         )
                         if (app != null) {
                             scope.launch {
                                 app.reminderRepository.saveReminder(newRem)
+                                com.fasaldrishti.app.worker.FarmAlarmScheduler.scheduleReminder(context, newRem)
                             }
                         }
                         showAddDialog = false
@@ -184,7 +202,60 @@ fun RemindersScreen(
         )
     }
 
+    rescheduleTarget?.let { target ->
+        var selectedDays by remember(target.id) { mutableStateOf(1) }
+        AlertDialog(
+            onDismissRequest = { rescheduleTarget = null },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("Reschedule Reminder", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = target.displayTitle,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(listOf(0 to "Today (+2h)", 1 to "Tomorrow", 2 to "+2 Days", 5 to "+5 Days", 7 to "+7 Days")) { (d, lbl) ->
+                            FilterChip(
+                                selected = selectedDays == d,
+                                onClick = { selectedDays = d },
+                                label = { Text(lbl, fontSize = 11.5.sp) }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.rescheduleReminder(target.id, selectedDays)
+                        rescheduleTarget = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                ) {
+                    Text("Update", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { rescheduleTarget = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    actionColor = EmeraldPrimary,
+                    shape = RoundedCornerShape(14.dp)
+                )
+            }
+        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
@@ -485,25 +556,38 @@ fun RemindersScreen(
 
             // 3. Filter Chips
             item {
-                Row(
+                LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
-                        selected = activeFilter == null,
-                        onClick = { activeFilter = null },
-                        label = { Text("All (${pendingReminders.size})") }
-                    )
-                    FilterChip(
-                        selected = activeFilter == ReminderType.SPRAY,
-                        onClick = { activeFilter = ReminderType.SPRAY },
-                        label = { Text("💧 Spray") }
-                    )
-                    FilterChip(
-                        selected = activeFilter == ReminderType.INSPECTION,
-                        onClick = { activeFilter = ReminderType.INSPECTION },
-                        label = { Text("🌾 Inspection") }
-                    )
+                    item {
+                        FilterChip(
+                            selected = !showPausedOnly && activeFilter == null,
+                            onClick = { showPausedOnly = false; activeFilter = null },
+                            label = { Text("All (${pendingReminders.size})") }
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = !showPausedOnly && activeFilter == ReminderType.SPRAY,
+                            onClick = { showPausedOnly = false; activeFilter = ReminderType.SPRAY },
+                            label = { Text("💧 Spray") }
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = !showPausedOnly && activeFilter == ReminderType.INSPECTION,
+                            onClick = { showPausedOnly = false; activeFilter = ReminderType.INSPECTION },
+                            label = { Text("🌾 Inspection") }
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = showPausedOnly,
+                            onClick = { showPausedOnly = !showPausedOnly },
+                            label = { Text("⏸ Paused (${pausedReminders.size})") }
+                        )
+                    }
                 }
             }
 
@@ -556,9 +640,38 @@ fun RemindersScreen(
                     ReminderCard(
                         reminder = reminder,
                         onMarkDone = { viewModel.markCompleted(reminder.id) },
-                        onPause = { days -> viewModel.pauseReminder(reminder.id, days) },
-                        onResume = { viewModel.resumeReminder(reminder.id) },
-                        onDelete = { viewModel.deleteReminder(reminder.id) },
+                        onSnooze1Day = {
+                            viewModel.snoozeReminder(reminder.id, 1)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Snoozed by 1 day")
+                            }
+                        },
+                        onPause = { days ->
+                            viewModel.pauseReminder(reminder.id, days)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Paused for $days day(s) — tap Resume anytime")
+                            }
+                        },
+                        onResume = {
+                            viewModel.resumeReminder(reminder.id)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Reminder resumed")
+                            }
+                        },
+                        onReschedule = { rescheduleTarget = reminder },
+                        onDelete = {
+                            viewModel.deleteReminder(reminder.id)
+                            scope.launch {
+                                val res = snackbarHostState.showSnackbar(
+                                    message = "Reminder deleted",
+                                    actionLabel = "UNDO",
+                                    duration = SnackbarDuration.Short
+                                )
+                                if (res == SnackbarResult.ActionPerformed) {
+                                    viewModel.restoreDeletedReminder(reminder)
+                                }
+                            }
+                        },
                         onSpeak = { viewModel.speakReminder(reminder) }
                     )
                 }
@@ -855,8 +968,10 @@ fun RemindersScreen(
 private fun ReminderCard(
     reminder: FarmReminder,
     onMarkDone: () -> Unit,
+    onSnooze1Day: () -> Unit,
     onPause: (days: Int) -> Unit,
     onResume: () -> Unit,
+    onReschedule: () -> Unit,
     onDelete: () -> Unit,
     onSpeak: () -> Unit
 ) {
@@ -927,43 +1042,31 @@ private fun ReminderCard(
                         )
                     }
 
-                    if (!reminder.isPaused) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                            modifier = Modifier.clickable { onPause(1) }
-                        ) {
-                            Text(
-                                text = "+1d",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.5.sp
-                                ),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
 
                     if (reminder.isPaused) {
-                        Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFE2E8F0)) {
+                        val pauseUntilLabel = remember(reminder.pauseUntil) {
+                            if (reminder.pauseUntil > 0L) {
+                                "PAUSED • Until ${SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(reminder.pauseUntil))}"
+                            } else {
+                                "PAUSED"
+                            }
+                        }
+                        Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFFEF3C7)) {
                             Text(
-                                text = "⏸️ PAUSED",
+                                text = pauseUntilLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    color = Color(0xFF475569),
+                                    color = Color(0xFFB45309),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp
                                 ),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                             )
                         }
                     } else if (isOverdue) {
                         Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFFEE2E2)) {
                             Text(
-                                text = "🔴 OVERDUE",
+                                text = "OVERDUE",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = Color(0xFFB91C1C),
                                     fontWeight = FontWeight.Bold,
@@ -1077,6 +1180,26 @@ private fun ReminderCard(
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f), modifier = Modifier.padding(vertical = 4.dp))
 
                             DropdownMenuItem(
+                                text = { Text("Reschedule Date", fontWeight = FontWeight.Medium) },
+                                onClick = {
+                                    onReschedule()
+                                    showMenu = false
+                                },
+                                leadingIcon = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFE0F2FE)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.EditCalendar, contentDescription = null, tint = Color(0xFF0284C7), modifier = Modifier.size(15.dp))
+                                    }
+                                },
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp).clip(RoundedCornerShape(12.dp))
+                            )
+
+                            DropdownMenuItem(
                                 text = { Text("Delete", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold) },
                                 onClick = {
                                     onDelete()
@@ -1127,43 +1250,85 @@ private fun ReminderCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Due Date & Mark Done Action
+            // Due Date + Clean 1-Tap Controls Row
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.CalendarToday,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Due: $dateStr",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Medium
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.CalendarToday,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Due: $dateStr",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium
-                        )
-                    )
+                if (reminder.isPaused) {
+                    OutlinedButton(
+                        onClick = onResume,
+                        modifier = Modifier.weight(1f).height(38.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.55f)),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Resume", color = EmeraldPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = onSnooze1Day,
+                        modifier = Modifier.weight(1f).height(38.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Icon(Icons.Default.Snooze, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("+1 Day", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { onPause(2) },
+                        modifier = Modifier.weight(1f).height(38.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD97706).copy(alpha = 0.45f)),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Icon(Icons.Default.Pause, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Pause", color = Color(0xFFD97706), fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+                    }
                 }
 
                 Button(
                     onClick = onMarkDone,
+                    modifier = Modifier.weight(1f).height(38.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
                 ) {
-                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(Icons.Default.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Mark Done",
+                        text = "Done",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
+                            color = Color.Black,
+                            fontSize = 12.sp
+                        ),
+                        maxLines = 1
                     )
                 }
             }
