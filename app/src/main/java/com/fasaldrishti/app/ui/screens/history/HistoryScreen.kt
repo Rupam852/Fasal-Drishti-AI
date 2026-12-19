@@ -58,6 +58,62 @@ fun HistoryScreen(
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Crop Scans, 1 = AI Tool Reports
     var selectedToolFilter by remember { mutableStateOf<com.fasaldrishti.app.data.local.ToolReportType?>(null) }
     var selectedToolReportDetail by remember { mutableStateOf<com.fasaldrishti.app.data.local.ToolReportRecord?>(null) }
+    var verificationPopupScan by remember { mutableStateOf<ScanRecord?>(null) }
+
+    verificationPopupScan?.let { targetScan ->
+        val isOnlineVerified = targetScan.isVerified
+        val badgeColor = if (isOnlineVerified) EmeraldPrimary else Color(0xFFF59E0B)
+        AlertDialog(
+            onDismissRequest = { verificationPopupScan = null },
+            containerColor = MaterialTheme.colorScheme.surface,
+            icon = {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(badgeColor.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Verified,
+                        contentDescription = null,
+                        tint = badgeColor,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            },
+            title = {
+                Text(
+                    text = if (isOnlineVerified) "Online Verified" else "Offline Verification",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = if (isOnlineVerified) {
+                        "This ${targetScan.cropName} scan has completed 2nd-step Online Cloud AI verification."
+                    } else {
+                        "This ${targetScan.cropName} scan was diagnosed using Offline On-Device AI. Open this scan while online to complete 2nd-step Cloud verification."
+                    },
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                    )
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { verificationPopupScan = null },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = EmeraldPrimary,
+                        contentColor = Color.Black
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("OK", fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
 
     val filteredToolReports = remember(allToolReports, selectedToolFilter, searchQuery) {
         allToolReports.filter { rec ->
@@ -663,6 +719,7 @@ fun HistoryScreen(
                             HistoryGridCard(
                                 scan = scan,
                                 onClick = { onNavigateToResult(scan.id) },
+                                onVerificationClick = { verificationPopupScan = scan },
                                 onShare = { shareScanText(scan) },
                                 onDownloadPdf = { shareScanPdf(scan) },
                                 onDelete = { scanToDelete = scan }
@@ -714,6 +771,7 @@ fun HistoryScreen(
                             HistoryListCard(
                                 scan = scan,
                                 onClick = { onNavigateToResult(scan.id) },
+                                onVerificationClick = { verificationPopupScan = scan },
                                 onShare = { shareScanText(scan) },
                                 onDownloadPdf = { shareScanPdf(scan) },
                                 onDelete = { scanToDelete = scan }
@@ -727,9 +785,27 @@ fun HistoryScreen(
 }
 
 @Composable
+private fun ScanVerificationBadge(
+    isVerified: Boolean,
+    onClick: () -> Unit
+) {
+    val badgeColor = if (isVerified) EmeraldPrimary else Color(0xFFF59E0B)
+    Icon(
+        imageVector = Icons.Default.Verified,
+        contentDescription = if (isVerified) "Online Verified" else "Offline Verification",
+        tint = badgeColor,
+        modifier = Modifier
+            .size(16.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+    )
+}
+
+@Composable
 private fun HistoryGridCard(
     scan: ScanRecord,
     onClick: () -> Unit,
+    onVerificationClick: () -> Unit,
     onShare: () -> Unit,
     onDownloadPdf: () -> Unit,
     onDelete: () -> Unit
@@ -811,26 +887,35 @@ private fun HistoryGridCard(
                         )
                 )
 
-                // Top-left crop pill
+                // Top-left crop pill + verification badge
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Color.Black.copy(alpha = 0.48f),
+                    color = Color.Black.copy(alpha = 0.56f),
                     modifier = Modifier
                         .padding(8.dp)
                         .align(Alignment.TopStart)
                 ) {
-                    Text(
-                        text = scan.cropName.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.5.sp,
-                            letterSpacing = 0.5.sp
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                    )
+                    ) {
+                        Text(
+                            text = scan.cropName.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.5.sp,
+                                letterSpacing = 0.5.sp
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        ScanVerificationBadge(
+                            isVerified = scan.isVerified,
+                            onClick = onVerificationClick
+                        )
+                    }
                 }
 
                 // Top-right severity badge
@@ -952,6 +1037,7 @@ private fun HistoryGridCard(
 private fun HistoryListCard(
     scan: ScanRecord,
     onClick: () -> Unit,
+    onVerificationClick: () -> Unit,
     onShare: () -> Unit,
     onDownloadPdf: () -> Unit,
     onDelete: () -> Unit
@@ -1022,24 +1108,6 @@ private fun HistoryListCard(
                         )
                     }
                 }
-                if (scan.isVerified) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(4.dp)
-                            .size(18.dp)
-                            .clip(CircleShape)
-                            .background(EmeraldPrimary),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Verified",
-                            tint = Color.Black,
-                            modifier = Modifier.size(11.dp)
-                        )
-                    }
-                }
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -1053,21 +1121,34 @@ private fun HistoryListCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = EmeraldPrimary.copy(alpha = 0.14f)
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Text(
-                            text = scan.cropName.uppercase(),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = EmeraldPrimary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 9.5.sp,
-                                letterSpacing = 0.5.sp
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = EmeraldPrimary.copy(alpha = 0.14f),
+                            modifier = Modifier.weight(1f, fill = false)
+                        ) {
+                            Text(
+                                text = scan.cropName.uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = EmeraldPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.5.sp,
+                                    letterSpacing = 0.5.sp
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                        ScanVerificationBadge(
+                            isVerified = scan.isVerified,
+                            onClick = onVerificationClick
                         )
                     }
                     Text(
