@@ -115,75 +115,10 @@ fun HistoryScreen(
     }
 
     selectedToolReportDetail?.let { detail ->
-        androidx.compose.ui.window.Dialog(
-            onDismissRequest = { selectedToolReportDetail = null },
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth(0.94f)
-                    .heightIn(max = 620.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f))
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = detail.toolType.displayLabel.uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = EmeraldPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.7.sp
-                                )
-                            )
-                            Text(
-                                text = detail.title,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                maxLines = 2
-                            )
-                        }
-                        IconButton(onClick = { selectedToolReportDetail = null }) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
-                        }
-                    }
-                    if (detail.subtitle.isNotBlank()) {
-                        Text(
-                            text = detail.subtitle,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                            ),
-                            modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
-                        )
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
-                    Spacer(modifier = Modifier.height(10.dp))
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f, fill = false)
-                    ) {
-                        item {
-                            com.fasaldrishti.app.ui.components.FormattedAiText(text = detail.fullContent)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(14.dp))
-                    com.fasaldrishti.app.ui.components.ToolReportActionBar(
-                        title = detail.title,
-                        subtitle = detail.subtitle,
-                        badgeLabel = detail.toolType.displayLabel,
-                        content = detail.fullContent,
-                        language = detail.language,
-                        timestamp = detail.timestamp
-                    )
-                }
-            }
-        }
+        com.fasaldrishti.app.ui.components.ToolReportDetailDialog(
+            detail = detail,
+            onDismiss = { selectedToolReportDetail = null }
+        )
     }
 
     DisposableEffect(Unit) {
