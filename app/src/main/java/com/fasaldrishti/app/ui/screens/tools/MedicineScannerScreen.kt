@@ -46,11 +46,17 @@ fun MedicineScannerScreen(
     val app = context.applicationContext as? FasalDrishtiApp
     val scope = rememberCoroutineScope()
 
+    val toolHistoryManager = remember(context) { com.fasaldrishti.app.data.local.LocalToolHistoryManager(context) }
+    val latestMedicineReport = remember { toolHistoryManager.getLatestForTool(com.fasaldrishti.app.data.local.ToolReportType.MEDICINE_SCANNER) }
+
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var isScanning by remember { mutableStateOf(false) }
     var activeRequestId by remember { mutableIntStateOf(0) }
-    var resultText by remember { mutableStateOf<String?>(null) }
+    var resultText by remember { mutableStateOf<String?>(latestMedicineReport?.fullContent) }
+    var savedMedTitle by remember { mutableStateOf(latestMedicineReport?.title ?: "Medicine Label Analysis") }
+    var savedMedSubtitle by remember { mutableStateOf(latestMedicineReport?.subtitle ?: "") }
+    var savedMedTimestamp by remember { mutableLongStateOf(latestMedicineReport?.timestamp ?: 0L) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var scanLang by remember {
         mutableStateOf(
@@ -98,7 +104,24 @@ fun MedicineScannerScreen(
                 )
                 if (reqId == activeRequestId) {
                     if (res.isSuccess) {
-                        resultText = res.getOrNull()
+                        val content = res.getOrNull()
+                        if (!content.isNullOrBlank()) {
+                            val firstLine = content.lineSequence()
+                                .map { it.replace("**", "").replace("*", "").replace("#", "").trimStart('•', '-', ' ').trim() }
+                                .firstOrNull { it.length in 4..48 }
+                                ?: "Medicine Label Analysis"
+                            val saved = toolHistoryManager.saveReport(
+                                toolType = com.fasaldrishti.app.data.local.ToolReportType.MEDICINE_SCANNER,
+                                title = firstLine,
+                                subtitle = "Language: $lang • Bottle Label Scan",
+                                fullContent = content,
+                                language = lang
+                            )
+                            resultText = saved.fullContent
+                            savedMedTitle = saved.title
+                            savedMedSubtitle = saved.subtitle
+                            savedMedTimestamp = saved.timestamp
+                        }
                     } else {
                         errorText = "Could not analyze label right now. Please check your internet and try again."
                     }
@@ -304,12 +327,31 @@ fun MedicineScannerScreen(
             }
 
             resultText?.let { text ->
-                com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
-                    title = "Label Analysis & Dosage",
-                    text = text,
-                    initiallyExpanded = true,
-                    accentColor = EmeraldPrimary
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (savedMedTimestamp > 0L) {
+                        Text(
+                            text = com.fasaldrishti.app.ui.components.formatSavedTimestamp(savedMedTimestamp),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                fontSize = 10.5.sp
+                            )
+                        )
+                    }
+                    com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
+                        title = "Label Analysis & Dosage",
+                        text = text,
+                        initiallyExpanded = true,
+                        accentColor = EmeraldPrimary
+                    )
+                    com.fasaldrishti.app.ui.components.ToolReportActionBar(
+                        title = savedMedTitle,
+                        subtitle = savedMedSubtitle,
+                        badgeLabel = "Medicine Scanner",
+                        content = text,
+                        language = scanLang.englishName,
+                        timestamp = savedMedTimestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
+                    )
+                }
             }
         }
     }

@@ -145,7 +145,7 @@ data class Strings(
     val offlineRxBadge: String = "Offline On-Device Result • Enable online check for full AI Rx guide",
 
     // History Screen
-    val historyTitle: String = "Field Scan History",
+    val historyTitle: String = "Activity & History",
     val historySearchHint: String = "Search crop or disease name...",
     val historyEmptyTitle: String = "No scan records found",
     val historyEmptySubtitle: String = "Scan your field crops to monitor health, disease spread, and yield.",

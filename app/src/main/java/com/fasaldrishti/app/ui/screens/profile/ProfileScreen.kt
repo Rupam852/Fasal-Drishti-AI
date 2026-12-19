@@ -61,8 +61,12 @@ fun ProfileScreen(
     val chatManager = remember { com.fasaldrishti.app.data.local.LocalChatManager(context) }
     var chatStorageInfo by remember { mutableStateOf(chatManager.getChatStorageSizeFormatted()) }
     var chatMsgCount by remember { mutableIntStateOf(chatManager.getChatMessageCount()) }
+    val toolHistoryManager = remember(context) { com.fasaldrishti.app.data.local.LocalToolHistoryManager(context) }
+    val savedToolReports by toolHistoryManager.reports.collectAsState()
+    var toolStorageInfo by remember(savedToolReports) { mutableStateOf(toolHistoryManager.getStorageSizeFormatted()) }
     var showClearDialog by remember { mutableStateOf(false) }
     var showClearChatDialog by remember { mutableStateOf(false) }
+    var showClearToolReportsDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
@@ -213,6 +217,32 @@ fun ProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showClearDialog = false }) {
+                    Text(strings.chatCancelButton)
+                }
+            }
+        )
+    }
+
+    if (showClearToolReportsDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearToolReportsDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("Clear AI Tool Reports?", fontWeight = FontWeight.Bold) },
+            text = { Text("This deletes ONLY locally saved Mandi Profit Advisor, Govt Schemes, Soil Health & Medicine Scanner reports. Your Crop Scan History and Cloud Backup will stay completely safe.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        toolHistoryManager.clearAllReports()
+                        toolStorageInfo = "0 KB"
+                        showClearToolReportsDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Clear Reports", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearToolReportsDialog = false }) {
                     Text(strings.chatCancelButton)
                 }
             }
@@ -553,6 +583,15 @@ fun ProfileScreen(
                             subtitle = "Delete local conversation messages",
                             extraSubtitle = "💾 $chatStorageInfo  •  $chatMsgCount messages",
                             onClick = { showClearChatDialog = true },
+                            tint = CrimsonCoral
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 14.dp))
+                        ProfileTile(
+                            icon = Icons.Default.AutoAwesome,
+                            title = "Clear AI Tool Reports",
+                            subtitle = "Only Mandi, Govt Schemes, Soil & Medicine local reports (Scans stay safe)",
+                            extraSubtitle = "💾 $toolStorageInfo  •  ${savedToolReports.size} reports",
+                            onClick = { showClearToolReportsDialog = true },
                             tint = CrimsonCoral
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 14.dp))

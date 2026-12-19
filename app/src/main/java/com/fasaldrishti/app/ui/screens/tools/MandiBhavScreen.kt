@@ -59,15 +59,22 @@ fun MandiBhavScreen(
     var showStatePickerSheet by remember { mutableStateOf(false) }
     var stateSearchQuery by remember { mutableStateOf("") }
 
-    var advisorQtyInput by remember { mutableStateOf("10") }
-    var advisorReply by remember { mutableStateOf<String?>(null) }
+    val toolHistoryManager = remember(context) { com.fasaldrishti.app.data.local.LocalToolHistoryManager(context) }
+    val latestMandiReport = remember { toolHistoryManager.getLatestForTool(com.fasaldrishti.app.data.local.ToolReportType.MANDI) }
+    val latestMandiExtra = remember(latestMandiReport) {
+        runCatching {
+            if (!latestMandiReport?.extraJson.isNullOrBlank()) org.json.JSONObject(latestMandiReport!!.extraJson) else null
+        }.getOrNull()
+    }
+
+    var advisorQtyInput by remember { mutableStateOf(latestMandiExtra?.optString("qty").takeUnless { it.isNullOrBlank() } ?: "10") }
+    var advisorReply by remember { mutableStateOf<String?>(latestMandiReport?.fullContent) }
+    var advisorSavedId by remember { mutableStateOf<String?>(latestMandiReport?.id) }
+    var advisorSavedTitle by remember { mutableStateOf(latestMandiReport?.title ?: "Mandi Profit Advice") }
+    var advisorSavedSubtitle by remember { mutableStateOf(latestMandiReport?.subtitle ?: "") }
+    var advisorSavedTimestamp by remember { mutableLongStateOf(latestMandiReport?.timestamp ?: 0L) }
     var isAdvisorLoading by remember { mutableStateOf(false) }
     var advisorRequestId by remember { mutableIntStateOf(0) }
-    LaunchedEffect(selectedState, selectedDistrict, selectedCropCategory, searchQuery, advisorQtyInput) {
-        advisorRequestId++
-        advisorReply = null
-        isAdvisorLoading = false
-    }
 
     val allStates = remember { agmarknetClient.supportedStates }
 
@@ -655,7 +662,12 @@ fun MandiBhavScreen(
                                                                                         language = lang.englishName
                                                                                     )
                                                                                     if (reqId == advisorRequestId) {
-                                                                                        res.getOrNull()?.let { advisorReply = it }
+                                                                                        res.getOrNull()?.let { translated ->
+                                                                                            advisorReply = translated
+                                                                                            advisorSavedId?.let { id ->
+                                                                                                toolHistoryManager.updateLatestContent(id, translated, lang.englishName)
+                                                                                            }
+                                                                                        }
                                                                                         isAdvisorLoading = false
                                                                                     }
                                                                                 }
@@ -725,7 +737,31 @@ fun MandiBhavScreen(
                                                         language = targetLang
                                                     )
                                                     if (reqId == advisorRequestId) {
-                                                        advisorReply = res.getOrNull() ?: "Unable to get live profit advice right now."
+                                                        val reply = res.getOrNull()
+                                                        if (!reply.isNullOrBlank()) {
+                                                            val title = "${capturedState ?: "India"} • $capturedQty Qtl Profit Plan"
+                                                            val subtitle = "Crop filter: $selectedCropCategory • Qty: $capturedQty Quintals"
+                                                            val extra = org.json.JSONObject().apply {
+                                                                put("state", capturedState ?: "")
+                                                                put("qty", capturedQty)
+                                                                put("category", selectedCropCategory)
+                                                            }.toString()
+                                                            val saved = toolHistoryManager.saveReport(
+                                                                toolType = com.fasaldrishti.app.data.local.ToolReportType.MANDI,
+                                                                title = title,
+                                                                subtitle = subtitle,
+                                                                fullContent = reply,
+                                                                language = targetLang,
+                                                                extraJson = extra
+                                                            )
+                                                            advisorReply = saved.fullContent
+                                                            advisorSavedId = saved.id
+                                                            advisorSavedTitle = saved.title
+                                                            advisorSavedSubtitle = saved.subtitle
+                                                            advisorSavedTimestamp = saved.timestamp
+                                                        } else {
+                                                            advisorReply = "Unable to get live profit advice right now."
+                                                        }
                                                         isAdvisorLoading = false
                                                     }
                                                 }
@@ -766,11 +802,30 @@ fun MandiBhavScreen(
                                     }
                                 } else {
                                     advisorReply?.let { reply ->
-                                        com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
-                                            title = "Profit Recommendation",
-                                            text = reply,
-                                            initiallyExpanded = false
-                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            if (advisorSavedTimestamp > 0L) {
+                                                Text(
+                                                    text = com.fasaldrishti.app.ui.components.formatSavedTimestamp(advisorSavedTimestamp),
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                                        fontSize = 10.5.sp
+                                                    )
+                                                )
+                                            }
+                                            com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
+                                                title = "Profit Recommendation",
+                                                text = reply,
+                                                initiallyExpanded = false
+                                            )
+                                            com.fasaldrishti.app.ui.components.ToolReportActionBar(
+                                                title = advisorSavedTitle,
+                                                subtitle = advisorSavedSubtitle,
+                                                badgeLabel = "Mandi Profit Advisor",
+                                                content = reply,
+                                                language = advisorLang.englishName,
+                                                timestamp = advisorSavedTimestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
+                                            )
+                                        }
                                     }
                                 }
                             }

@@ -75,6 +75,14 @@ fun SoilHealthScreen(
     }
 
     val appInstance = context.applicationContext as? FasalDrishtiApp
+    val toolHistoryManager = remember(context) { com.fasaldrishti.app.data.local.LocalToolHistoryManager(context) }
+    val latestSoilReport = remember { toolHistoryManager.getLatestForTool(com.fasaldrishti.app.data.local.ToolReportType.SOIL_HEALTH) }
+    val latestSoilExtra = remember(latestSoilReport) {
+        runCatching {
+            if (!latestSoilReport?.extraJson.isNullOrBlank()) org.json.JSONObject(latestSoilReport!!.extraJson) else null
+        }.getOrNull()
+    }
+
     var reportLang by remember {
         mutableStateOf(
             appInstance?.languageManager?.diagnosisLanguage?.value
@@ -88,14 +96,45 @@ fun SoilHealthScreen(
     var translatedCrops by remember { mutableStateOf<List<String>?>(null) }
     var translatedTips by remember { mutableStateOf<List<String>?>(null) }
 
-    var selectedSoil by remember { mutableStateOf(soilTypes[0]) }
-    var nitrogenLevel by remember { mutableFloatStateOf(280f) } // kg/ha (Low: <280, Med: 280-560, High: >560)
-    var phosphorusLevel by remember { mutableFloatStateOf(22f) } // kg/ha (Low: <10, Med: 10-25, High: >25)
-    var potassiumLevel by remember { mutableFloatStateOf(180f) } // kg/ha (Low: <110, Med: 110-280, High: >280)
-    var phLevel by remember { mutableFloatStateOf(selectedSoil.defaultPh) }
+    val restoredSoil = remember(latestSoilExtra) {
+        val soilId = latestSoilExtra?.optString("soilId")
+        soilTypes.firstOrNull { it.id == soilId } ?: soilTypes[0]
+    }
+    var selectedSoil by remember { mutableStateOf(restoredSoil) }
+    var nitrogenLevel by remember { mutableFloatStateOf(latestSoilExtra?.optDouble("n", 280.0)?.toFloat() ?: 280f) } // kg/ha
+    var phosphorusLevel by remember { mutableFloatStateOf(latestSoilExtra?.optDouble("p", 22.0)?.toFloat() ?: 22f) } // kg/ha
+    var potassiumLevel by remember { mutableFloatStateOf(latestSoilExtra?.optDouble("k", 180.0)?.toFloat() ?: 180f) } // kg/ha
+    var phLevel by remember { mutableFloatStateOf(latestSoilExtra?.optDouble("ph", restoredSoil.defaultPh.toDouble())?.toFloat() ?: restoredSoil.defaultPh) }
 
     var isAnalyzing by remember { mutableStateOf(false) }
-    var analysisResult by remember { mutableStateOf<SoilAnalysisResult?>(null) }
+    var soilSavedTimestamp by remember { mutableLongStateOf(latestSoilReport?.timestamp ?: 0L) }
+    var analysisResult by remember {
+        mutableStateOf<SoilAnalysisResult?>(
+            if (latestSoilReport != null && latestSoilExtra != null) {
+                val cropsArr = latestSoilExtra.optJSONArray("crops")
+                val crops = buildList {
+                    if (cropsArr != null) {
+                        for (i in 0 until cropsArr.length()) add(cropsArr.optString(i))
+                    }
+                }.ifEmpty { restoredSoil.bestCrops }
+                val tipsArr = latestSoilExtra.optJSONArray("tips")
+                val tips = buildList {
+                    if (tipsArr != null) {
+                        for (i in 0 until tipsArr.length()) add(tipsArr.optString(i))
+                    }
+                }
+                SoilAnalysisResult(
+                    fertilityScore = latestSoilExtra.optString("fertility", "High Fertility"),
+                    phStatus = latestSoilExtra.optString("phStatus", "Optimal Neutral"),
+                    recommendedCrops = crops,
+                    soilHealthTips = tips,
+                    rawAiInsight = latestSoilReport.fullContent
+                )
+            } else {
+                null
+            }
+        )
+    }
 
     fun runAnalysis() {
         isAnalyzing = true
@@ -160,13 +199,40 @@ fun SoilHealthScreen(
                 if (nitrogenLevel < 280f) tips.add("Incorporate Vermicompost / Well-rotted FYM @ 2 tons/acre.")
                 tips.add("Apply biofertilizers (Azotobacter & PSB culture) during seed treatment.")
 
-                analysisResult = SoilAnalysisResult(
+                val newResult = SoilAnalysisResult(
                     fertilityScore = fertility,
                     phStatus = phDesc,
                     recommendedCrops = selectedSoil.bestCrops,
                     soilHealthTips = tips,
                     rawAiInsight = aiResponse.ifBlank { "According to the soil analysis, this land has excellent structural fertility for cereal and pulse cultivation. Maintain balanced phosphorus and organic matter levels." }
                 )
+                analysisResult = newResult
+                translatedInsight = null
+                translatedFertility = null
+                translatedPh = null
+                translatedCrops = null
+                translatedTips = null
+                val extra = org.json.JSONObject().apply {
+                    put("soilId", selectedSoil.id)
+                    put("soilName", selectedSoil.name)
+                    put("n", nitrogenLevel.toDouble())
+                    put("p", phosphorusLevel.toDouble())
+                    put("k", potassiumLevel.toDouble())
+                    put("ph", phLevel.toDouble())
+                    put("fertility", fertility)
+                    put("phStatus", phDesc)
+                    put("crops", org.json.JSONArray(selectedSoil.bestCrops))
+                    put("tips", org.json.JSONArray(tips))
+                }.toString()
+                val saved = toolHistoryManager.saveReport(
+                    toolType = com.fasaldrishti.app.data.local.ToolReportType.SOIL_HEALTH,
+                    title = "${selectedSoil.name} Analysis",
+                    subtitle = "N:${nitrogenLevel.toInt()} • P:${phosphorusLevel.toInt()} • K:${potassiumLevel.toInt()} • pH ${String.format(Locale.US, "%.1f", phLevel)}",
+                    fullContent = newResult.rawAiInsight,
+                    language = "English",
+                    extraJson = extra
+                )
+                soilSavedTimestamp = saved.timestamp
             } catch (_: Exception) {
                 analysisResult = SoilAnalysisResult(
                     fertilityScore = "Optimal to Medium",
@@ -621,6 +687,34 @@ Translate this entire soil diagnostic report into ${newLang.englishName}. Use th
                                     )
                                 }
                             }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+                            if (soilSavedTimestamp > 0L) {
+                                Text(
+                                    text = com.fasaldrishti.app.ui.components.formatSavedTimestamp(soilSavedTimestamp),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                        fontSize = 10.5.sp
+                                    ),
+                                    modifier = Modifier.padding(bottom = 6.dp)
+                                )
+                            }
+                            com.fasaldrishti.app.ui.components.ToolReportActionBar(
+                                title = "${selectedSoil.name} Soil Report",
+                                subtitle = "Fertility: ${translatedFertility ?: result.fertilityScore} • pH: ${translatedPh ?: result.phStatus}",
+                                badgeLabel = "Soil & Crop Advisor",
+                                content = buildString {
+                                    appendLine("Fertility Index: ${translatedFertility ?: result.fertilityScore}")
+                                    appendLine("pH Status: ${translatedPh ?: result.phStatus}")
+                                    appendLine("Recommended Crops: ${(translatedCrops ?: result.recommendedCrops).joinToString(", ")}")
+                                    appendLine()
+                                    (translatedTips ?: result.soilHealthTips).forEach { appendLine("• $it") }
+                                    appendLine()
+                                    append(translatedInsight ?: result.rawAiInsight)
+                                },
+                                language = reportLang.englishName,
+                                timestamp = soilSavedTimestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
+                            )
                         }
                     }
                 }

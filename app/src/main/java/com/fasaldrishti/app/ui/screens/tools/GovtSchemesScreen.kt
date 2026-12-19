@@ -58,11 +58,23 @@ fun GovtSchemesScreen(
 ) {
     val context = LocalContext.current
     val screenScope = rememberCoroutineScope()
+    val toolHistoryManager = remember(context) { com.fasaldrishti.app.data.local.LocalToolHistoryManager(context) }
+    val latestSchemeReport = remember { toolHistoryManager.getLatestForTool(com.fasaldrishti.app.data.local.ToolReportType.GOVT_SCHEMES) }
+    val latestSchemeExtra = remember(latestSchemeReport) {
+        runCatching {
+            if (!latestSchemeReport?.extraJson.isNullOrBlank()) org.json.JSONObject(latestSchemeReport!!.extraJson) else null
+        }.getOrNull()
+    }
+
     var selectedCategory by remember { mutableStateOf("All") }
-    var schemeStateInput by remember { mutableStateOf("") }
-    var schemeAcresInput by remember { mutableStateOf("2") }
-    var schemeCropInput by remember { mutableStateOf("") }
-    var schemeMatchedText by remember { mutableStateOf<String?>(null) }
+    var schemeStateInput by remember { mutableStateOf(latestSchemeExtra?.optString("state").orEmpty()) }
+    var schemeAcresInput by remember { mutableStateOf(latestSchemeExtra?.optString("acres").takeUnless { it.isNullOrBlank() } ?: "2") }
+    var schemeCropInput by remember { mutableStateOf(latestSchemeExtra?.optString("crop").orEmpty()) }
+    var schemeMatchedText by remember { mutableStateOf<String?>(latestSchemeReport?.fullContent) }
+    var schemeSavedId by remember { mutableStateOf<String?>(latestSchemeReport?.id) }
+    var schemeSavedTitle by remember { mutableStateOf(latestSchemeReport?.title ?: "Eligible Govt Schemes") }
+    var schemeSavedSubtitle by remember { mutableStateOf(latestSchemeReport?.subtitle ?: "") }
+    var schemeSavedTimestamp by remember { mutableLongStateOf(latestSchemeReport?.timestamp ?: 0L) }
     var isSchemeMatching by remember { mutableStateOf(false) }
 
     val schemes = remember {
@@ -362,7 +374,12 @@ fun GovtSchemesScreen(
                                                 prompt = trPrompt,
                                                 language = newLang.englishName
                                             )
-                                            res.getOrNull()?.let { schemeMatchedText = it }
+                                            res.getOrNull()?.let { translated ->
+                                                schemeMatchedText = translated
+                                                schemeSavedId?.let { id ->
+                                                    toolHistoryManager.updateLatestContent(id, translated, newLang.englishName)
+                                                }
+                                            }
                                             isSchemeMatching = false
                                         }
                                     }
@@ -429,7 +446,32 @@ fun GovtSchemesScreen(
                                                 prompt = prompt,
                                                 language = targetLang
                                             )
-                                            schemeMatchedText = res.getOrNull() ?: "Unable to match schemes right now. Check internet and retry."
+                                            val reply = res.getOrNull()
+                                            if (!reply.isNullOrBlank()) {
+                                                val stateLabel = schemeStateInput.ifBlank { "India" }
+                                                val acresLabel = schemeAcresInput.ifBlank { "2" }
+                                                val cropLabel = schemeCropInput.ifBlank { "Mixed crops" }
+                                                val extra = org.json.JSONObject().apply {
+                                                    put("state", schemeStateInput)
+                                                    put("acres", acresLabel)
+                                                    put("crop", schemeCropInput)
+                                                }.toString()
+                                                val saved = toolHistoryManager.saveReport(
+                                                    toolType = com.fasaldrishti.app.data.local.ToolReportType.GOVT_SCHEMES,
+                                                    title = "$stateLabel • $cropLabel Schemes",
+                                                    subtitle = "Land: $acresLabel acres • Crop: $cropLabel",
+                                                    fullContent = reply,
+                                                    language = targetLang,
+                                                    extraJson = extra
+                                                )
+                                                schemeMatchedText = saved.fullContent
+                                                schemeSavedId = saved.id
+                                                schemeSavedTitle = saved.title
+                                                schemeSavedSubtitle = saved.subtitle
+                                                schemeSavedTimestamp = saved.timestamp
+                                            } else {
+                                                schemeMatchedText = "Unable to match schemes right now. Check internet and retry."
+                                            }
                                             isSchemeMatching = false
                                         }
                                     }
@@ -469,11 +511,30 @@ fun GovtSchemesScreen(
                             }
                         } else {
                             schemeMatchedText?.let { txt ->
-                                com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
-                                    title = "Matched Eligible Schemes",
-                                    text = txt,
-                                    initiallyExpanded = false
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (schemeSavedTimestamp > 0L) {
+                                        Text(
+                                            text = com.fasaldrishti.app.ui.components.formatSavedTimestamp(schemeSavedTimestamp),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                                fontSize = 10.5.sp
+                                            )
+                                        )
+                                    }
+                                    com.fasaldrishti.app.ui.components.CollapsibleAiResponseCard(
+                                        title = "Matched Eligible Schemes",
+                                        text = txt,
+                                        initiallyExpanded = false
+                                    )
+                                    com.fasaldrishti.app.ui.components.ToolReportActionBar(
+                                        title = schemeSavedTitle,
+                                        subtitle = schemeSavedSubtitle,
+                                        badgeLabel = "Govt Scheme Matcher",
+                                        content = txt,
+                                        language = schemeLang.englishName,
+                                        timestamp = schemeSavedTimestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
+                                    )
+                                }
                             }
                         }
                     }

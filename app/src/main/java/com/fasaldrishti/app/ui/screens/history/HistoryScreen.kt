@@ -51,11 +51,140 @@ fun HistoryScreen(
     val isGridView by viewModel.isGridView.collectAsState()
     val scans by viewModel.filteredScans.collectAsState()
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val app = context.applicationContext as? com.fasaldrishti.app.FasalDrishtiApp
+    val toolHistoryManager = remember(context) { com.fasaldrishti.app.data.local.LocalToolHistoryManager(context) }
+    val allToolReports by toolHistoryManager.reports.collectAsState()
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Crop Scans, 1 = AI Tool Reports
+    var selectedToolFilter by remember { mutableStateOf<com.fasaldrishti.app.data.local.ToolReportType?>(null) }
+    var selectedToolReportDetail by remember { mutableStateOf<com.fasaldrishti.app.data.local.ToolReportRecord?>(null) }
+
+    val filteredToolReports = remember(allToolReports, selectedToolFilter, searchQuery) {
+        allToolReports.filter { rec ->
+            val matchesType = selectedToolFilter == null || rec.toolType == selectedToolFilter
+            val matchesQuery = searchQuery.isBlank() ||
+                rec.title.contains(searchQuery, ignoreCase = true) ||
+                rec.subtitle.contains(searchQuery, ignoreCase = true) ||
+                rec.fullContent.contains(searchQuery, ignoreCase = true) ||
+                rec.toolType.displayLabel.contains(searchQuery, ignoreCase = true)
+            matchesType && matchesQuery
+        }
+    }
+
     val filterOptions = listOf("All", "Healthy", "Diseased", "Tomato", "Potato", "Apple", "Corn", "Grape")
     var scanToDelete by remember { mutableStateOf<ScanRecord?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var activePendingDeleteId by remember { mutableStateOf<String?>(null) }
+
+    val shareScanPdf: (ScanRecord) -> Unit = { scan ->
+        scope.launch {
+            val pdfFile = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.fasaldrishti.app.util.PdfPrescriptionGenerator.generatePrescriptionPdf(
+                    context = context,
+                    scan = scan,
+                    languageCode = app?.languageManager?.pdfLanguage?.value?.code ?: "en"
+                )
+            }
+            if (pdfFile != null) {
+                com.fasaldrishti.app.util.PdfPrescriptionGenerator.sharePrescription(context, pdfFile)
+            } else {
+                android.widget.Toast.makeText(context, "Failed to generate PDF", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val shareScanText: (ScanRecord) -> Unit = { scan ->
+        val content = buildString {
+            appendLine("Crop: ${scan.cropName}")
+            appendLine("Condition: ${scan.diseaseName}")
+            appendLine("Severity: ${scan.severity} (${(scan.confidence * 100).toInt()}% match)")
+            if (scan.symptoms.isNotBlank()) {
+                appendLine("\nSymptoms:\n${scan.symptoms}")
+            }
+            if (scan.treatment.isNotBlank()) {
+                appendLine("\nTreatment:\n${scan.treatment}")
+            }
+        }
+        com.fasaldrishti.app.util.ToolReportExporter.shareText(
+            context = context,
+            title = "${scan.cropName} — ${scan.diseaseName}",
+            subtitle = "Scan Confidence: ${(scan.confidence * 100).toInt()}%",
+            content = content
+        )
+    }
+
+    selectedToolReportDetail?.let { detail ->
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { selectedToolReportDetail = null },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth(0.94f)
+                    .heightIn(max = 620.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f))
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = detail.toolType.displayLabel.uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = EmeraldPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.7.sp
+                                )
+                            )
+                            Text(
+                                text = detail.title,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                maxLines = 2
+                            )
+                        }
+                        IconButton(onClick = { selectedToolReportDetail = null }) {
+                            Icon(Icons.Default.Close, contentDescription = "Close")
+                        }
+                    }
+                    if (detail.subtitle.isNotBlank()) {
+                        Text(
+                            text = detail.subtitle,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                            ),
+                            modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+                    Spacer(modifier = Modifier.height(10.dp))
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                    ) {
+                        item {
+                            com.fasaldrishti.app.ui.components.FormattedAiText(text = detail.fullContent)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    com.fasaldrishti.app.ui.components.ToolReportActionBar(
+                        title = detail.title,
+                        subtitle = detail.subtitle,
+                        badgeLabel = detail.toolType.displayLabel,
+                        content = detail.fullContent,
+                        language = detail.language,
+                        timestamp = detail.timestamp
+                    )
+                }
+            }
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -116,10 +245,11 @@ fun HistoryScreen(
 
     val historyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val historyListState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val isHistoryScrolled = if (isGridView) {
-        com.fasaldrishti.app.ui.components.rememberIsScrolled(historyGridState)
-    } else {
-        com.fasaldrishti.app.ui.components.rememberIsScrolled(historyListState)
+    val toolHistoryListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val isHistoryScrolled = when {
+        selectedTab == 1 -> com.fasaldrishti.app.ui.components.rememberIsScrolled(toolHistoryListState)
+        isGridView -> com.fasaldrishti.app.ui.components.rememberIsScrolled(historyGridState)
+        else -> com.fasaldrishti.app.ui.components.rememberIsScrolled(historyListState)
     }
 
     Scaffold(
@@ -158,23 +288,70 @@ fun HistoryScreen(
                         )
                     )
 
-                    IconButton(
-                        onClick = { viewModel.toggleViewMode() },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Icon(
-                            imageVector = if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                            contentDescription = "Toggle Layout",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    if (selectedTab == 0) {
+                        IconButton(
+                            onClick = { viewModel.toggleViewMode() },
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            Icon(
+                                imageVector = if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                                contentDescription = "Toggle Layout",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // 2-Segment Pill Tabs: Crop Scans | AI Tool Reports
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf(
+                            0 to "Crop Scans (${scans.size})",
+                            1 to "AI Tools (${allToolReports.size})"
+                        ).forEach { (tabIdx, label) ->
+                            val isActive = selectedTab == tabIdx
+                            Surface(
+                                onClick = { selectedTab = tabIdx },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isActive) EmeraldPrimary else Color.Transparent
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                            color = if (isActive) Color.Black else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                                            fontSize = 12.sp
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Modern Search Field
                 Surface(
@@ -216,28 +393,63 @@ fun HistoryScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Filter Chips Row
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(filterOptions) { filter ->
-                        val isSelected = selectedFilter == filter
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.surfaceVariant,
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.clickable { viewModel.onFilterSelected(filter) }
-                        ) {
-                            Text(
-                                text = filter,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurface
+                if (selectedTab == 0) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(filterOptions) { filter ->
+                            val isSelected = selectedFilter == filter
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.surfaceVariant,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                ),
+                                modifier = Modifier.clickable { viewModel.onFilterSelected(filter) }
+                            ) {
+                                Text(
+                                    text = filter,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurface
+                                    )
                                 )
-                            )
+                            }
+                        }
+                    }
+                } else {
+                    val toolChips: List<Pair<com.fasaldrishti.app.data.local.ToolReportType?, String>> = listOf(
+                        null to "All",
+                        com.fasaldrishti.app.data.local.ToolReportType.MANDI to "Mandi",
+                        com.fasaldrishti.app.data.local.ToolReportType.GOVT_SCHEMES to "Schemes",
+                        com.fasaldrishti.app.data.local.ToolReportType.SOIL_HEALTH to "Soil",
+                        com.fasaldrishti.app.data.local.ToolReportType.MEDICINE_SCANNER to "Medicine"
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(toolChips) { (type, label) ->
+                            val isSelected = selectedToolFilter == type
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.surfaceVariant,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                ),
+                                modifier = Modifier.clickable { selectedToolFilter = type }
+                            ) {
+                                Text(
+                                    text = label,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurface
+                                    )
+                                )
+                            }
                         }
                     }
                 }
@@ -245,7 +457,126 @@ fun HistoryScreen(
             }
         }
     ) { innerPadding ->
-        if (scans.isEmpty()) {
+        if (selectedTab == 1) {
+            if (filteredToolReports.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(horizontal = 32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(84.dp)
+                                .clip(CircleShape)
+                                .background(EmeraldPrimary.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = EmeraldPrimary,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "No Saved AI Tool Reports",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Reports generated from Live Mandi, Govt Schemes, Soil Health & Medicine Scanner will be saved locally here.",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                            ),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                val now = remember { System.currentTimeMillis() }
+                val dayMs = 24L * 3600L * 1000L
+                val groupedTools = remember(filteredToolReports) {
+                    filteredToolReports.groupBy { rec ->
+                        val diff = now - rec.timestamp
+                        when {
+                            diff < dayMs -> "Today"
+                            diff < 7 * dayMs -> "This Week"
+                            else -> "Earlier"
+                        }
+                    }
+                }
+                LazyColumn(
+                    state = toolHistoryListState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = innerPadding.calculateBottomPadding())
+                        .padding(horizontal = 20.dp),
+                    contentPadding = PaddingValues(
+                        top = (innerPadding.calculateTopPadding() - 4.dp).coerceAtLeast(0.dp),
+                        bottom = 116.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    listOf("Today", "This Week", "Earlier").forEach { label ->
+                        val groupItems = groupedTools[label].orEmpty()
+                        if (groupItems.isNotEmpty()) {
+                            item(key = "tool_hdr_$label") {
+                                Text(
+                                    text = label.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.8.sp,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                    ),
+                                    modifier = Modifier.padding(top = 6.dp, start = 4.dp)
+                                )
+                            }
+                            items(groupItems, key = { it.id }) { report ->
+                                ToolHistoryCard(
+                                    report = report,
+                                    onClick = { selectedToolReportDetail = report },
+                                    onCopy = {
+                                        com.fasaldrishti.app.util.ToolReportExporter.copyReport(
+                                            context, report.title, report.subtitle, report.fullContent
+                                        )
+                                    },
+                                    onShare = {
+                                        com.fasaldrishti.app.util.ToolReportExporter.shareText(
+                                            context, report.title, report.subtitle, report.fullContent
+                                        )
+                                    },
+                                    onDownloadPdf = {
+                                        com.fasaldrishti.app.util.ToolReportExporter.generateAndSharePdf(
+                                            context, report
+                                        )
+                                    },
+                                    onDelete = {
+                                        toolHistoryManager.deleteReport(report.id)
+                                        scope.launch {
+                                            val res = snackbarHostState.showSnackbar(
+                                                message = "Deleted ${report.toolType.chipLabel} report",
+                                                actionLabel = "UNDO",
+                                                duration = SnackbarDuration.Short
+                                            )
+                                            if (res == SnackbarResult.ActionPerformed) {
+                                                toolHistoryManager.restoreReport(report)
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (scans.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -348,6 +679,8 @@ fun HistoryScreen(
                             HistoryGridCard(
                                 scan = scan,
                                 onClick = { onNavigateToResult(scan.id) },
+                                onShare = { shareScanText(scan) },
+                                onDownloadPdf = { shareScanPdf(scan) },
                                 onDelete = { scanToDelete = scan }
                             )
                         }
@@ -397,6 +730,8 @@ fun HistoryScreen(
                             HistoryListCard(
                                 scan = scan,
                                 onClick = { onNavigateToResult(scan.id) },
+                                onShare = { shareScanText(scan) },
+                                onDownloadPdf = { shareScanPdf(scan) },
                                 onDelete = { scanToDelete = scan }
                             )
                         }
@@ -411,6 +746,8 @@ fun HistoryScreen(
 private fun HistoryGridCard(
     scan: ScanRecord,
     onClick: () -> Unit,
+    onShare: () -> Unit,
+    onDownloadPdf: () -> Unit,
     onDelete: () -> Unit
 ) {
     val confidencePct = (scan.confidence * 100).toInt().coerceIn(0, 100)
@@ -586,16 +923,40 @@ private fun HistoryGridCard(
                             fontSize = 10.5.sp
                         )
                     )
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.size(26.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Delete",
-                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.75f),
-                            modifier = Modifier.size(16.dp)
-                        )
+                    var menuExpanded by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(
+                            onClick = { menuExpanded = true },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "More actions",
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Share Report") },
+                                leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                onClick = { menuExpanded = false; onShare() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Download PDF") },
+                                leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                onClick = { menuExpanded = false; onDownloadPdf() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp)) },
+                                onClick = { menuExpanded = false; onDelete() }
+                            )
+                        }
                     }
                 }
             }
@@ -607,6 +968,8 @@ private fun HistoryGridCard(
 private fun HistoryListCard(
     scan: ScanRecord,
     onClick: () -> Unit,
+    onShare: () -> Unit,
+    onDownloadPdf: () -> Unit,
     onDelete: () -> Unit
 ) {
     val confidencePct = (scan.confidence * 100).toInt().coerceIn(0, 100)
@@ -776,19 +1139,194 @@ private fun HistoryListCard(
 
             Spacer(modifier = Modifier.width(6.dp))
 
-            IconButton(
-                onClick = onDelete,
+            var menuExpanded by remember { mutableStateOf(false) }
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "More actions",
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Share Report") },
+                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        onClick = { menuExpanded = false; onShare() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Download PDF") },
+                        leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        onClick = { menuExpanded = false; onDownloadPdf() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                        leadingIcon = { Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp)) },
+                        onClick = { menuExpanded = false; onDelete() }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToolHistoryCard(
+    report: com.fasaldrishti.app.data.local.ToolReportRecord,
+    onClick: () -> Unit,
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+    onDownloadPdf: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val (icon, tint) = when (report.toolType) {
+        com.fasaldrishti.app.data.local.ToolReportType.MANDI -> Icons.Default.TrendingUp to Color(0xFF0EA5E9)
+        com.fasaldrishti.app.data.local.ToolReportType.GOVT_SCHEMES -> Icons.Default.AccountBalance to Color(0xFFF59E0B)
+        com.fasaldrishti.app.data.local.ToolReportType.SOIL_HEALTH -> Icons.Default.Grass to EmeraldPrimary
+        com.fasaldrishti.app.data.local.ToolReportType.MEDICINE_SCANNER -> Icons.Default.Medication to Color(0xFF8B5CF6)
+    }
+    val preview = remember(report.fullContent) {
+        report.fullContent
+            .replace("**", "")
+            .replace("*", "")
+            .replace("#", "")
+            .lineSequence()
+            .map { it.trim().trimStart('•', '-', ' ') }
+            .firstOrNull { it.isNotBlank() }
+            .orEmpty()
+    }
+    val timeLabel = remember(report.timestamp) {
+        com.fasaldrishti.app.ui.components.formatSavedTimestamp(report.timestamp)
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f))
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(tint.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.DeleteOutline,
-                    contentDescription = "Delete",
-                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                    modifier = Modifier.size(18.dp)
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(22.dp)
                 )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = tint.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = report.toolType.chipLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = tint,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            ),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Text(
+                        text = timeLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                            fontSize = 10.sp
+                        )
+                    )
+                }
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = report.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                if (preview.isNotBlank()) {
+                    Text(
+                        text = preview,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                            fontSize = 11.5.sp
+                        ),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                }
+            }
+            var menuExpanded by remember { mutableStateOf(false) }
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "More actions",
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Copy") },
+                        leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        onClick = { menuExpanded = false; onCopy() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Share") },
+                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        onClick = { menuExpanded = false; onShare() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Download PDF") },
+                        leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        onClick = { menuExpanded = false; onDownloadPdf() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                        leadingIcon = { Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp)) },
+                        onClick = { menuExpanded = false; onDelete() }
+                    )
+                }
             }
         }
     }
