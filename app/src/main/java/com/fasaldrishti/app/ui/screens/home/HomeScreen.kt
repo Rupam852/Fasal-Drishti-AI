@@ -202,57 +202,32 @@ fun HomeScreen(
                     ) {
                         // 🔄 Dynamic Cloud Sync Status Badge (Upload / Download Animation)
                         AnimatedVisibility(
-                            visible = syncStatus != SyncStatus.IDLE,
-                            enter = fadeIn() + scaleIn(initialScale = 0.8f) + expandHorizontally(),
-                            exit = fadeOut() + scaleOut(targetScale = 0.8f) + shrinkHorizontally()
+                            visible = syncStatus == SyncStatus.UPLOADING || syncStatus == SyncStatus.DOWNLOADING,
+                            enter = fadeIn() + scaleIn(initialScale = 0.85f) + expandHorizontally(),
+                            exit = fadeOut() + scaleOut(targetScale = 0.85f) + shrinkHorizontally()
                         ) {
-                            val syncTransition = rememberInfiniteTransition(label = "syncPulse")
-                            val syncBob by syncTransition.animateFloat(
-                                initialValue = -3f,
-                                targetValue = 3f,
-                                animationSpec = infiniteRepeatable(
-                                    animation = tween(700, easing = FastOutSlowInEasing),
-                                    repeatMode = RepeatMode.Reverse
-                                ),
-                                label = "syncBob"
-                            )
-                            val syncPulseScale by syncTransition.animateFloat(
-                                initialValue = 0.95f,
-                                targetValue = 1.06f,
-                                animationSpec = infiniteRepeatable(
-                                    animation = tween(800, easing = LinearOutSlowInEasing),
-                                    repeatMode = RepeatMode.Reverse
-                                ),
-                                label = "syncPulseScale"
-                            )
-
                             val isUploading = syncStatus == SyncStatus.UPLOADING
-                            val badgeBg = if (isUploading) {
-                                Brush.radialGradient(listOf(EmeraldPrimary, EmeraldDark))
-                            } else {
-                                Brush.radialGradient(listOf(Color(0xFF38BDF8), Color(0xFF0284C7))) // Sky blue gradient
-                            }
+                            val ringColor = if (isUploading) EmeraldPrimary else Color(0xFF0EA5E9)
 
+                            // Google Photos–style circular progress ring around a crisp steady cloud icon
                             Box(
                                 modifier = Modifier
                                     .size(38.dp)
-                                    .graphicsLayer {
-                                        scaleX = syncPulseScale
-                                        scaleY = syncPulseScale
-                                    }
-                                    .glassAwareShadow(6.dp, CircleShape, spotColor = if (isUploading) EmeraldPrimary else Color(0xFF38BDF8))
                                     .clip(CircleShape)
-                                    .background(badgeBg)
-                                    .border(1.5.dp, Color.White.copy(alpha = 0.8f), CircleShape),
+                                    .background(ringColor.copy(alpha = 0.12f)),
                                 contentAlignment = Alignment.Center
                             ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.fillMaxSize(),
+                                    color = ringColor,
+                                    trackColor = ringColor.copy(alpha = 0.18f),
+                                    strokeWidth = 2.4.dp
+                                )
                                 Icon(
                                     imageVector = if (isUploading) Icons.Default.CloudUpload else Icons.Default.CloudDownload,
-                                    contentDescription = if (isUploading) "Uploading to Cloud" else "Restoring from Cloud",
-                                    tint = Color.White,
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .offset(y = syncBob.dp)
+                                    contentDescription = if (isUploading) "Uploading backup" else "Restoring backup",
+                                    tint = ringColor,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
