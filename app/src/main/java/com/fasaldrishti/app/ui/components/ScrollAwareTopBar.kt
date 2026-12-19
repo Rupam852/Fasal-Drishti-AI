@@ -67,9 +67,9 @@ fun ScrollAwareTopBar(
     @Suppress("UNUSED_PARAMETER") fadeHeight: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val bgColor = MaterialTheme.colorScheme.background
+    val scrolledBg = com.fasaldrishti.app.ui.theme.glassTopBarContainerColor()
     val animatedContainerColor by animateColorAsState(
-        targetValue = if (isScrolled) bgColor else bgColor.copy(alpha = 0f),
+        targetValue = if (isScrolled) scrolledBg else scrolledBg.copy(alpha = 0f),
         animationSpec = tween(durationMillis = 200),
         label = "top_bar_bg"
     )

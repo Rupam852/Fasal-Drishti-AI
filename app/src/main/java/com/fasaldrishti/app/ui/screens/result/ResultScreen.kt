@@ -374,7 +374,7 @@ fun ResultScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = com.fasaldrishti.app.ui.theme.glassTopBarContainerColor()
                 )
             )
         },

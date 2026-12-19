@@ -92,7 +92,7 @@ fun glassTopBarContainerColor(): Color {
     val isGlass = LocalGlassDesign.current
     val isDark = LocalIsDarkTheme.current
     return if (isGlass) {
-        if (isDark) Color(0xB30B1610) else Color(0xCCFFFFFF)
+        if (isDark) Color(0xF50B1610) else Color(0xF5F4F8F5)
     } else {
         MaterialTheme.colorScheme.background
     }
