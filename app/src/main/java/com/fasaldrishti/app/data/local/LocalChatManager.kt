@@ -62,7 +62,11 @@ class LocalChatManager(context: Context) {
         }
     }
 
-    fun saveMessages(sessionId: String = "general", messages: List<ChatMessage>) {
+    fun saveMessages(
+        sessionId: String = "general",
+        messages: List<ChatMessage>,
+        triggerCloudSync: Boolean = true
+    ) {
         try {
             val key = getSessionKey(sessionId)
             val jsonArray = JSONArray()
@@ -90,7 +94,19 @@ class LocalChatManager(context: Context) {
                 jsonArray.put(obj)
             }
             prefs.edit().putString(key, jsonArray.toString()).apply()
+            if (triggerCloudSync) {
+                enqueueAutoBackupIfEnabled()
+            }
         } catch (_: Exception) {
+        }
+    }
+
+    private fun enqueueAutoBackupIfEnabled() {
+        runCatching {
+            val backupPrefs = CloudBackupPreferences(appContext)
+            if (backupPrefs.isAiDataBackupEnabled.value) {
+                com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(appContext)
+            }
         }
     }
 
@@ -238,7 +254,7 @@ class LocalChatManager(context: Context) {
                 importedMessages++
             }
             if (merged.isNotEmpty()) {
-                saveMessages(sessionId, merged.sortedBy { it.timestamp })
+                saveMessages(sessionId, merged.sortedBy { it.timestamp }, triggerCloudSync = false)
             }
         }
         return importedMessages

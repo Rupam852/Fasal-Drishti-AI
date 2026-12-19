@@ -63,7 +63,7 @@ class ScanRepositoryImpl(
         CoroutineScope(Dispatchers.IO).launch {
             supabaseManager.currentUser.collect { user ->
                 if (user != null && !user.isGuest) {
-                    val token = supabaseManager.getSavedAccessToken()
+                    val token = supabaseManager.getValidAccessToken()
                     val scansDeferred = async {
                         runCatching { supabaseManager.fetchAndRestoreScansFromCloud(scanDao) }.getOrDefault(0)
                     }
@@ -82,6 +82,9 @@ class ScanRepositoryImpl(
                     }
                     if (cloudBackupPreferences?.isBackupEnabled?.value == true) {
                         syncPendingScansToCloud()
+                    }
+                    if (cloudBackupPreferences?.isAiDataBackupEnabled?.value == true && !token.isNullOrBlank()) {
+                        com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(supabaseManager.getAppContext())
                     }
                 }
             }

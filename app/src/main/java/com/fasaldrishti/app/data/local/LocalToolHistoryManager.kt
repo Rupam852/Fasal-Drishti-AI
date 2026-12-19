@@ -81,22 +81,19 @@ class LocalToolHistoryManager(context: Context) {
                 .take(MAX_REPORTS)
             persist(updated)
         }
-        // Automatically queue background 20 MB AI backup if user enabled it
-        runCatching {
-            val backupPrefs = CloudBackupPreferences(appContext)
-            if (backupPrefs.isAiDataBackupEnabled.value) {
-                com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(appContext)
-            }
-        }
+        enqueueAutoBackupIfEnabled()
         return record
     }
 
-    fun restoreReport(record: ToolReportRecord) {
+    fun restoreReport(record: ToolReportRecord, triggerCloudSync: Boolean = true) {
         synchronized(LOCK) {
             val updated = (_reportsFlow.value.filterNot { it.id == record.id } + record)
                 .sortedByDescending { it.timestamp }
                 .take(MAX_REPORTS)
             persist(updated)
+        }
+        if (triggerCloudSync) {
+            enqueueAutoBackupIfEnabled()
         }
     }
 
@@ -120,6 +117,7 @@ class LocalToolHistoryManager(context: Context) {
             }
             persist(updated)
         }
+        enqueueAutoBackupIfEnabled()
     }
 
     fun deleteReport(id: String) {
@@ -127,11 +125,22 @@ class LocalToolHistoryManager(context: Context) {
             val updated = _reportsFlow.value.filterNot { it.id == id }
             persist(updated)
         }
+        enqueueAutoBackupIfEnabled()
     }
 
     fun clearAllReports() {
         synchronized(LOCK) {
             persist(emptyList())
+        }
+        enqueueAutoBackupIfEnabled()
+    }
+
+    private fun enqueueAutoBackupIfEnabled() {
+        runCatching {
+            val backupPrefs = CloudBackupPreferences(appContext)
+            if (backupPrefs.isAiDataBackupEnabled.value) {
+                com.fasaldrishti.app.worker.CloudBackupWorker.enqueueNow(appContext)
+            }
         }
     }
 

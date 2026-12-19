@@ -229,9 +229,10 @@ fun ProfileScreen(
     val aiDataBackupClient = remember(context) { com.fasaldrishti.app.data.remote.AiDataBackupClient(context) }
 
     fun syncAiBackupIfConfigured() {
-        val token = app?.supabaseManager?.getSavedAccessToken()
-        if (!token.isNullOrBlank() && aiDataBackupClient.isConfigured()) {
+        val supa = app?.supabaseManager ?: return
+        if (aiDataBackupClient.isConfigured()) {
             scope.launch {
+                val token = supa.getValidAccessToken() ?: return@launch
                 val hasAnyLocal = toolHistoryManager.getReportCount() > 0 || chatManager.getChatMessageCount() > 0
                 if (hasAnyLocal) {
                     aiDataBackupClient.syncBackup(token)

@@ -155,6 +155,7 @@ class SupabaseManager(private val context: Context) {
     suspend fun handleAuthCallback(uri: Uri): Result<UserProfile> = withContext(Dispatchers.IO) {
         try {
             var token: String? = null
+            var refreshToken: String? = null
             val fragment = uri.fragment
             if (!fragment.isNullOrBlank()) {
                 val params = fragment.split("&").associate {
@@ -162,9 +163,13 @@ class SupabaseManager(private val context: Context) {
                     if (parts.size >= 2) parts[0] to parts[1] else "" to ""
                 }
                 token = params["access_token"]
+                refreshToken = params["refresh_token"]
             }
             if (token.isNullOrBlank()) {
                 token = uri.getQueryParameter("access_token") ?: uri.getQueryParameter("token")
+            }
+            if (refreshToken.isNullOrBlank()) {
+                refreshToken = uri.getQueryParameter("refresh_token")
             }
 
             if (!token.isNullOrBlank()) {
@@ -199,7 +204,12 @@ class SupabaseManager(private val context: Context) {
                             diseasedCount = prefs.getInt("diseased_count", 0)
                         )
                         saveUserToPrefs(user)
-                        prefs.edit().putString("access_token", token).apply()
+                        prefs.edit().apply {
+                            putString("access_token", token)
+                            if (!refreshToken.isNullOrBlank()) {
+                                putString("refresh_token", refreshToken)
+                            }
+                        }.apply()
                         _currentUser.value = user
                         return@withContext Result.success(user)
                     }
@@ -214,6 +224,58 @@ class SupabaseManager(private val context: Context) {
 
     fun getSavedAccessToken(): String? {
         return prefs.getString("access_token", null)?.takeIf { it.isNotBlank() }
+    }
+
+    /**
+     * Returns a valid Supabase JWT access token, automatically refreshing it using the saved
+     * refresh_token if the access token is expired or within 2 minutes of expiry.
+     */
+    suspend fun getValidAccessToken(): String? = withContext(Dispatchers.IO) {
+        val current = getSavedAccessToken()
+        if (!current.isNullOrBlank() && !isJwtExpiredSoon(current)) {
+            return@withContext current
+        }
+        val refreshToken = prefs.getString("refresh_token", null)?.takeIf { it.isNotBlank() }
+            ?: return@withContext current
+        return@withContext runCatching {
+            val bodyJson = JSONObject().put("refresh_token", refreshToken).toString()
+            val req = Request.Builder()
+                .url("$supabaseUrl/auth/v1/token?grant_type=refresh_token")
+                .addHeader("apikey", anonKey)
+                .addHeader("Content-Type", "application/json")
+                .post(bodyJson.toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) return@runCatching current
+                val obj = JSONObject(res.body?.string().orEmpty())
+                val newAccess = obj.optString("access_token").takeIf { it.isNotBlank() }
+                val newRefresh = obj.optString("refresh_token").takeIf { it.isNotBlank() }
+                if (newAccess != null) {
+                    prefs.edit().apply {
+                        putString("access_token", newAccess)
+                        if (newRefresh != null) putString("refresh_token", newRefresh)
+                    }.apply()
+                    newAccess
+                } else {
+                    current
+                }
+            }
+        }.getOrDefault(current)
+    }
+
+    private fun isJwtExpiredSoon(jwt: String): Boolean {
+        return runCatching {
+            val parts = jwt.split(".")
+            if (parts.size < 2) return@runCatching false
+            val payloadBytes = android.util.Base64.decode(
+                parts[1],
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING
+            )
+            val expSec = JSONObject(String(payloadBytes, Charsets.UTF_8)).optLong("exp", 0L)
+            if (expSec <= 0L) return@runCatching false
+            val nowSec = System.currentTimeMillis() / 1000L
+            expSec <= (nowSec + 120L)
+        }.getOrDefault(false)
     }
 
     fun getAppContext(): Context = context.applicationContext

@@ -67,11 +67,18 @@ class CloudBackupWorker(
 
         // 2. 20 MB AI Data & History Backup (Tool Reports + Chat Text)
         if (aiBackupOn) {
-            val token = app.supabaseManager.getSavedAccessToken()
+            val token = app.supabaseManager.getValidAccessToken()
             if (!token.isNullOrBlank()) {
                 try {
+                    val toolMgr = com.fasaldrishti.app.data.local.LocalToolHistoryManager(app)
+                    val chatMgr = com.fasaldrishti.app.data.local.LocalChatManager(app)
                     val aiClient = com.fasaldrishti.app.data.remote.AiDataBackupClient(app)
-                    val aiRes = aiClient.syncBackup(token)
+                    val hasAnyData = toolMgr.getReportCount() > 0 || chatMgr.getChatMessageCount() > 0
+                    val aiRes = if (hasAnyData) {
+                        aiClient.syncBackup(token)
+                    } else {
+                        aiClient.clearCloudBackup(token)
+                    }
                     if (aiRes.quotaExceeded) {
                         notifyAiQuotaFull(context)
                     } else if (!aiRes.success) {
@@ -106,7 +113,7 @@ class CloudBackupWorker(
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context.applicationContext)
-                .enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.KEEP, request)
+                .enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.REPLACE, request)
         }
 
         fun notifyAiQuotaFull(context: Context, force: Boolean = false) {
@@ -163,6 +170,20 @@ class CloudBackupWorker(
                 "आपकी 20 MB AI डेटा व चैट बैकअप सीमा पूरी हो गई है। नए डेटा फोन में सुरक्षित हैं। जगह बनाने के लिए पुराने टूल रिपोर्ट या चैट हटाएँ।"
             "bn" -> "AI ব্যাকআপ স্টোরেজ পূর্ণ (20 MB)" to
                 "আপনার 20 MB AI ডেটা ও চ্যাট ব্যাকআপ সীমা পূর্ণ হয়েছে। নতুন ডেটা ফোনে সুরক্ষিত আছে। জায়গা খালি করতে পুরনো রিপোর্ট মুছুন।"
+            "pa" -> "AI ਬੈਕਅੱਪ ਸਟੋਰੇਜ ਭਰ ਗਈ ਹੈ (20 MB)" to
+                "ਤੁਹਾਡੀ 20 MB AI ਟੂਲ ਰਿਪੋਰਟਾਂ ਅਤੇ ਚੈਟ ਬੈਕਅੱਪ ਸੀਮਾ ਪੂਰੀ ਹੋ ਗਈ ਹੈ। ਨਵਾਂ ਡੇਟਾ ਫ਼ੋਨ ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਹੈ। ਜਗ੍ਹਾ ਬਣਾਉਣ ਲਈ ਪੁਰਾਣੀਆਂ ਰਿਪੋਰਟਾਂ ਹਟਾਓ।"
+            "mr" -> "AI बॅकअप स्टोरेज भरले आहे (20 MB)" to
+                "तुमची 20 MB AI टूल अहवाल आणि चॅट बॅकअप मर्यादा पूर्ण झाली आहे. नवीन डेटा फोनवर सुरक्षित आहे. जागा मोकळी करण्यासाठी जुने अहवाल हटवा."
+            "te" -> "AI బ్యాకప్ స్టోరేజ్ నిండింది (20 MB)" to
+                "మీ 20 MB AI టూల్ రిపోర్ట్‌లు & చాట్ బ్యాకప్ పరిమితి పూర్తయింది. కొత్త డేటా ఫోన్‌లో సురక్షితంగా ఉంది. స్థలం ఖాళీ చేయడానికి పాత రిపోర్ట్‌లను తొలగించండి."
+            "ta" -> "AI காப்புப்பிரதி சேமிப்பகம் நிரம்பியது (20 MB)" to
+                "உங்கள் 20 MB AI கருவி அறிக்கைகள் & அரட்டை காப்புப்பிரதி வரம்பு முடிந்துவிட்டது. புதிய தரவு போனில் பாதுகாப்பாக உள்ளது. இடத்தைக் காலி செய்ய பழைய அறிக்கைகளை நீக்கவும்."
+            "gu" -> "AI બેકઅપ સ્ટોરેજ ભરાઈ ગયું છે (20 MB)" to
+                "તમારી 20 MB AI ટૂલ રિપોર્ટ અને ચેટ બેકઅપ મર્યાદા પૂરી થઈ ગઈ છે. નવો ડેટા ફોનમાં સુરક્ષિત છે. જગ્યા ખાલી કરવા જૂના રિપોર્ટ કાઢી નાખો."
+            "kn" -> "AI ಬ್ಯಾಕಪ್ ಸಂಗ್ರಹಣೆ ತುಂಬಿದೆ (20 MB)" to
+                "ನಿಮ್ಮ 20 MB AI ಟೂಲ್ ವರದಿಗಳು & ಚಾಟ್ ಬ್ಯಾಕಪ್ ಮಿತಿ ಮುಗಿದಿದೆ. ಹೊಸ ಡೇಟಾ ಫೋನ್‌ನಲ್ಲಿ ಸುರಕ್ಷಿತವಾಗಿದೆ. ಸ್ಥಳ ತೆರವುಗೊಳಿಸಲು ಹಳೆಯ ವರದಿಗಳನ್ನು ಅಳಿಸಿ."
+            "or" -> "AI ବ୍ୟାକଅପ୍ ଷ୍ଟୋରେଜ୍ ପୂର୍ଣ୍ଣ (20 MB)" to
+                "ଆପଣଙ୍କ 20 MB AI ଟୁଲ୍ ରିପୋର୍ଟ ଓ ଚାଟ୍ ବ୍ୟାକଅପ୍ ସୀମା ସରିଯାଇଛି। ନୂଆ ଡାଟା ଫୋନ୍‌ରେ ସୁରକ୍ଷିତ ଅଛି। ସ୍ଥାନ ଖାଲି କରିବାକୁ ପୁରୁଣା ରିପୋର୍ଟ ହଟାନ୍ତୁ।"
             else -> "AI Data Backup Full (20 MB)" to
                 "You have reached your 20 MB AI Tool Reports & Chat backup limit. New data stays safe on your phone. Clear older reports in Backup Settings to free space."
         }

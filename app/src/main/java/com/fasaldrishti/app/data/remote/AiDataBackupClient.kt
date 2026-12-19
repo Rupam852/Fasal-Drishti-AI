@@ -204,7 +204,7 @@ class AiDataBackupClient(private val context: Context) {
                         val id = r.optString("id")
                         if (content.isBlank() || id in existingReportIds) continue
                         toolHistory.restoreReport(
-                            ToolReportRecord(
+                            record = ToolReportRecord(
                                 id = id,
                                 toolType = ToolReportType.fromName(r.optString("toolType")),
                                 title = r.optString("title"),
@@ -213,7 +213,8 @@ class AiDataBackupClient(private val context: Context) {
                                 language = r.optString("language", "English"),
                                 extraJson = r.optString("extraJson", ""),
                                 timestamp = r.optLong("timestamp", System.currentTimeMillis())
-                            )
+                            ),
+                            triggerCloudSync = false
                         )
                         restoredReports++
                     }
