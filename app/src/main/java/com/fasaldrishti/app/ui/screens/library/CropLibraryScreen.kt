@@ -654,7 +654,7 @@ fun CropLibraryScreen(
                                     "gu" -> "AI સલાહકાર સાથે વાત કરો"
                                     "te" -> "AI సలహాదారుని సంప్రదించండి"
                                     "ta" -> "AI ஆலோசகருடன் பேசுங்கள்"
-                                    else -> "Consult AI Salahkar"
+                                    else -> "Consult AI Advisor"
                                 },
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp

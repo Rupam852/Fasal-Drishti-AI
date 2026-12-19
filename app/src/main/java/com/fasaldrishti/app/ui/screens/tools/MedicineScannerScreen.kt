@@ -53,6 +53,7 @@ fun MedicineScannerScreen(
     var isScanning by remember { mutableStateOf(false) }
     var activeRequestId by remember { mutableIntStateOf(0) }
     var resultText by remember { mutableStateOf<String?>(null) }
+    var savedMedId by remember { mutableStateOf<String?>(null) }
     var savedMedTitle by remember { mutableStateOf("Medicine Label Analysis") }
     var savedMedSubtitle by remember { mutableStateOf("") }
     var savedMedTimestamp by remember { mutableLongStateOf(0L) }
@@ -117,6 +118,7 @@ fun MedicineScannerScreen(
                                 language = lang
                             )
                             resultText = saved.fullContent
+                            savedMedId = saved.id
                             savedMedTitle = saved.title
                             savedMedSubtitle = saved.subtitle
                             savedMedTimestamp = saved.timestamp
@@ -216,7 +218,19 @@ fun MedicineScannerScreen(
                                             language = newLang.englishName
                                         )
                                         if (reqId == activeRequestId) {
-                                            res.getOrNull()?.let { resultText = it }
+                                            val translated = res.getOrNull()
+                                            if (!translated.isNullOrBlank()) {
+                                                resultText = translated
+                                                savedMedId?.let { id ->
+                                                    toolHistoryManager.updateLatestContent(id, translated, newLang.englishName)
+                                                }
+                                            } else {
+                                                android.widget.Toast.makeText(
+                                                    context,
+                                                    res.exceptionOrNull()?.message ?: "Translation unavailable right now.",
+                                                    android.widget.Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
                                             isScanning = false
                                         }
                                     }

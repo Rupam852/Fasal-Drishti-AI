@@ -97,6 +97,7 @@ fun SoilHealthScreen(
     var phLevel by remember { mutableFloatStateOf(selectedSoil.defaultPh) }
 
     var isAnalyzing by remember { mutableStateOf(false) }
+    var soilSavedId by remember { mutableStateOf<String?>(null) }
     var soilSavedTimestamp by remember { mutableLongStateOf(0L) }
     var analysisResult by remember { mutableStateOf<SoilAnalysisResult?>(null) }
 
@@ -196,6 +197,7 @@ fun SoilHealthScreen(
                     language = "English",
                     extraJson = extra
                 )
+                soilSavedId = saved.id
                 soilSavedTimestamp = saved.timestamp
             } catch (_: Exception) {
                 analysisResult = SoilAnalysisResult(
@@ -559,6 +561,18 @@ Return the translated text using EXACTLY these 5 marker lines (NO JSON, NO brace
                                                     if (parsedCrops != null) translatedCrops = parsedCrops
                                                     if (parsedTips != null) translatedTips = parsedTips
                                                     if (parsedInsight != null) translatedInsight = parsedInsight
+                                                    soilSavedId?.let { id ->
+                                                        val fullTranslated = buildString {
+                                                            appendLine("Fertility Index: ${parsedFertility ?: translatedFertility ?: result.fertilityScore}")
+                                                            appendLine("pH Status: ${parsedPh ?: translatedPh ?: result.phStatus}")
+                                                            appendLine("Recommended Crops: ${(parsedCrops ?: translatedCrops ?: result.recommendedCrops).joinToString(", ")}")
+                                                            appendLine()
+                                                            (parsedTips ?: translatedTips ?: result.soilHealthTips).forEach { appendLine("• $it") }
+                                                            appendLine()
+                                                            append(parsedInsight ?: translatedInsight ?: result.rawAiInsight)
+                                                        }
+                                                        toolHistoryManager.updateLatestContent(id, fullTranslated, newLang.englishName)
+                                                    }
                                                 } else if (raw.isNotBlank()) {
                                                     // Try graceful JSON rescue in case a provider still responds with JSON,
                                                     // but NEVER dump raw '{' JSON text into the UI.

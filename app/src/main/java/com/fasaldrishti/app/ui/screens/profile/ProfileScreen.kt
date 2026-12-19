@@ -166,7 +166,7 @@ fun ProfileScreen(
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
                     )
                     Text(
-                        text = "Fasal Drishti AI prioritizes user privacy. All personal crop diagnostic histories and conversational chats with AI Salah are stored securely inside your phone's encrypted on-device SQLite database.",
+                        text = "Fasal Drishti AI prioritizes user privacy. All crop diagnostic histories, AI tool reports, and AI Advisor chats are stored locally on your device. Optional private cloud backups (100 MB for crop scans and 20 MB for AI tool reports & chats) remain OFF until you enable them.",
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f), lineHeight = 18.sp)
                     )
 
@@ -175,7 +175,7 @@ fun ProfileScreen(
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
                     )
                     Text(
-                        text = "Camera permission is used strictly in real-time for optical leaf inspection. Audio microphone permission is activated only when you choose to ask queries via voice to AI Salah.",
+                        text = "Camera permission is used strictly in real-time for optical leaf inspection. Audio microphone permission is activated only when you choose to ask queries via voice to AI Advisor.",
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f), lineHeight = 18.sp)
                     )
 
