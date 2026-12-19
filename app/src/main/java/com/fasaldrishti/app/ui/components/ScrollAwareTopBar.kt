@@ -64,54 +64,20 @@ fun rememberIsScrolled(scrollState: ScrollState): Boolean {
 fun ScrollAwareTopBar(
     isScrolled: Boolean,
     modifier: Modifier = Modifier,
-    fadeHeight: Dp = 14.dp,
+    @Suppress("UNUSED_PARAMETER") fadeHeight: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val bgColor = MaterialTheme.colorScheme.background
     val animatedContainerColor by animateColorAsState(
-        targetValue = if (isScrolled) bgColor.copy(alpha = 0.90f) else bgColor.copy(alpha = 0f),
-        animationSpec = tween(durationMillis = 220),
+        targetValue = if (isScrolled) bgColor else bgColor.copy(alpha = 0f),
+        animationSpec = tween(durationMillis = 200),
         label = "top_bar_bg"
     )
-    val hairlineAlpha by animateFloatAsState(
-        targetValue = if (isScrolled) 0.14f else 0f,
-        animationSpec = tween(durationMillis = 220),
-        label = "top_bar_hairline"
-    )
-    val fadeAlpha by animateFloatAsState(
-        targetValue = if (isScrolled) 1f else 0f,
-        animationSpec = tween(durationMillis = 240),
-        label = "top_bar_fade"
-    )
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(animatedContainerColor),
-            content = content
-        )
-        // Subtle hairline divider (invisible at rest, softly fades in on scroll)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(0.8.dp)
-                .background(MaterialTheme.colorScheme.outline.copy(alpha = hairlineAlpha))
-        )
-        // Soft vertical fade scrim so scrolled cards dissolve smoothly under the header
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(fadeHeight)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            bgColor.copy(alpha = 0.72f * fadeAlpha),
-                            bgColor.copy(alpha = 0.28f * fadeAlpha),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
-    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(animatedContainerColor),
+        content = content
+    )
 }
