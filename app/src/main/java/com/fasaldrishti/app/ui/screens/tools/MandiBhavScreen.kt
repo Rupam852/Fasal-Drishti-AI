@@ -521,16 +521,89 @@ fun MandiBhavScreen(
                             colors = com.fasaldrishti.app.ui.theme.glassCardColors(),
                             border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f))
                         ) {
+                            var advisorLang by remember {
+                                mutableStateOf(
+                                    app?.languageManager?.diagnosisLanguage?.value
+                                        ?: com.fasaldrishti.app.data.local.AppLanguage.ENGLISH
+                                )
+                            }
+                            var advisorLangMenuOpen by remember { mutableStateOf(false) }
+
                             Column(
                                 modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = "AI Mandi Profit Advisor",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = EmeraldPrimary
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "AI Mandi Profit Advisor",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = EmeraldPrimary
+                                    )
+                                    Box {
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = EmeraldPrimary.copy(alpha = 0.14f),
+                                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f)),
+                                            modifier = Modifier.clickable { advisorLangMenuOpen = true }
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "${advisorLang.flag} ${advisorLang.nativeName}",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = EmeraldPrimary
+                                                )
+                                                Icon(
+                                                    imageVector = Icons.Default.ArrowDropDown,
+                                                    contentDescription = "Select language",
+                                                    tint = EmeraldPrimary,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        }
+                                        DropdownMenu(
+                                            expanded = advisorLangMenuOpen,
+                                            onDismissRequest = { advisorLangMenuOpen = false }
+                                        ) {
+                                            com.fasaldrishti.app.data.local.AppLanguage.entries.forEach { lang ->
+                                                DropdownMenuItem(
+                                                    text = { Text("${lang.flag} ${lang.nativeName} (${lang.englishName})", fontSize = 12.5.sp) },
+                                                    onClick = {
+                                                        advisorLangMenuOpen = false
+                                                        val prevLang = advisorLang
+                                                        advisorLang = lang
+                                                        val existing = advisorReply
+                                                        if (app != null && lang != prevLang && !existing.isNullOrBlank() && !isAdvisorLoading) {
+                                                            val reqId = ++advisorRequestId
+                                                            isAdvisorLoading = true
+                                                            coroutineScope.launch {
+                                                                val trPrompt = "Translate this mandi profit recommendation strictly into ${lang.englishName} only (keep bullets concise, preserve ₹ numbers):\n\n$existing"
+                                                                val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
+                                                                    app = app,
+                                                                    contextTitle = "Translate Mandi Advice",
+                                                                    prompt = trPrompt,
+                                                                    language = lang.englishName
+                                                                )
+                                                                if (reqId == advisorRequestId) {
+                                                                    res.getOrNull()?.let { advisorReply = it }
+                                                                    isAdvisorLoading = false
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -554,12 +627,12 @@ fun MandiBhavScreen(
                                                 val reqId = ++advisorRequestId
                                                 val capturedState = selectedState
                                                 val capturedQty = advisorQtyInput.ifBlank { "10" }
+                                                val targetLang = advisorLang.englishName
                                                 isAdvisorLoading = true
                                                 coroutineScope.launch {
                                                     val topSample = filteredRecords.take(8).joinToString("; ") {
                                                         "${it.commodity} @ ${it.market} (${it.district}): ₹${it.modalPrice}/Qtl"
                                                     }
-                                                    val targetLang = app.languageManager.diagnosisLanguage.value.englishName
                                                     val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). State: ${capturedState ?: "India"}. Farmer has $capturedQty quintals. Live APMC rates: $topSample. Tell briefly (3-4 clean bullets, no excessive markdown): which mandi gives the best estimated revenue, expected gross total, and whether to sell now or hold 3-5 days."
                                                     val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                         app = app,
@@ -577,7 +650,14 @@ fun MandiBhavScreen(
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                                     ) {
-                                        Text(if (isAdvisorLoading) "Checking..." else "Advise", fontSize = 12.sp)
+                                        Text(
+                                            text = when {
+                                                isAdvisorLoading -> "..."
+                                                !advisorReply.isNullOrBlank() -> "Regenerate"
+                                                else -> "Advise"
+                                            },
+                                            fontSize = 12.sp
+                                        )
                                     }
                                 }
                                 advisorReply?.let { reply ->

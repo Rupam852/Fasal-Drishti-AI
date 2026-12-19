@@ -77,6 +77,9 @@ fun ResultScreen(
     var showOfflineNoticeDialog by remember { mutableStateOf(false) }
     var dotCount by remember { mutableIntStateOf(1) }
     val screenScope = rememberCoroutineScope()
+    val spreadPrefs = remember(context) {
+        context.getSharedPreferences("fasal_spread_risk_cache", android.content.Context.MODE_PRIVATE)
+    }
     var spreadAdviceByScan by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var predictingRiskScanIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var scheduledSprayScanIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -751,8 +754,40 @@ fun ResultScreen(
                                 "MEDIUM" -> SolarGold
                                 else -> EmeraldPrimary
                             }
-                            val spreadAdvice = spreadAdviceByScan[scan.id]
-                            val isPredictingRisk = scan.id in predictingRiskScanIds
+                            val activeLang = uiState.currentLanguage
+                            val cacheKey = "${scan.id}_${activeLang.code}"
+                            val spreadAdvice = spreadAdviceByScan[cacheKey]
+                                ?: remember(cacheKey) { spreadPrefs.getString(cacheKey, null) }
+                            val isPredictingRisk = cacheKey in predictingRiskScanIds
+
+                            // If user switches language at top of ResultScreen and a report exists in another language,
+                            // auto-translate/regenerate it so the report stays in sync with the selected language.
+                            LaunchedEffect(cacheKey) {
+                                if (spreadAdvice == null && app != null && cacheKey !in predictingRiskScanIds) {
+                                    val cachedEnglish = spreadPrefs.getString("${scan.id}_en", null)
+                                    val hasAnyCached = cachedEnglish != null || spreadPrefs.all.keys.any { it.startsWith("${scan.id}_") }
+                                    if (hasAnyCached) {
+                                        val sourceText = cachedEnglish ?: spreadPrefs.all.entries
+                                            .firstOrNull { it.key.startsWith("${scan.id}_") }?.value as? String
+                                        if (!sourceText.isNullOrBlank()) {
+                                            predictingRiskScanIds = predictingRiskScanIds + cacheKey
+                                            val trPrompt = "Translate this 5-day crop spread risk forecast strictly into ${activeLang.englishName} only (keep bullets concise, no extra commentary):\n\n$sourceText"
+                                            val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
+                                                app = app,
+                                                contextTitle = "Translate Spread Risk",
+                                                prompt = trPrompt,
+                                                language = activeLang.englishName
+                                            )
+                                            val translated = res.getOrNull()
+                                            if (!translated.isNullOrBlank()) {
+                                                spreadPrefs.edit().putString(cacheKey, translated).apply()
+                                                spreadAdviceByScan = spreadAdviceByScan + (cacheKey to translated)
+                                            }
+                                            predictingRiskScanIds = predictingRiskScanIds - cacheKey
+                                        }
+                                    }
+                                }
+                            }
                             val sprayScheduled = scan.id in scheduledSprayScanIds
 
                             Card(
@@ -815,9 +850,9 @@ fun ResultScreen(
                                         OutlinedButton(
                                             onClick = {
                                                 if (app != null && !isPredictingRisk) {
-                                                    predictingRiskScanIds = predictingRiskScanIds + scan.id
+                                                    predictingRiskScanIds = predictingRiskScanIds + cacheKey
                                                     screenScope.launch {
-                                                        val targetLang = app.languageManager.diagnosisLanguage.value.englishName
+                                                        val targetLang = activeLang.englishName
                                                         val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). For ${scan.cropName} with $effectiveDiseaseName (severity ${scan.severity}), humidity ${weather.humidity}%, rain chance ${weather.rainProbability}%, wind ${weather.windSpeed} km/h: give a concise 3-bullet spread risk forecast and immediate preventive steps for the next 5 days."
                                                         val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                             app = app,
@@ -825,15 +860,28 @@ fun ResultScreen(
                                                             prompt = prompt,
                                                             language = targetLang
                                                         )
-                                                        spreadAdviceByScan = spreadAdviceByScan + (scan.id to (res.getOrNull() ?: "Unable to fetch live AI forecast right now."))
-                                                        predictingRiskScanIds = predictingRiskScanIds - scan.id
+                                                        val output = res.getOrNull()
+                                                        if (!output.isNullOrBlank()) {
+                                                            spreadPrefs.edit().putString(cacheKey, output).apply()
+                                                            spreadAdviceByScan = spreadAdviceByScan + (cacheKey to output)
+                                                        } else {
+                                                            spreadAdviceByScan = spreadAdviceByScan + (cacheKey to "Unable to fetch live AI forecast right now.")
+                                                        }
+                                                        predictingRiskScanIds = predictingRiskScanIds - cacheKey
                                                     }
                                                 }
                                             },
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(12.dp)
                                         ) {
-                                            Text(if (isPredictingRisk) "..." else strings.fiveDayRiskBtn, fontSize = 12.sp)
+                                            Text(
+                                                text = when {
+                                                    isPredictingRisk -> "..."
+                                                    !spreadAdvice.isNullOrBlank() -> "Regenerate"
+                                                    else -> strings.fiveDayRiskBtn
+                                                },
+                                                fontSize = 12.sp
+                                            )
                                         }
                                         Button(
                                             onClick = {
