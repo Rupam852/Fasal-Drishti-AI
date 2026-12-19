@@ -852,8 +852,10 @@ fun ResultScreen(
                                                 if (app != null && !isPredictingRisk) {
                                                     predictingRiskScanIds = predictingRiskScanIds + cacheKey
                                                     screenScope.launch {
+                                                        runCatching { app.weatherManager.refreshWeather() }
+                                                        val freshWeather = app.weatherManager.weatherData.value
                                                         val targetLang = activeLang.englishName
-                                                        val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). For ${scan.cropName} with $effectiveDiseaseName (severity ${scan.severity}), humidity ${weather.humidity}%, rain chance ${weather.rainProbability}%, wind ${weather.windSpeed} km/h: give a concise 3-bullet spread risk forecast and immediate preventive steps for the next 5 days."
+                                                        val prompt = "Respond strictly in $targetLang only (no Hindi/Hinglish words if English is selected). For ${scan.cropName} with $effectiveDiseaseName (severity ${scan.severity}), humidity ${freshWeather.humidity}%, rain chance ${freshWeather.rainProbability}%, wind ${freshWeather.windSpeed} km/h: give a concise 3-bullet spread risk forecast and immediate preventive steps for the next 5 days."
                                                         val res = com.fasaldrishti.app.data.remote.SmartAiHelper.ask(
                                                             app = app,
                                                             contextTitle = "Spread Risk: $effectiveDiseaseName",
@@ -888,7 +890,9 @@ fun ResultScreen(
                                                 if (app != null && !sprayScheduled) {
                                                     scheduledSprayScanIds = scheduledSprayScanIds + scan.id
                                                     screenScope.launch {
-                                                        val offsetHours = if (weather.sprayStatus == com.fasaldrishti.app.domain.model.SprayStatus.SAFE) 2L else 24L
+                                                        runCatching { app.weatherManager.refreshWeather() }
+                                                        val freshWeather = app.weatherManager.weatherData.value
+                                                        val offsetHours = if (freshWeather.sprayStatus == com.fasaldrishti.app.domain.model.SprayStatus.SAFE) 2L else 24L
                                                         val due = System.currentTimeMillis() + offsetHours * 3600_000L
                                                         val reminder = com.fasaldrishti.app.domain.model.FarmReminder(
                                                             id = java.util.UUID.randomUUID().toString(),
@@ -897,7 +901,7 @@ fun ResultScreen(
                                                             diseaseName = effectiveDiseaseName,
                                                             reminderType = com.fasaldrishti.app.domain.model.ReminderType.SPRAY,
                                                             titleEn = "Smart Spray: ${scan.cropName}",
-                                                            messageEn = "Treat $effectiveDiseaseName. Weather: Humidity ${weather.humidity}%, Wind ${weather.windSpeed} km/h, Rain ${weather.rainProbability}%.",
+                                                            messageEn = "Treat $effectiveDiseaseName. Weather: Humidity ${freshWeather.humidity}%, Wind ${freshWeather.windSpeed} km/h, Rain ${freshWeather.rainProbability}%.",
                                                             dueDate = due
                                                         )
                                                         app.reminderRepository.saveReminder(reminder)
