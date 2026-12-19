@@ -95,6 +95,15 @@ fun CloudBackupSettingsScreen(
             isLoadingQuota = true
             usedBytes = scanRepository.getCloudUsedBytes()
             isLoadingQuota = false
+            supabaseManager.getSavedAccessToken()?.let { token ->
+                aiDataBackupClient.fetchQuota(token).onSuccess { q ->
+                    aiUsedBytes = q.usedBytes
+                    if (q.updatedAt > 0L) {
+                        aiLastSyncTime = q.updatedAt
+                        cloudBackupPreferences.setLastAiDataSyncTime(q.updatedAt)
+                    }
+                }
+            }
             if (loadList) {
                 isLoadingCloudList = true
                 cloudScans = scanRepository.fetchCloudScansList()
