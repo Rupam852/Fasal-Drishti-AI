@@ -998,7 +998,11 @@ private fun ReminderCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     val (typeBg, typeColor, typeText) = when (reminder.reminderType) {
                         ReminderType.SPRAY -> Triple(Color(0xFFECFDF5), Color(0xFF047857), "💧 SPRAY")
                         ReminderType.INSPECTION -> Triple(Color(0xFFF0F9FF), Color(0xFF0369A1), "🌾 INSPECTION")
@@ -1016,33 +1020,10 @@ private fun ReminderCard(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp
                             ),
+                            maxLines = 1,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
-
-                    Spacer(modifier = Modifier.width(6.dp))
-                    val diffHours = (reminder.dueDate - currentTime) / 3600_000L
-                    val (urgBg, urgColor, urgText) = when {
-                        isOverdue -> Triple(Color(0xFFFEE2E2), Color(0xFFB91C1C), "OVERDUE")
-                        diffHours < 24L -> Triple(Color(0xFFFEF3C7), Color(0xFFB45309), "TODAY")
-                        else -> Triple(Color(0xFFD1FAE5), Color(0xFF047857), "IN ${(diffHours / 24L).coerceAtLeast(1L)}D")
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = urgBg
-                    ) {
-                        Text(
-                            text = urgText,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = urgColor,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 9.5.sp
-                            ),
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(6.dp))
 
                     if (reminder.isPaused) {
                         val pauseUntilLabel = remember(reminder.pauseUntil) {
@@ -1060,18 +1041,29 @@ private fun ReminderCard(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp
                                 ),
+                                maxLines = 1,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                             )
                         }
-                    } else if (isOverdue) {
-                        Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFFEE2E2)) {
+                    } else {
+                        val diffHours = (reminder.dueDate - currentTime) / 3600_000L
+                        val (urgBg, urgColor, urgText) = when {
+                            isOverdue -> Triple(Color(0xFFFEE2E2), Color(0xFFB91C1C), "OVERDUE")
+                            diffHours < 24L -> Triple(Color(0xFFFEF3C7), Color(0xFFB45309), "TODAY")
+                            else -> Triple(Color(0xFFD1FAE5), Color(0xFF047857), "IN ${(diffHours / 24L).coerceAtLeast(1L)}D")
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = urgBg
+                        ) {
                             Text(
-                                text = "OVERDUE",
+                                text = urgText,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    color = Color(0xFFB91C1C),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp
+                                    color = urgColor,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 9.5.sp
                                 ),
+                                maxLines = 1,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                             )
                         }
