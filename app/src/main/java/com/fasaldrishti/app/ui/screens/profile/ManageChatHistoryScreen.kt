@@ -36,7 +36,8 @@ import com.fasaldrishti.app.ui.theme.glassCardColors
 
 @Composable
 fun ManageChatHistoryScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onOpenChat: (sessionId: String, title: String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val chatManager = remember(context) { LocalChatManager(context) }
@@ -215,6 +216,7 @@ fun ManageChatHistoryScreen(
                 items(sessions, key = { it.storageKey }) { session ->
                     ChatSessionManageCard(
                         session = session,
+                        onClick = { onOpenChat(session.sessionId, session.title) },
                         onDelete = { deleteTarget = session }
                     )
                 }
@@ -226,6 +228,7 @@ fun ManageChatHistoryScreen(
 @Composable
 private fun ChatSessionManageCard(
     session: LocalChatManager.ChatSessionSummary,
+    onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
     val (icon, tint) = when (session.category) {
@@ -238,6 +241,7 @@ private fun ChatSessionManageCard(
     }
 
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = glassCardColors(),

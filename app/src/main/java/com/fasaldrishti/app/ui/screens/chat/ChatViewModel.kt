@@ -74,19 +74,29 @@ class ChatViewModel(
     }
 
     fun initContext(context: String?) {
-        val cleanContext = context
+        val decoded = context
             ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
             ?.replace("+", " ")
-            ?.removePrefix("Condition: ")
             ?.trim()
-        val soilCropName = extractSoilCropName(cleanContext)
-        val sessionId = when {
-            soilCropName != null ->
-                "soil_crop_" + soilCropName.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(32)
-            !cleanContext.isNullOrBlank() ->
-                "plant_" + cleanContext.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(40)
-            else ->
-                "general"
+
+        val (sessionId, cleanContext) = if (decoded?.startsWith("__session__:") == true) {
+            val payload = decoded.removePrefix("__session__:")
+            val directSessionId = payload.substringBefore("|").trim().ifBlank { "general" }
+            val displayTitle = payload.substringAfter("|", missingDelimiterValue = "").trim()
+                .takeIf { it.isNotBlank() && directSessionId != "general" }
+            directSessionId to displayTitle
+        } else {
+            val stripped = decoded?.removePrefix("Condition: ")?.trim()
+            val soilCropName = extractSoilCropName(stripped)
+            val derivedSessionId = when {
+                soilCropName != null ->
+                    "soil_crop_" + soilCropName.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(32)
+                !stripped.isNullOrBlank() ->
+                    "plant_" + stripped.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(40)
+                else ->
+                    "general"
+            }
+            derivedSessionId to stripped
         }
 
         val savedMessages = localChatManager.loadMessages(sessionId)

@@ -506,7 +506,11 @@ fun AppNavHost(
 
             composable(Screen.ManageChatHistory.route) {
                 com.fasaldrishti.app.ui.screens.profile.ManageChatHistoryScreen(
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenChat = { sessionId, title ->
+                        val routeArg = if (sessionId == "general") null else "__session__:$sessionId|$title"
+                        navController.navigate(Screen.Chat.createRoute(routeArg))
+                    }
                 )
             }
 
