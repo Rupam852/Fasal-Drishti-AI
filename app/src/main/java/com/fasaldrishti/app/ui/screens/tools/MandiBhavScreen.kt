@@ -60,19 +60,13 @@ fun MandiBhavScreen(
     var stateSearchQuery by remember { mutableStateOf("") }
 
     val toolHistoryManager = remember(context) { com.fasaldrishti.app.data.local.LocalToolHistoryManager(context) }
-    val latestMandiReport = remember { toolHistoryManager.getLatestForTool(com.fasaldrishti.app.data.local.ToolReportType.MANDI) }
-    val latestMandiExtra = remember(latestMandiReport) {
-        runCatching {
-            if (!latestMandiReport?.extraJson.isNullOrBlank()) org.json.JSONObject(latestMandiReport!!.extraJson) else null
-        }.getOrNull()
-    }
 
-    var advisorQtyInput by remember { mutableStateOf(latestMandiExtra?.optString("qty").takeUnless { it.isNullOrBlank() } ?: "10") }
-    var advisorReply by remember { mutableStateOf<String?>(latestMandiReport?.fullContent) }
-    var advisorSavedId by remember { mutableStateOf<String?>(latestMandiReport?.id) }
-    var advisorSavedTitle by remember { mutableStateOf(latestMandiReport?.title ?: "Mandi Profit Advice") }
-    var advisorSavedSubtitle by remember { mutableStateOf(latestMandiReport?.subtitle ?: "") }
-    var advisorSavedTimestamp by remember { mutableLongStateOf(latestMandiReport?.timestamp ?: 0L) }
+    var advisorQtyInput by remember { mutableStateOf("10") }
+    var advisorReply by remember { mutableStateOf<String?>(null) }
+    var advisorSavedId by remember { mutableStateOf<String?>(null) }
+    var advisorSavedTitle by remember { mutableStateOf("Mandi Profit Advice") }
+    var advisorSavedSubtitle by remember { mutableStateOf("") }
+    var advisorSavedTimestamp by remember { mutableLongStateOf(0L) }
     var isAdvisorLoading by remember { mutableStateOf(false) }
     var advisorRequestId by remember { mutableIntStateOf(0) }
 
@@ -280,21 +274,29 @@ fun MandiBhavScreen(
                     }
                 }
 
-                // Help Guide Button (?)
-                Surface(
-                    onClick = { showHelpGuideDialog = true },
-                    shape = CircleShape,
-                    color = EmeraldPrimary.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f)),
-                    modifier = Modifier.size(38.dp)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.HelpOutline,
-                            contentDescription = "Mandi Rate Guide",
-                            modifier = Modifier.size(20.dp),
-                            tint = EmeraldPrimary
-                        )
+                    com.fasaldrishti.app.ui.components.ToolHistoryTopBarButton(
+                        toolType = com.fasaldrishti.app.data.local.ToolReportType.MANDI
+                    )
+                    // Help Guide Button (?)
+                    Surface(
+                        onClick = { showHelpGuideDialog = true },
+                        shape = CircleShape,
+                        color = EmeraldPrimary.copy(alpha = 0.15f),
+                        border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f)),
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.HelpOutline,
+                                contentDescription = "Mandi Rate Guide",
+                                modifier = Modifier.size(20.dp),
+                                tint = EmeraldPrimary
+                            )
+                        }
                     }
                 }
             }

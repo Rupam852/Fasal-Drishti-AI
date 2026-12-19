@@ -76,12 +76,6 @@ fun SoilHealthScreen(
 
     val appInstance = context.applicationContext as? FasalDrishtiApp
     val toolHistoryManager = remember(context) { com.fasaldrishti.app.data.local.LocalToolHistoryManager(context) }
-    val latestSoilReport = remember { toolHistoryManager.getLatestForTool(com.fasaldrishti.app.data.local.ToolReportType.SOIL_HEALTH) }
-    val latestSoilExtra = remember(latestSoilReport) {
-        runCatching {
-            if (!latestSoilReport?.extraJson.isNullOrBlank()) org.json.JSONObject(latestSoilReport!!.extraJson) else null
-        }.getOrNull()
-    }
 
     var reportLang by remember {
         mutableStateOf(
@@ -96,45 +90,15 @@ fun SoilHealthScreen(
     var translatedCrops by remember { mutableStateOf<List<String>?>(null) }
     var translatedTips by remember { mutableStateOf<List<String>?>(null) }
 
-    val restoredSoil = remember(latestSoilExtra) {
-        val soilId = latestSoilExtra?.optString("soilId")
-        soilTypes.firstOrNull { it.id == soilId } ?: soilTypes[0]
-    }
-    var selectedSoil by remember { mutableStateOf(restoredSoil) }
-    var nitrogenLevel by remember { mutableFloatStateOf(latestSoilExtra?.optDouble("n", 280.0)?.toFloat() ?: 280f) } // kg/ha
-    var phosphorusLevel by remember { mutableFloatStateOf(latestSoilExtra?.optDouble("p", 22.0)?.toFloat() ?: 22f) } // kg/ha
-    var potassiumLevel by remember { mutableFloatStateOf(latestSoilExtra?.optDouble("k", 180.0)?.toFloat() ?: 180f) } // kg/ha
-    var phLevel by remember { mutableFloatStateOf(latestSoilExtra?.optDouble("ph", restoredSoil.defaultPh.toDouble())?.toFloat() ?: restoredSoil.defaultPh) }
+    var selectedSoil by remember { mutableStateOf(soilTypes[0]) }
+    var nitrogenLevel by remember { mutableFloatStateOf(280f) } // kg/ha
+    var phosphorusLevel by remember { mutableFloatStateOf(22f) } // kg/ha
+    var potassiumLevel by remember { mutableFloatStateOf(180f) } // kg/ha
+    var phLevel by remember { mutableFloatStateOf(selectedSoil.defaultPh) }
 
     var isAnalyzing by remember { mutableStateOf(false) }
-    var soilSavedTimestamp by remember { mutableLongStateOf(latestSoilReport?.timestamp ?: 0L) }
-    var analysisResult by remember {
-        mutableStateOf<SoilAnalysisResult?>(
-            if (latestSoilReport != null && latestSoilExtra != null) {
-                val cropsArr = latestSoilExtra.optJSONArray("crops")
-                val crops = buildList {
-                    if (cropsArr != null) {
-                        for (i in 0 until cropsArr.length()) add(cropsArr.optString(i))
-                    }
-                }.ifEmpty { restoredSoil.bestCrops }
-                val tipsArr = latestSoilExtra.optJSONArray("tips")
-                val tips = buildList {
-                    if (tipsArr != null) {
-                        for (i in 0 until tipsArr.length()) add(tipsArr.optString(i))
-                    }
-                }
-                SoilAnalysisResult(
-                    fertilityScore = latestSoilExtra.optString("fertility", "High Fertility"),
-                    phStatus = latestSoilExtra.optString("phStatus", "Optimal Neutral"),
-                    recommendedCrops = crops,
-                    soilHealthTips = tips,
-                    rawAiInsight = latestSoilReport.fullContent
-                )
-            } else {
-                null
-            }
-        )
-    }
+    var soilSavedTimestamp by remember { mutableLongStateOf(0L) }
+    var analysisResult by remember { mutableStateOf<SoilAnalysisResult?>(null) }
 
     fun runAnalysis() {
         isAnalyzing = true
@@ -308,21 +272,29 @@ fun SoilHealthScreen(
                     }
                 }
 
-                // Help Guide Button (?)
-                Surface(
-                    onClick = { showHelpDialog = true },
-                    shape = CircleShape,
-                    color = EmeraldPrimary.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f)),
-                    modifier = Modifier.size(38.dp)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.HelpOutline,
-                            contentDescription = "Soil Guide",
-                            modifier = Modifier.size(20.dp),
-                            tint = EmeraldPrimary
-                        )
+                    com.fasaldrishti.app.ui.components.ToolHistoryTopBarButton(
+                        toolType = com.fasaldrishti.app.data.local.ToolReportType.SOIL_HEALTH
+                    )
+                    // Help Guide Button (?)
+                    Surface(
+                        onClick = { showHelpDialog = true },
+                        shape = CircleShape,
+                        color = EmeraldPrimary.copy(alpha = 0.15f),
+                        border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f)),
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.HelpOutline,
+                                contentDescription = "Soil Guide",
+                                modifier = Modifier.size(20.dp),
+                                tint = EmeraldPrimary
+                            )
+                        }
                     }
                 }
             }

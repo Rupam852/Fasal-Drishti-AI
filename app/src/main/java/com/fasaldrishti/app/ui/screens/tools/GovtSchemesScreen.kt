@@ -59,22 +59,16 @@ fun GovtSchemesScreen(
     val context = LocalContext.current
     val screenScope = rememberCoroutineScope()
     val toolHistoryManager = remember(context) { com.fasaldrishti.app.data.local.LocalToolHistoryManager(context) }
-    val latestSchemeReport = remember { toolHistoryManager.getLatestForTool(com.fasaldrishti.app.data.local.ToolReportType.GOVT_SCHEMES) }
-    val latestSchemeExtra = remember(latestSchemeReport) {
-        runCatching {
-            if (!latestSchemeReport?.extraJson.isNullOrBlank()) org.json.JSONObject(latestSchemeReport!!.extraJson) else null
-        }.getOrNull()
-    }
 
     var selectedCategory by remember { mutableStateOf("All") }
-    var schemeStateInput by remember { mutableStateOf(latestSchemeExtra?.optString("state").orEmpty()) }
-    var schemeAcresInput by remember { mutableStateOf(latestSchemeExtra?.optString("acres").takeUnless { it.isNullOrBlank() } ?: "2") }
-    var schemeCropInput by remember { mutableStateOf(latestSchemeExtra?.optString("crop").orEmpty()) }
-    var schemeMatchedText by remember { mutableStateOf<String?>(latestSchemeReport?.fullContent) }
-    var schemeSavedId by remember { mutableStateOf<String?>(latestSchemeReport?.id) }
-    var schemeSavedTitle by remember { mutableStateOf(latestSchemeReport?.title ?: "Eligible Govt Schemes") }
-    var schemeSavedSubtitle by remember { mutableStateOf(latestSchemeReport?.subtitle ?: "") }
-    var schemeSavedTimestamp by remember { mutableLongStateOf(latestSchemeReport?.timestamp ?: 0L) }
+    var schemeStateInput by remember { mutableStateOf("") }
+    var schemeAcresInput by remember { mutableStateOf("2") }
+    var schemeCropInput by remember { mutableStateOf("") }
+    var schemeMatchedText by remember { mutableStateOf<String?>(null) }
+    var schemeSavedId by remember { mutableStateOf<String?>(null) }
+    var schemeSavedTitle by remember { mutableStateOf("Eligible Govt Schemes") }
+    var schemeSavedSubtitle by remember { mutableStateOf("") }
+    var schemeSavedTimestamp by remember { mutableLongStateOf(0L) }
     var isSchemeMatching by remember { mutableStateOf(false) }
 
     val schemes = remember {
@@ -211,7 +205,7 @@ fun GovtSchemesScreen(
                     }
                 }
                 Spacer(modifier = Modifier.width(14.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Sarkari Krishi Yojanaen",
                         style = MaterialTheme.typography.titleMedium.copy(
@@ -227,6 +221,10 @@ fun GovtSchemesScreen(
                         )
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
+                com.fasaldrishti.app.ui.components.ToolHistoryTopBarButton(
+                    toolType = com.fasaldrishti.app.data.local.ToolReportType.GOVT_SCHEMES
+                )
             }
             }
         }

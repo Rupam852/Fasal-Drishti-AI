@@ -47,16 +47,15 @@ fun MedicineScannerScreen(
     val scope = rememberCoroutineScope()
 
     val toolHistoryManager = remember(context) { com.fasaldrishti.app.data.local.LocalToolHistoryManager(context) }
-    val latestMedicineReport = remember { toolHistoryManager.getLatestForTool(com.fasaldrishti.app.data.local.ToolReportType.MEDICINE_SCANNER) }
 
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var isScanning by remember { mutableStateOf(false) }
     var activeRequestId by remember { mutableIntStateOf(0) }
-    var resultText by remember { mutableStateOf<String?>(latestMedicineReport?.fullContent) }
-    var savedMedTitle by remember { mutableStateOf(latestMedicineReport?.title ?: "Medicine Label Analysis") }
-    var savedMedSubtitle by remember { mutableStateOf(latestMedicineReport?.subtitle ?: "") }
-    var savedMedTimestamp by remember { mutableLongStateOf(latestMedicineReport?.timestamp ?: 0L) }
+    var resultText by remember { mutableStateOf<String?>(null) }
+    var savedMedTitle by remember { mutableStateOf("Medicine Label Analysis") }
+    var savedMedSubtitle by remember { mutableStateOf("") }
+    var savedMedTimestamp by remember { mutableLongStateOf(0L) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var scanLang by remember {
         mutableStateOf(
@@ -191,7 +190,14 @@ fun MedicineScannerScreen(
                     }
                 },
                 actions = {
-                    Box(modifier = Modifier.padding(end = 10.dp)) {
+                    Row(
+                        modifier = Modifier.padding(end = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        com.fasaldrishti.app.ui.components.ToolHistoryTopBarButton(
+                            toolType = com.fasaldrishti.app.data.local.ToolReportType.MEDICINE_SCANNER
+                        )
                         com.fasaldrishti.app.ui.components.AiLanguagePickerButton(
                             selectedLanguage = scanLang,
                             onLanguageSelected = { newLang ->
