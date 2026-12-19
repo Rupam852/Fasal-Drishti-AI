@@ -58,20 +58,28 @@ fun FormattedAiText(
     ) {
         lines.forEach { rawLine ->
             when {
-                rawLine.startsWith("### ") || rawLine.startsWith("## ") || rawLine.startsWith("# ") -> {
-                    val heading = rawLine.trimStart('#', ' ').replace("**", "").replace("*", "")
-                    Text(
-                        text = heading,
-                        style = style.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.5.sp,
-                            color = accentColor
-                        ),
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+                rawLine.startsWith("###") || rawLine.startsWith("##") || rawLine.startsWith("# ") -> {
+                    val heading = rawLine
+                        .trimStart('#', ' ')
+                        .replace("**", "")
+                        .replace("__", "")
+                        .replace("*", "")
+                        .replace("`", "")
+                        .trim()
+                    if (heading.isNotBlank()) {
+                        Text(
+                            text = heading,
+                            style = style.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp,
+                                color = accentColor
+                            ),
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
-                rawLine.startsWith("- ") || rawLine.startsWith("* ") || rawLine.startsWith("• ") -> {
-                    val body = rawLine.removePrefix("- ").removePrefix("* ").removePrefix("• ").trim()
+                rawLine.startsWith("- ") || rawLine.startsWith("* ") || rawLine.startsWith("• ") || rawLine.startsWith("+ ") -> {
+                    val body = rawLine.substring(2).trim()
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -82,7 +90,7 @@ fun FormattedAiText(
                             style = style.copy(fontWeight = FontWeight.Bold, color = accentColor)
                         )
                         Text(
-                            text = parseInlineMarkdown(body),
+                            text = parseAiInlineMarkdown(body),
                             style = style.copy(color = textColor),
                             modifier = Modifier.weight(1f)
                         )
@@ -90,7 +98,7 @@ fun FormattedAiText(
                 }
                 else -> {
                     Text(
-                        text = parseInlineMarkdown(rawLine),
+                        text = parseAiInlineMarkdown(rawLine),
                         style = style.copy(color = textColor)
                     )
                 }
@@ -99,27 +107,90 @@ fun FormattedAiText(
     }
 }
 
-private fun parseInlineMarkdown(input: String): AnnotatedString {
+/**
+ * Shared bulletproof inline markdown parser for all AI responses (Chat, Result, Tools).
+ * Safely handles:
+ * - ***bold italic***
+ * - **bold** and sloppy spacing like **bold ** or ** bold**
+ * - __bold__
+ * - *italic*
+ * - `inline code` (stripped cleanly)
+ * - Unmatched stray **, *, or __ so raw asterisks never leak into the UI.
+ */
+fun parseAiInlineMarkdown(input: String): AnnotatedString {
+    // Normalize sloppy spaces right inside bold markers (e.g. "**bold **" -> "**bold**")
+    // and collapse triple+ asterisks properly.
+    val normalized = input
+        .replace(Regex("\\*\\*\\s+([^*\n]+?)\\s*\\*\\*")) { "**${it.groupValues[1].trim()}**" }
+        .replace(Regex("\\*\\*([^*\n]+?)\\s+\\*\\*")) { "**${it.groupValues[1].trim()}**" }
+        .replace("`", "")
+
     return buildAnnotatedString {
         var i = 0
-        while (i < input.length) {
+        while (i < normalized.length) {
             when {
-                i + 1 < input.length && input[i] == '*' && input[i + 1] == '*' -> {
-                    val end = input.indexOf("**", startIndex = i + 2)
+                // ***bold italic***
+                i + 2 < normalized.length && normalized[i] == '*' && normalized[i + 1] == '*' && normalized[i + 2] == '*' -> {
+                    val end = normalized.indexOf("***", startIndex = i + 3)
+                    if (end != -1 && end > i + 3) {
+                        val content = normalized.substring(i + 3, end).trim().replace("*", "")
+                        if (content.isNotEmpty()) {
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)) {
+                                append(content)
+                            }
+                        }
+                        i = end + 3
+                    } else {
+                        i += 3 // skip stray ***
+                    }
+                }
+                // **bold**
+                i + 1 < normalized.length && normalized[i] == '*' && normalized[i + 1] == '*' -> {
+                    val end = normalized.indexOf("**", startIndex = i + 2)
                     if (end != -1) {
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                            append(input.substring(i + 2, end).replace("*", ""))
+                        val rawContent = normalized.substring(i + 2, end).replace("*", "")
+                        val trimmedContent = rawContent.trim()
+                        if (trimmedContent.isNotEmpty()) {
+                            // Preserve a single outer space if AI accidentally put it inside **
+                            if (rawContent.startsWith(" ") && length > 0 && !toAnnotatedString().text.endsWith(" ")) {
+                                append(" ")
+                            }
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append(trimmedContent)
+                            }
+                            if (rawContent.endsWith(" ") && end + 2 < normalized.length && normalized[end + 2] != ' ') {
+                                append(" ")
+                            }
                         }
                         i = end + 2
                     } else {
-                        i += 2 // skip stray **
+                        i += 2 // skip stray unmatched **
                     }
                 }
-                input[i] == '*' -> {
-                    val end = input.indexOf('*', startIndex = i + 1)
+                // __bold__
+                i + 1 < normalized.length && normalized[i] == '_' && normalized[i + 1] == '_' -> {
+                    val end = normalized.indexOf("__", startIndex = i + 2)
+                    if (end != -1) {
+                        val trimmedContent = normalized.substring(i + 2, end).replace("_", "").trim()
+                        if (trimmedContent.isNotEmpty()) {
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append(trimmedContent)
+                            }
+                        }
+                        i = end + 2
+                    } else {
+                        i += 2 // skip stray unmatched __
+                    }
+                }
+                // *italic*
+                normalized[i] == '*' -> {
+                    val end = normalized.indexOf('*', startIndex = i + 1)
                     if (end != -1 && end > i + 1) {
-                        withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
-                            append(input.substring(i + 1, end))
+                        val content = normalized.substring(i + 1, end).trim()
+                        if (content.isNotEmpty()) {
+                            withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                                append(content)
+                            }
                         }
                         i = end + 1
                     } else {
@@ -127,7 +198,7 @@ private fun parseInlineMarkdown(input: String): AnnotatedString {
                     }
                 }
                 else -> {
-                    append(input[i])
+                    append(normalized[i])
                     i += 1
                 }
             }

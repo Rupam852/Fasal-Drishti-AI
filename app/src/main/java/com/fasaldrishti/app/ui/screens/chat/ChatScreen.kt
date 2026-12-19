@@ -1342,50 +1342,27 @@ private fun parseMarkdownToAnnotatedString(rawText: String): AnnotatedString {
         lines.forEachIndexed { lineIdx, line ->
             var trimmedLine = line.trim()
 
-            // Header (# or ## or ###) -> Strip # and style as Bold
-            val isHeader = trimmedLine.startsWith("### ") || trimmedLine.startsWith("## ") || trimmedLine.startsWith("# ")
+            // Header (# or ## or ###) -> Strip # and style as Bold (with zero raw * or **)
+            val isHeader = trimmedLine.startsWith("###") || trimmedLine.startsWith("##") || trimmedLine.startsWith("# ")
             if (isHeader) {
-                trimmedLine = trimmedLine.replace(Regex("^#{1,6}\\s*"), "")
-            }
-
-            // Bullet (* Point or - Point) -> Replace with clean bullet dot
-            val isBullet = trimmedLine.startsWith("* ") || trimmedLine.startsWith("- ") || trimmedLine.startsWith("+ ")
-            if (isBullet) {
-                append("• ")
-                trimmedLine = trimmedLine.substring(2).trim()
-            }
-
-            // Bold pattern (**bold**)
-            val boldPattern = Regex("\\*\\*(.*?)\\*\\*")
-            val matches = boldPattern.findAll(trimmedLine).toList()
-
-            if (isHeader) {
+                trimmedLine = trimmedLine
+                    .replace(Regex("^#{1,6}\\s*"), "")
+                    .replace("**", "")
+                    .replace("__", "")
+                    .replace("*", "")
+                    .replace("`", "")
+                    .trim()
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
                     append(trimmedLine)
                 }
-            } else if (matches.isEmpty()) {
-                // Strip single stray asterisks e.g. *dosage* -> dosage
-                val cleaned = trimmedLine.replace(Regex("(?<!\\*)\\*(?!\\*)"), "")
-                append(cleaned)
             } else {
-                var cursor = 0
-                for (match in matches) {
-                    if (match.range.first > cursor) {
-                        val beforeText = trimmedLine.substring(cursor, match.range.first)
-                        val cleanedBefore = beforeText.replace(Regex("(?<!\\*)\\*(?!\\*)"), "")
-                        append(cleanedBefore)
-                    }
-                    val boldText = match.groupValues[1]
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                        append(boldText)
-                    }
-                    cursor = match.range.last + 1
+                // Bullet (* Point, - Point, + Point) -> Replace with clean bullet dot
+                val isBullet = trimmedLine.startsWith("* ") || trimmedLine.startsWith("- ") || trimmedLine.startsWith("+ ")
+                if (isBullet) {
+                    append("• ")
+                    trimmedLine = trimmedLine.substring(2).trim()
                 }
-                if (cursor < trimmedLine.length) {
-                    val remainingText = trimmedLine.substring(cursor)
-                    val cleanedRemaining = remainingText.replace(Regex("(?<!\\*)\\*(?!\\*)"), "")
-                    append(cleanedRemaining)
-                }
+                append(com.fasaldrishti.app.ui.components.parseAiInlineMarkdown(trimmedLine))
             }
 
             if (lineIdx < lines.size - 1) {
