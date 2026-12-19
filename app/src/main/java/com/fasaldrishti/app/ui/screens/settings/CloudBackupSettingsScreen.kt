@@ -80,8 +80,6 @@ fun CloudBackupSettingsScreen(
     var isAiSyncing by remember { mutableStateOf(false) }
     var aiStatusMessage by remember { mutableStateOf<String?>(null) }
     var showClearAiCloudDialog by remember { mutableStateOf(false) }
-    var showWorkerUrlDialog by remember { mutableStateOf(false) }
-    var workerUrlInput by remember { mutableStateOf(cloudBackupPreferences.getAiDataWorkerUrl()) }
     val aiMaxBytes = CloudBackupPreferences.MAX_AI_DATA_QUOTA_BYTES
 
     val maxBytes = CloudBackupPreferences.MAX_QUOTA_BYTES
@@ -469,7 +467,6 @@ fun CloudBackupSettingsScreen(
                     aiProgress >= 0.80f -> Color(0xFFF59E0B)
                     else -> Color(0xFF0EA5E9)
                 }
-                val isEndpointConfigured = aiDataBackupClient.isConfigured()
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -582,37 +579,6 @@ fun CloudBackupSettingsScreen(
                             )
                         }
 
-                        if (!isEndpointConfigured) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0x1AF59E0B),
-                                border = BorderStroke(1.dp, Color(0x55F59E0B)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { showWorkerUrlDialog = true }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Link,
-                                        contentDescription = null,
-                                        tint = Color(0xFFF59E0B),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = "Tap to set AI backup server URL",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    )
-                                }
-                            }
-                        }
-
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -622,10 +588,6 @@ fun CloudBackupSettingsScreen(
                                     val token = supabaseManager.getSavedAccessToken()
                                     if (!isSignedIn || token.isNullOrBlank()) {
                                         showGuestAlert = true
-                                        return@Button
-                                    }
-                                    if (!isEndpointConfigured) {
-                                        showWorkerUrlDialog = true
                                         return@Button
                                     }
                                     if (!isAiSyncing) {
@@ -652,10 +614,6 @@ fun CloudBackupSettingsScreen(
                                     val token = supabaseManager.getSavedAccessToken()
                                     if (!isSignedIn || token.isNullOrBlank()) {
                                         showGuestAlert = true
-                                        return@OutlinedButton
-                                    }
-                                    if (!isEndpointConfigured) {
-                                        showWorkerUrlDialog = true
                                         return@OutlinedButton
                                     }
                                     if (!isAiSyncing) {
@@ -696,15 +654,9 @@ fun CloudBackupSettingsScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TextButton(
-                                onClick = { showWorkerUrlDialog = true },
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text("Server URL", fontSize = 11.5.sp)
-                            }
                             TextButton(
                                 onClick = { showClearAiCloudDialog = true },
                                 enabled = !isAiSyncing && isSignedIn,
@@ -722,47 +674,6 @@ fun CloudBackupSettingsScreen(
                 }
             }
         }
-    }
-
-    if (showWorkerUrlDialog) {
-        AlertDialog(
-            onDismissRequest = { showWorkerUrlDialog = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("AI Backup Server URL", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Paste your deployed Cloudflare Worker HTTPS URL for 20 MB AI data backups.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    OutlinedTextField(
-                        value = workerUrlInput,
-                        onValueChange = { workerUrlInput = it },
-                        placeholder = { Text("https://fasal-drishti-ai-backup....workers.dev") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        cloudBackupPreferences.setAiDataWorkerUrl(workerUrlInput)
-                        showWorkerUrlDialog = false
-                        aiStatusMessage = "Backup endpoint saved."
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
-                ) {
-                    Text("Save", color = Color.Black, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showWorkerUrlDialog = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
     }
 
     if (showClearAiCloudDialog) {

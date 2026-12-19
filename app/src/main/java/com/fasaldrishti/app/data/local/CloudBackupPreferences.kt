@@ -29,7 +29,11 @@ class CloudBackupPreferences(context: Context) {
     }
 
     fun getAiDataWorkerUrl(): String {
-        return prefs.getString(KEY_AI_DATA_WORKER_URL, "").orEmpty().trim().trimEnd('/')
+        return prefs.getString(KEY_AI_DATA_WORKER_URL, null)
+            ?.trim()
+            ?.trimEnd('/')
+            ?.takeIf { it.startsWith("https://") }
+            ?: DEFAULT_AI_DATA_WORKER_URL
     }
 
     fun setAiDataWorkerUrl(url: String) {
@@ -69,5 +73,6 @@ class CloudBackupPreferences(context: Context) {
         private const val KEY_AI_DATA_USED_BYTES = "ai_data_used_bytes"
         const val MAX_QUOTA_BYTES = 100L * 1024L * 1024L // 100 MB per user (Crop Scans)
         const val MAX_AI_DATA_QUOTA_BYTES = 20L * 1024L * 1024L // 20 MB per user (AI Data & History)
+        const val DEFAULT_AI_DATA_WORKER_URL = "https://asal-drishti-ai-backup.rupambairagya07.workers.dev"
     }
 }
