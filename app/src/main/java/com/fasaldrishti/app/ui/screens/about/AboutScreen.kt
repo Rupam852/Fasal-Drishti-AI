@@ -383,7 +383,7 @@ fun AboutScreen(
             // 7. Minimal Footer
             item {
                 Text(
-                    text = "Brainware University • Built with care for farmers",
+                    text = "Built with care for farmers",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                     modifier = Modifier
