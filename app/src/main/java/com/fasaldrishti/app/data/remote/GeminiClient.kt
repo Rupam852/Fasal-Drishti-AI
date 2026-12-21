@@ -33,19 +33,12 @@ class GeminiClient(
 
     private val baseUrl = "https://generativelanguage.googleapis.com/v1beta/models"
 
-    // Secure dynamic key fallback
-    private val defaultApiKey: String
-        get() = try {
-            String(Base64.decode("QVEuQWI4Uk42SVA2TkNyd3QtMG9YMlc4ZmtHU0cwaVNwbE5leDhrRFhwR29ERzJYLTAyWFE=", Base64.DEFAULT))
-        } catch (_: Exception) { "" }
-
     private suspend fun resolveApiKey(): String {
         val config = aiConfigManager?.configState?.value
         if (config?.isCustomMode == true && config.geminiApiKey.isNotBlank()) {
             return config.geminiApiKey
         }
-        val remoteKey = supabaseManager?.getRemoteConfig("gemini_api_key", "") ?: ""
-        return if (remoteKey.isNotBlank()) remoteKey else defaultApiKey
+        return supabaseManager?.getRemoteConfig("gemini_api_key", "") ?: ""
     }
 
     private suspend fun resolveModelName(): String {
