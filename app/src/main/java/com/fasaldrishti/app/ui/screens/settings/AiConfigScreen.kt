@@ -496,7 +496,7 @@ fun AiConfigScreen(
                             // Default Engine 4: NVIDIA NIM
                             DefaultEngineItem(
                                 title = "4th: NVIDIA NIM Agronomy",
-                                subtitle = "nvidia/nemotron-3.5-bolt-e4b • Final vision safety net",
+                                subtitle = "nvidia/nemotron-3.5-super-vl-120b-a12b • Final vision safety net",
                                 icon = Icons.Default.Memory,
                                 badge = "Standby",
                                 badgeColor = SolarGold
@@ -555,7 +555,7 @@ fun AiConfigScreen(
 
                                         // 4. Test NVIDIA Default with Cascade
                                         val defaultNvidiaKey = supabaseManager?.getRemoteConfig("nvidia_nim_api_key", "") ?: ""
-                                        val defaultNvidiaModel = supabaseManager?.getRemoteConfig("nvidia_model_name", "nvidia/nemotron-3.5-bolt-e4b") ?: "nvidia/nemotron-3.5-bolt-e4b"
+                                        val defaultNvidiaModel = supabaseManager?.getRemoteConfig("nvidia_model_name", "nvidia/nemotron-3.5-super-vl-120b-a12b") ?: "nvidia/nemotron-3.5-super-vl-120b-a12b"
                                         val nvidiaRes = aiConfigManager.testNvidiaCascade(defaultNvidiaModel, defaultNvidiaKey)
                                         results.add(nvidiaRes)
                                         diagnosticResults = results.toList()

@@ -54,7 +54,7 @@ class NvidiaClient(
         if (remote.isNotBlank() && !remote.contains("llama-3") && !remote.contains("phi-3.5") && !remote.contains("mistral-large")) {
             return remote
         }
-        return "nvidia/nemotron-3.5-bolt-e4b"
+        return "nvidia/nemotron-3.5-super-vl-120b-a12b"
     }
 
     private fun compressAndEncodeImage(imageFile: File): String {
@@ -163,10 +163,10 @@ class NvidiaClient(
             val primaryModel = resolveModelName()
             val candidateModels = listOf(
                 primaryModel,
-                "nvidia/nemotron-3.5-bolt-e4b",
-                "minimaxai/minimax-m3.1-flash",
+                "nvidia/nemotron-3.5-super-vl-120b-a12b",
                 "nvidia/nemotron-3.5-lightning-30b-a3b",
-                "nvidia/nemotron-3.5-super-vl-120b-a12b"
+                "minimaxai/minimax-m3.1-flash",
+                "nvidia/nemotron-3.5-bolt-e4b"
             ).distinct()
 
             var lastError: Exception = Exception("Could not obtain vision verification response")
