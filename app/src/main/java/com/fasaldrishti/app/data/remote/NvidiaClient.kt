@@ -93,9 +93,10 @@ class NvidiaClient(
         initialConfidence: Float? = null
     ): Result<FallbackScanDiagnosis> = withContext(Dispatchers.IO) {
         try {
-            val apiKey = resolveApiKey()
+            val useProxy = AiWorkerProxy.isDefaultProxyMode(aiConfigManager)
+            val apiKey = if (useProxy) "" else resolveApiKey()
 
-            if (apiKey.isBlank() || !imageFile.exists()) {
+            if ((!useProxy && apiKey.isBlank()) || !imageFile.exists()) {
                 return@withContext Result.failure(Exception("NVIDIA API key not available or image file missing"))
             }
 
@@ -198,30 +199,35 @@ class NvidiaClient(
                         put("max_tokens", 2048)
                     }
 
-                    val request = Request.Builder()
-                        .url(apiUrl)
-                        .addHeader("Authorization", "Bearer $apiKey")
-                        .addHeader("Content-Type", "application/json")
-                        .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
-                        .build()
-
-                    val response = client.newCall(request).execute()
-                    if (response.isSuccessful) {
-                        val responseString = response.body?.string() ?: ""
-                        val jsonObj = JSONObject(responseString)
-                        val choices = jsonObj.optJSONArray("choices")
-                        if (choices != null && choices.length() > 0) {
-                            val msgObj = choices.getJSONObject(0).optJSONObject("message")
-                            val contentStr = msgObj?.optString("content", "") ?: ""
-                            val reasoningStr = msgObj?.optString("reasoning_content", "") ?: ""
-                            val rawText = if (contentStr.isNotBlank() && contentStr != "null") contentStr else reasoningStr
-                            val parsed = parseDiagnosisJson(rawText)
-                            if (parsed != null) {
-                                return@withContext Result.success(parsed)
-                            }
-                        }
+                    val request = if (useProxy) {
+                        AiWorkerProxy.buildProxyRequest(aiConfigManager, supabaseManager, "nvidia", currModel, jsonBody)
                     } else {
-                        lastError = Exception("HTTP ${response.code} from $currModel: ${response.message}")
+                        Request.Builder()
+                            .url(apiUrl)
+                            .addHeader("Authorization", "Bearer $apiKey")
+                            .addHeader("Content-Type", "application/json")
+                            .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                            .build()
+                    }
+
+                    client.newCall(request).execute().use { response ->
+                        if (response.isSuccessful) {
+                            val responseString = response.body?.string() ?: ""
+                            val jsonObj = JSONObject(responseString)
+                            val choices = jsonObj.optJSONArray("choices")
+                            if (choices != null && choices.length() > 0) {
+                                val msgObj = choices.getJSONObject(0).optJSONObject("message")
+                                val contentStr = msgObj?.optString("content", "") ?: ""
+                                val reasoningStr = msgObj?.optString("reasoning_content", "") ?: ""
+                                val rawText = if (contentStr.isNotBlank() && contentStr != "null") contentStr else reasoningStr
+                                val parsed = parseDiagnosisJson(rawText)
+                                if (parsed != null) {
+                                    return@withContext Result.success(parsed)
+                                }
+                            }
+                        } else {
+                            lastError = Exception("HTTP ${response.code} from $currModel: ${response.message}")
+                        }
                     }
                 } catch (e: Exception) {
                     lastError = e
@@ -277,10 +283,11 @@ class NvidiaClient(
         conversationHistory: List<com.fasaldrishti.app.domain.model.ChatMessage> = emptyList()
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val apiKey = resolveApiKey()
+            val useProxy = AiWorkerProxy.isDefaultProxyMode(aiConfigManager)
+            val apiKey = if (useProxy) "" else resolveApiKey()
             val modelName = resolveModelName()
 
-            if (apiKey.isBlank()) {
+            if (!useProxy && apiKey.isBlank()) {
                 return@withContext Result.success(
                     "AI Advisory for ${primaryClass.replace("___", " ")}: Isolate infected crop foliage, spray copper-based preventive fungicide (e.g. Mancozeb 2.5g/L), and ensure good field aeration."
                 )
@@ -340,30 +347,35 @@ class NvidiaClient(
                 put("max_tokens", 1500)
             }
 
-            val request = Request.Builder()
-                .url(apiUrl)
-                .addHeader("Authorization", "Bearer $apiKey")
-                .addHeader("Content-Type", "application/json")
-                .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
-                .build()
-
-            val response = client.newCall(request).execute()
-            if (response.isSuccessful) {
-                val responseString = response.body?.string() ?: ""
-                val jsonObj = JSONObject(responseString)
-                val choices = jsonObj.getJSONArray("choices")
-                if (choices.length() > 0) {
-                    val content = choices.getJSONObject(0).getJSONObject("message").getString("content")
-                    Result.success(content)
-                } else {
-                    Result.success("Agronomy advisory generated for $primaryClass.")
-                }
+            val request = if (useProxy) {
+                AiWorkerProxy.buildProxyRequest(aiConfigManager, supabaseManager, "nvidia", modelName, jsonBody)
             } else {
-                val code = response.code
-                if (code == 401 || code == 403) {
-                    Result.failure(com.fasaldrishti.app.domain.model.AiApiKeyException())
+                Request.Builder()
+                    .url(apiUrl)
+                    .addHeader("Authorization", "Bearer $apiKey")
+                    .addHeader("Content-Type", "application/json")
+                    .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            }
+
+            client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    val responseString = response.body?.string() ?: ""
+                    val jsonObj = JSONObject(responseString)
+                    val choices = jsonObj.getJSONArray("choices")
+                    if (choices.length() > 0) {
+                        val content = choices.getJSONObject(0).getJSONObject("message").getString("content")
+                        Result.success(content)
+                    } else {
+                        Result.success("Agronomy advisory generated for $primaryClass.")
+                    }
                 } else {
-                    Result.failure(com.fasaldrishti.app.domain.model.AiUnreachableException())
+                    val code = response.code
+                    if (code == 401 || code == 403) {
+                        Result.failure(com.fasaldrishti.app.domain.model.AiApiKeyException())
+                    } else {
+                        Result.failure(com.fasaldrishti.app.domain.model.AiUnreachableException())
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -381,8 +393,9 @@ class NvidiaClient(
         prevention: String
     ): Result<com.fasaldrishti.app.data.local.TranslatedDossier> = withContext(Dispatchers.IO) {
         try {
-            val apiKey = resolveApiKey()
-            if (apiKey.isBlank()) {
+            val useProxy = AiWorkerProxy.isDefaultProxyMode(aiConfigManager)
+            val apiKey = if (useProxy) "" else resolveApiKey()
+            if (!useProxy && apiKey.isBlank()) {
                 return@withContext Result.failure(Exception("NVIDIA API key is not configured"))
             }
 
@@ -423,26 +436,31 @@ class NvidiaClient(
                 put("max_tokens", 800)
             }
 
-            val request = Request.Builder()
-                .url(apiUrl)
-                .addHeader("Authorization", "Bearer $apiKey")
-                .addHeader("Content-Type", "application/json")
-                .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
-                .build()
+            val request = if (useProxy) {
+                AiWorkerProxy.buildProxyRequest(aiConfigManager, supabaseManager, "nvidia", modelName, jsonBody)
+            } else {
+                Request.Builder()
+                    .url(apiUrl)
+                    .addHeader("Authorization", "Bearer $apiKey")
+                    .addHeader("Content-Type", "application/json")
+                    .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            }
 
-            val response = client.newCall(request).execute()
-            if (response.isSuccessful) {
-                val responseString = response.body?.string() ?: ""
-                val jsonObj = JSONObject(responseString)
-                val choices = jsonObj.optJSONArray("choices")
-                if (choices != null && choices.length() > 0) {
-                    val msgObj = choices.getJSONObject(0).optJSONObject("message")
-                    val content = msgObj?.optString("content", "") ?: ""
-                    val reasoning = msgObj?.optString("reasoning_content", "") ?: ""
-                    val rawText = if (content.isNotBlank() && content != "null") content else reasoning
-                    val parsed = parseTranslationJson(rawText, languageCode)
-                    if (parsed != null) {
-                        return@withContext Result.success(parsed)
+            client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    val responseString = response.body?.string() ?: ""
+                    val jsonObj = JSONObject(responseString)
+                    val choices = jsonObj.optJSONArray("choices")
+                    if (choices != null && choices.length() > 0) {
+                        val msgObj = choices.getJSONObject(0).optJSONObject("message")
+                        val content = msgObj?.optString("content", "") ?: ""
+                        val reasoning = msgObj?.optString("reasoning_content", "") ?: ""
+                        val rawText = if (content.isNotBlank() && content != "null") content else reasoning
+                        val parsed = parseTranslationJson(rawText, languageCode)
+                        if (parsed != null) {
+                            return@withContext Result.success(parsed)
+                        }
                     }
                 }
             }

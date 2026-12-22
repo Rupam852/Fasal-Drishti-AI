@@ -87,9 +87,10 @@ class CloudflareAiClient(
         initialConfidence: Float? = null
     ): Result<FallbackScanDiagnosis> = withContext(Dispatchers.IO) {
         try {
-            val accountId = resolveAccountId()
-            val apiToken = resolveApiToken()
-            if (accountId.isBlank() || apiToken.isBlank() || !imageFile.exists()) {
+            val useProxy = AiWorkerProxy.isDefaultProxyMode(aiConfigManager)
+            val accountId = if (useProxy) "" else resolveAccountId()
+            val apiToken = if (useProxy) "" else resolveApiToken()
+            if ((!useProxy && (accountId.isBlank() || apiToken.isBlank())) || !imageFile.exists()) {
                 return@withContext Result.failure(Exception("Cloudflare Workers AI credentials not configured"))
             }
 
@@ -136,12 +137,16 @@ class CloudflareAiClient(
                 put("max_tokens", 1024)
             }
 
-            val request = Request.Builder()
-                .url(apiUrl)
-                .addHeader("Authorization", "Bearer $apiToken")
-                .addHeader("Content-Type", "application/json")
-                .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
-                .build()
+            val request = if (useProxy) {
+                AiWorkerProxy.buildProxyRequest(aiConfigManager, supabaseManager, "cloudflare", model, jsonBody)
+            } else {
+                Request.Builder()
+                    .url(apiUrl)
+                    .addHeader("Authorization", "Bearer $apiToken")
+                    .addHeader("Content-Type", "application/json")
+                    .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            }
 
             client.newCall(request).execute().use { response ->
                 val bodyStr = response.body?.string() ?: ""
@@ -180,9 +185,10 @@ class CloudflareAiClient(
         conversationHistory: List<com.fasaldrishti.app.domain.model.ChatMessage> = emptyList()
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val accountId = resolveAccountId()
-            val apiToken = resolveApiToken()
-            if (accountId.isBlank() || apiToken.isBlank()) {
+            val useProxy = AiWorkerProxy.isDefaultProxyMode(aiConfigManager)
+            val accountId = if (useProxy) "" else resolveAccountId()
+            val apiToken = if (useProxy) "" else resolveApiToken()
+            if (!useProxy && (accountId.isBlank() || apiToken.isBlank())) {
                 return@withContext Result.failure(Exception("Cloudflare Workers AI credentials not configured"))
             }
 
@@ -229,12 +235,16 @@ class CloudflareAiClient(
                 put("max_tokens", 900)
             }
 
-            val request = Request.Builder()
-                .url(apiUrl)
-                .addHeader("Authorization", "Bearer $apiToken")
-                .addHeader("Content-Type", "application/json")
-                .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
-                .build()
+            val request = if (useProxy) {
+                AiWorkerProxy.buildProxyRequest(aiConfigManager, supabaseManager, "cloudflare", model, jsonBody)
+            } else {
+                Request.Builder()
+                    .url(apiUrl)
+                    .addHeader("Authorization", "Bearer $apiToken")
+                    .addHeader("Content-Type", "application/json")
+                    .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            }
 
             client.newCall(request).execute().use { response ->
                 val bodyStr = response.body?.string() ?: ""

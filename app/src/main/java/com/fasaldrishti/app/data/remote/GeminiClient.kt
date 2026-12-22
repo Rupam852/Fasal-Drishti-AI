@@ -92,10 +92,11 @@ class GeminiClient(
         initialConfidence: Float? = null
     ): Result<FallbackScanDiagnosis> = withContext(Dispatchers.IO) {
         try {
-            val apiKey = resolveApiKey()
+            val useProxy = AiWorkerProxy.isDefaultProxyMode(aiConfigManager)
+            val apiKey = if (useProxy) "" else resolveApiKey()
             val primaryModel = resolveModelName()
 
-            if (apiKey.isBlank() || !imageFile.exists()) {
+            if ((!useProxy && apiKey.isBlank()) || !imageFile.exists()) {
                 return@withContext Result.failure(Exception("Gemini API key not configured or image missing"))
             }
 
@@ -201,25 +202,29 @@ class GeminiClient(
 
             for (model in modelsToTry) {
                 try {
-                    val requestUrl = "$baseUrl/$model:generateContent?key=$apiKey"
-                    val request = Request.Builder()
-                        .url(requestUrl)
-                        .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
-                        .build()
+                    val request = if (useProxy) {
+                        AiWorkerProxy.buildProxyRequest(aiConfigManager, supabaseManager, "gemini", model, jsonBody)
+                    } else {
+                        Request.Builder()
+                            .url("$baseUrl/$model:generateContent?key=$apiKey")
+                            .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                            .build()
+                    }
 
-                    val response = client.newCall(request).execute()
-                    if (response.isSuccessful) {
-                        val responseString = response.body?.string() ?: ""
-                        val jsonObj = JSONObject(responseString)
-                        val candidates = jsonObj.optJSONArray("candidates")
-                        if (candidates != null && candidates.length() > 0) {
-                            val contentObj = candidates.getJSONObject(0).optJSONObject("content")
-                            val parts = contentObj?.optJSONArray("parts")
-                            if (parts != null && parts.length() > 0) {
-                                val rawText = parts.getJSONObject(0).optString("text", "")
-                                val parsed = parseDiagnosisJson(rawText)
-                                if (parsed != null) {
-                                    return@withContext Result.success(parsed)
+                    client.newCall(request).execute().use { response ->
+                        if (response.isSuccessful) {
+                            val responseString = response.body?.string() ?: ""
+                            val jsonObj = JSONObject(responseString)
+                            val candidates = jsonObj.optJSONArray("candidates")
+                            if (candidates != null && candidates.length() > 0) {
+                                val contentObj = candidates.getJSONObject(0).optJSONObject("content")
+                                val parts = contentObj?.optJSONArray("parts")
+                                if (parts != null && parts.length() > 0) {
+                                    val rawText = parts.getJSONObject(0).optString("text", "")
+                                    val parsed = parseDiagnosisJson(rawText)
+                                    if (parsed != null) {
+                                        return@withContext Result.success(parsed)
+                                    }
                                 }
                             }
                         }
@@ -249,10 +254,11 @@ class GeminiClient(
         conversationHistory: List<com.fasaldrishti.app.domain.model.ChatMessage> = emptyList()
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val apiKey = resolveApiKey()
+            val useProxy = AiWorkerProxy.isDefaultProxyMode(aiConfigManager)
+            val apiKey = if (useProxy) "" else resolveApiKey()
             val primaryModel = resolveModelName()
 
-            if (apiKey.isBlank()) {
+            if (!useProxy && apiKey.isBlank()) {
                 return@withContext Result.failure(Exception("Gemini API key not configured"))
             }
 
@@ -382,24 +388,28 @@ class GeminiClient(
 
             for (model in modelsToTry) {
                 try {
-                    val requestUrl = "$baseUrl/$model:generateContent?key=$apiKey"
-                    val request = Request.Builder()
-                        .url(requestUrl)
-                        .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
-                        .build()
+                    val request = if (useProxy) {
+                        AiWorkerProxy.buildProxyRequest(aiConfigManager, supabaseManager, "gemini", model, jsonBody)
+                    } else {
+                        Request.Builder()
+                            .url("$baseUrl/$model:generateContent?key=$apiKey")
+                            .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                            .build()
+                    }
 
-                    val response = client.newCall(request).execute()
-                    if (response.isSuccessful) {
-                        val responseString = response.body?.string() ?: ""
-                        val jsonObj = JSONObject(responseString)
-                        val candidates = jsonObj.optJSONArray("candidates")
-                        if (candidates != null && candidates.length() > 0) {
-                            val contentObj = candidates.getJSONObject(0).optJSONObject("content")
-                            val parts = contentObj?.optJSONArray("parts")
-                            if (parts != null && parts.length() > 0) {
-                                val reply = parts.getJSONObject(0).optString("text", "")
-                                if (reply.isNotBlank()) {
-                                    return@withContext Result.success(reply)
+                    client.newCall(request).execute().use { response ->
+                        if (response.isSuccessful) {
+                            val responseString = response.body?.string() ?: ""
+                            val jsonObj = JSONObject(responseString)
+                            val candidates = jsonObj.optJSONArray("candidates")
+                            if (candidates != null && candidates.length() > 0) {
+                                val contentObj = candidates.getJSONObject(0).optJSONObject("content")
+                                val parts = contentObj?.optJSONArray("parts")
+                                if (parts != null && parts.length() > 0) {
+                                    val reply = parts.getJSONObject(0).optString("text", "")
+                                    if (reply.isNotBlank()) {
+                                        return@withContext Result.success(reply)
+                                    }
                                 }
                             }
                         }
@@ -469,8 +479,9 @@ class GeminiClient(
         prevention: String
     ): Result<com.fasaldrishti.app.data.local.TranslatedDossier> = withContext(Dispatchers.IO) {
         try {
-            val apiKey = resolveApiKey()
-            if (apiKey.isBlank()) {
+            val useProxy = AiWorkerProxy.isDefaultProxyMode(aiConfigManager)
+            val apiKey = if (useProxy) "" else resolveApiKey()
+            if (!useProxy && apiKey.isBlank()) {
                 return@withContext Result.failure(Exception("Gemini API key is not configured"))
             }
 
@@ -522,25 +533,29 @@ class GeminiClient(
 
             for (model in modelsToTry) {
                 try {
-                    val requestUrl = "$baseUrl/$model:generateContent?key=$apiKey"
-                    val request = Request.Builder()
-                        .url(requestUrl)
-                        .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
-                        .build()
+                    val request = if (useProxy) {
+                        AiWorkerProxy.buildProxyRequest(aiConfigManager, supabaseManager, "gemini", model, jsonBody)
+                    } else {
+                        Request.Builder()
+                            .url("$baseUrl/$model:generateContent?key=$apiKey")
+                            .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                            .build()
+                    }
 
-                    val response = client.newCall(request).execute()
-                    if (response.isSuccessful) {
-                        val responseString = response.body?.string() ?: ""
-                        val jsonObj = JSONObject(responseString)
-                        val candidates = jsonObj.optJSONArray("candidates")
-                        if (candidates != null && candidates.length() > 0) {
-                            val contentObj = candidates.getJSONObject(0).optJSONObject("content")
-                            val parts = contentObj?.optJSONArray("parts")
-                            if (parts != null && parts.length() > 0) {
-                                val reply = parts.getJSONObject(0).optString("text", "")
-                                val parsed = parseTranslationJson(reply, languageCode)
-                                if (parsed != null) {
-                                    return@withContext Result.success(parsed)
+                    client.newCall(request).execute().use { response ->
+                        if (response.isSuccessful) {
+                            val responseString = response.body?.string() ?: ""
+                            val jsonObj = JSONObject(responseString)
+                            val candidates = jsonObj.optJSONArray("candidates")
+                            if (candidates != null && candidates.length() > 0) {
+                                val contentObj = candidates.getJSONObject(0).optJSONObject("content")
+                                val parts = contentObj?.optJSONArray("parts")
+                                if (parts != null && parts.length() > 0) {
+                                    val reply = parts.getJSONObject(0).optString("text", "")
+                                    val parsed = parseTranslationJson(reply, languageCode)
+                                    if (parsed != null) {
+                                        return@withContext Result.success(parsed)
+                                    }
                                 }
                             }
                         }

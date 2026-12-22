@@ -17,6 +17,8 @@
  *
  * Routes:
  *   GET    /health             -> { ok, maxBytes, chunkSize }
+ *   POST   /ai/proxy           -> authenticated Default AI proxy (Gemini, Groq, Cloudflare AI, NVIDIA NIM)
+ *   POST   /ai/diagnostic      -> authenticated Default AI health check (returns latency & status)
  *   GET    /ai-backup/quota    -> { usedBytes, maxBytes, updatedAt, counts }
  *   POST   /ai-backup/sync     -> saves full JSON snapshot in safe chunks (enforces 20 MB limit)
  *   GET    /ai-backup/restore  -> reassembles and returns saved JSON snapshot
@@ -163,6 +165,68 @@ function extractRows(result) {
   return rows;
 }
 
+const DEFAULT_AI_MODELS = {
+  gemini: "gemini-3.5-flash-lite",
+  groq: "qwen/qwen3.8-27b",
+  cloudflare: "@cf/meta/llama-4-scout-17b-16e-instruct",
+  nvidia: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+};
+
+async function forwardAiProviderCall(env, provider, requestedModel, payload) {
+  const p = String(provider || "").toLowerCase().trim();
+  const model = (requestedModel && String(requestedModel).trim()) || DEFAULT_AI_MODELS[p];
+  if (!model) {
+    return { status: 400, body: JSON.stringify({ error: `Unsupported AI provider: ${provider}` }) };
+  }
+
+  let upstreamUrl = "";
+  const headers = { "Content-Type": "application/json" };
+  let upstreamPayload = payload && typeof payload === "object" ? { ...payload } : {};
+
+  if (p === "gemini") {
+    const key = (env.GEMINI_API_KEY || "").trim();
+    if (!key) return { status: 503, body: JSON.stringify({ error: "GEMINI_API_KEY not configured on Worker" }) };
+    const safeModel = model.replace(/[^a-zA-Z0-9._-]/g, "");
+    upstreamUrl = `https://generativelanguage.googleapis.com/v1beta/models/${safeModel}:generateContent?key=${encodeURIComponent(key)}`;
+  } else if (p === "groq") {
+    const key = (env.GROQ_API_KEY || "").trim();
+    if (!key) return { status: 503, body: JSON.stringify({ error: "GROQ_API_KEY not configured on Worker" }) };
+    upstreamUrl = "https://api.groq.com/openai/v1/chat/completions";
+    headers["Authorization"] = `Bearer ${key}`;
+    if (!upstreamPayload.model) upstreamPayload.model = model;
+  } else if (p === "cloudflare") {
+    const accountId = (env.CF_ACCOUNT_ID || "").trim();
+    const token = (env.CF_API_TOKEN || "").trim();
+    if (!accountId || !token) return { status: 503, body: JSON.stringify({ error: "CF_ACCOUNT_ID / CF_API_TOKEN not configured on Worker" }) };
+    const cleanModel = model.startsWith("@") ? model : `@cf/meta/llama-4-scout-17b-16e-instruct`;
+    upstreamUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${cleanModel}`;
+    headers["Authorization"] = `Bearer ${token}`;
+  } else if (p === "nvidia") {
+    const key = (env.NVIDIA_API_KEY || "").trim();
+    if (!key) return { status: 503, body: JSON.stringify({ error: "NVIDIA_API_KEY not configured on Worker" }) };
+    upstreamUrl = "https://integrate.api.nvidia.com/v1/chat/completions";
+    headers["Authorization"] = `Bearer ${key}`;
+    if (!upstreamPayload.model) upstreamPayload.model = model;
+  } else {
+    return { status: 400, body: JSON.stringify({ error: `Unsupported AI provider: ${provider}` }) };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 35_000);
+  try {
+    const res = await fetch(upstreamUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(upstreamPayload),
+      signal: controller.signal,
+    });
+    const text = await res.text();
+    return { status: res.status, body: text };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -194,6 +258,65 @@ export default {
     const userId = String(user.id);
 
     try {
+      // POST /ai/proxy — forwards Default Mode AI calls using Worker Secrets
+      if (request.method === "POST" && path === "/ai/proxy") {
+        const body = await request.json();
+        const provider = body && body.provider;
+        const model = body && body.model;
+        const payload = body && body.payload;
+        if (!provider || !payload) {
+          return jsonResponse({ error: "Missing provider or payload" }, 400);
+        }
+        const upstream = await forwardAiProviderCall(env, provider, model, payload);
+        return new Response(upstream.body, {
+          status: upstream.status,
+          headers: {
+            "Content-Type": "application/json",
+            ...CORS_HEADERS,
+          },
+        });
+      }
+
+      // POST /ai/diagnostic — tests Default Mode providers using Worker Secrets
+      if (request.method === "POST" && path === "/ai/diagnostic") {
+        const body = await request.json();
+        const p = String((body && body.provider) || "").toLowerCase().trim();
+        const model = (body && body.model) || DEFAULT_AI_MODELS[p] || "";
+        const start = Date.now();
+        let testPayload = {};
+        if (p === "gemini") {
+          testPayload = { contents: [{ parts: [{ text: "Reply with OK only." }] }] };
+        } else if (p === "cloudflare") {
+          testPayload = { messages: [{ role: "user", content: "Reply with OK only." }], max_tokens: 15 };
+        } else {
+          testPayload = {
+            model,
+            messages: [{ role: "user", content: "Reply with OK only." }],
+            max_tokens: 20,
+          };
+        }
+        const upstream = await forwardAiProviderCall(env, p, model, testPayload);
+        const latencyMs = Date.now() - start;
+        const ok =
+          upstream.status >= 200 &&
+          upstream.status < 300 &&
+          (upstream.body.includes("candidates") ||
+            upstream.body.includes("choices") ||
+            upstream.body.includes('"success":true'));
+        let message = ok ? `Active via Worker Proxy (${latencyMs} ms)` : `HTTP ${upstream.status}`;
+        if (!ok) {
+          try {
+            const parsed = JSON.parse(upstream.body);
+            message =
+              (parsed.error && (parsed.error.message || parsed.error)) ||
+              parsed.detail ||
+              parsed.message ||
+              message;
+          } catch (_) {}
+        }
+        return jsonResponse({ ok, provider: p, model, latencyMs, message: String(message) }, 200);
+      }
+
       // GET /ai-backup/quota
       if (request.method === "GET" && path === "/ai-backup/quota") {
         // Check new chunked meta doc first, then legacy single doc

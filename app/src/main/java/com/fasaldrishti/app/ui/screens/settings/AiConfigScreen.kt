@@ -527,36 +527,30 @@ fun AiConfigScreen(
                                     coroutineScope.launch {
                                         val results = mutableListOf<DiagnosticResult>()
 
-                                        // 1. Test Gemini Default with Cascade
-                                        val defaultGeminiKey = supabaseManager?.getRemoteConfig("gemini_api_key", "") ?: ""
-                                        val testKey = if (defaultGeminiKey.isNotBlank()) defaultGeminiKey else "AIzaSy_DEFAULT"
+                                        // 1. Test Gemini Default via Cloudflare Worker Proxy
                                         val defaultGeminiModel = supabaseManager?.getRemoteConfig("gemini_model_name", "gemini-3.5-flash-lite") ?: "gemini-3.5-flash-lite"
-                                        val geminiRes = aiConfigManager.testGeminiCascade(defaultGeminiModel, testKey)
+                                        val geminiRes = aiConfigManager.testDefaultProviderViaProxy(supabaseManager, AiProvider.GEMINI, defaultGeminiModel)
                                         results.add(geminiRes)
                                         diagnosticResults = results.toList()
                                         delay(250)
 
-                                        // 2. Test Groq LPU Default
-                                        val defaultGroqKey = supabaseManager?.getRemoteConfig("groq_api_key", "") ?: ""
+                                        // 2. Test Groq LPU Default via Cloudflare Worker Proxy
                                         val defaultGroqModel = supabaseManager?.getRemoteConfig("groq_model_name", "qwen/qwen3.8-27b") ?: "qwen/qwen3.8-27b"
-                                        val groqRes = aiConfigManager.testGroq(defaultGroqModel, defaultGroqKey)
+                                        val groqRes = aiConfigManager.testDefaultProviderViaProxy(supabaseManager, AiProvider.GROQ, defaultGroqModel)
                                         results.add(groqRes)
                                         diagnosticResults = results.toList()
                                         delay(250)
 
-                                        // 3. Test Cloudflare Workers AI Default
-                                        val defaultCfAccount = supabaseManager?.getRemoteConfig("cloudflare_account_id", "") ?: ""
-                                        val defaultCfToken = supabaseManager?.getRemoteConfig("cloudflare_api_token", "") ?: ""
+                                        // 3. Test Cloudflare Workers AI Default via Cloudflare Worker Proxy
                                         val defaultCfModel = supabaseManager?.getRemoteConfig("cloudflare_model_name", "@cf/meta/llama-4-scout-17b-16e-instruct") ?: "@cf/meta/llama-4-scout-17b-16e-instruct"
-                                        val cfRes = aiConfigManager.testCloudflare(defaultCfAccount, defaultCfToken, defaultCfModel)
+                                        val cfRes = aiConfigManager.testDefaultProviderViaProxy(supabaseManager, AiProvider.CLOUDFLARE, defaultCfModel)
                                         results.add(cfRes)
                                         diagnosticResults = results.toList()
                                         delay(250)
 
-                                        // 4. Test NVIDIA Default with Cascade
-                                        val defaultNvidiaKey = supabaseManager?.getRemoteConfig("nvidia_nim_api_key", "") ?: ""
+                                        // 4. Test NVIDIA Default via Cloudflare Worker Proxy
                                         val defaultNvidiaModel = supabaseManager?.getRemoteConfig("nvidia_model_name", "nvidia/nemotron-3.5-super-vl-120b-a12b") ?: "nvidia/nemotron-3.5-super-vl-120b-a12b"
-                                        val nvidiaRes = aiConfigManager.testNvidiaCascade(defaultNvidiaModel, defaultNvidiaKey)
+                                        val nvidiaRes = aiConfigManager.testDefaultProviderViaProxy(supabaseManager, AiProvider.NVIDIA, defaultNvidiaModel)
                                         results.add(nvidiaRes)
                                         diagnosticResults = results.toList()
 

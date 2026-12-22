@@ -81,8 +81,9 @@ class GroqClient(
         initialConfidence: Float? = null
     ): Result<FallbackScanDiagnosis> = withContext(Dispatchers.IO) {
         try {
-            val apiKey = resolveApiKey()
-            if (apiKey.isBlank() || !imageFile.exists()) {
+            val useProxy = AiWorkerProxy.isDefaultProxyMode(aiConfigManager)
+            val apiKey = if (useProxy) "" else resolveApiKey()
+            if ((!useProxy && apiKey.isBlank()) || !imageFile.exists()) {
                 return@withContext Result.failure(Exception("Groq API key not configured or image missing"))
             }
 
@@ -130,12 +131,16 @@ class GroqClient(
                 put("max_tokens", 1024)
             }
 
-            val request = Request.Builder()
-                .url(apiUrl)
-                .addHeader("Authorization", "Bearer $apiKey")
-                .addHeader("Content-Type", "application/json")
-                .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
-                .build()
+            val request = if (useProxy) {
+                AiWorkerProxy.buildProxyRequest(aiConfigManager, supabaseManager, "groq", model, jsonBody)
+            } else {
+                Request.Builder()
+                    .url(apiUrl)
+                    .addHeader("Authorization", "Bearer $apiKey")
+                    .addHeader("Content-Type", "application/json")
+                    .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            }
 
             client.newCall(request).execute().use { response ->
                 val bodyStr = response.body?.string() ?: ""
@@ -171,8 +176,9 @@ class GroqClient(
         conversationHistory: List<com.fasaldrishti.app.domain.model.ChatMessage> = emptyList()
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val apiKey = resolveApiKey()
-            if (apiKey.isBlank()) return@withContext Result.failure(Exception("Groq API key not configured"))
+            val useProxy = AiWorkerProxy.isDefaultProxyMode(aiConfigManager)
+            val apiKey = if (useProxy) "" else resolveApiKey()
+            if (!useProxy && apiKey.isBlank()) return@withContext Result.failure(Exception("Groq API key not configured"))
 
             val model = resolveModelName()
             val images = if (base64Images.isNotEmpty()) base64Images else if (!base64Image.isNullOrBlank()) listOf(base64Image) else emptyList()
@@ -218,12 +224,16 @@ class GroqClient(
                 put("max_tokens", 900)
             }
 
-            val request = Request.Builder()
-                .url(apiUrl)
-                .addHeader("Authorization", "Bearer $apiKey")
-                .addHeader("Content-Type", "application/json")
-                .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
-                .build()
+            val request = if (useProxy) {
+                AiWorkerProxy.buildProxyRequest(aiConfigManager, supabaseManager, "groq", model, jsonBody)
+            } else {
+                Request.Builder()
+                    .url(apiUrl)
+                    .addHeader("Authorization", "Bearer $apiKey")
+                    .addHeader("Content-Type", "application/json")
+                    .post(jsonBody.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            }
 
             client.newCall(request).execute().use { response ->
                 val bodyStr = response.body?.string() ?: ""

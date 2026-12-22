@@ -8,3 +8,8 @@ LAYERBASE_QUERY_URL = "https://cedar.cloud.layerbase.dev/v1/databases/17785a41-5
 #   wrangler secret put LAYERBASE_API_KEY
 #   wrangler secret put SUPABASE_URL
 #   wrangler secret put SUPABASE_ANON_KEY
+#   wrangler secret put GEMINI_API_KEY
+#   wrangler secret put GROQ_API_KEY
+#   wrangler secret put CF_ACCOUNT_ID
+#   wrangler secret put CF_API_TOKEN
+#   wrangler secret put NVIDIA_API_KEY

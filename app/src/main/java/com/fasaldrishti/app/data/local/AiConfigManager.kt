@@ -225,6 +225,73 @@ class AiConfigManager(private val context: Context) {
         return randomCooldownSec
     }
 
+    fun getWorkerBaseUrl(): String {
+        return CloudBackupPreferences(context).getAiDataWorkerUrl()
+    }
+
+    suspend fun testDefaultProviderViaProxy(
+        supabaseManager: com.fasaldrishti.app.data.remote.SupabaseManager?,
+        provider: AiProvider,
+        model: String
+    ): DiagnosticResult = withContext(Dispatchers.IO) {
+        val providerSlug = when (provider) {
+            AiProvider.GEMINI -> "gemini"
+            AiProvider.GROQ -> "groq"
+            AiProvider.CLOUDFLARE -> "cloudflare"
+            AiProvider.NVIDIA -> "nvidia"
+        }
+        val workerBaseUrl = getWorkerBaseUrl()
+        val accessToken = supabaseManager?.getValidAccessToken()
+        val userId = supabaseManager?.currentUser?.value?.id ?: ""
+        val payload = JSONObject().apply {
+            put("provider", providerSlug)
+            put("model", model)
+        }
+        val builder = Request.Builder()
+            .url("$workerBaseUrl/ai/diagnostic")
+            .addHeader("Content-Type", "application/json")
+            .post(payload.toString().toRequestBody("application/json".toMediaType()))
+        if (!accessToken.isNullOrBlank()) {
+            builder.addHeader("Authorization", "Bearer $accessToken")
+        }
+        if (userId.isNotBlank()) {
+            builder.addHeader("X-User-Id", userId)
+        }
+
+        val startTime = System.currentTimeMillis()
+        try {
+            client.newCall(builder.build()).execute().use { response ->
+                val latency = System.currentTimeMillis() - startTime
+                val body = response.body?.string() ?: ""
+                if (response.isSuccessful && body.isNotBlank()) {
+                    val obj = JSONObject(body)
+                    return@withContext DiagnosticResult(
+                        provider = provider,
+                        model = obj.optString("model", model),
+                        isSuccess = obj.optBoolean("ok", false),
+                        latencyMs = obj.optLong("latencyMs", latency),
+                        message = obj.optString("message", "Checked ($latency ms)")
+                    )
+                }
+                DiagnosticResult(
+                    provider = provider,
+                    model = model,
+                    isSuccess = false,
+                    latencyMs = latency,
+                    message = "Worker HTTP ${response.code}"
+                )
+            }
+        } catch (e: Exception) {
+            DiagnosticResult(
+                provider = provider,
+                model = model,
+                isSuccess = false,
+                latencyMs = System.currentTimeMillis() - startTime,
+                message = e.localizedMessage ?: "Proxy connection error"
+            )
+        }
+    }
+
     /**
      * Diagnostic live ping test for Google Gemini with automatic fallback cascade.
      * Tests models sequentially to verify which model is active and delivers lowest latency.
