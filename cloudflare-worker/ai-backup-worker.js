@@ -240,7 +240,7 @@ export default {
       return jsonResponse({ ok: true, maxBytes: MAX_AI_BACKUP_BYTES, chunkChars: CHUNK_CHARS });
     }
 
-    if (!path.startsWith("/ai-backup/")) {
+    if (!path.startsWith("/ai-backup/") && path !== "/ai/proxy" && path !== "/ai/diagnostic") {
       return jsonResponse({ error: "Not found" }, 404);
     }
 
