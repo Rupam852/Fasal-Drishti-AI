@@ -1,0 +1,15 @@
+{
+  "episodes": 2000,
+  "rl_policy": {
+    "mean_reward": 0.8075,
+    "accuracy_pct": 92.95,
+    "avg_models_run": 1.289,
+    "cloud_escalation_pct": 17.6
+  },
+  "legacy_heuristic": {
+    "mean_reward": 0.6305,
+    "accuracy_pct": 82.3,
+    "avg_models_run": 2.024,
+    "cloud_escalation_pct": 0.0
+  }
+}

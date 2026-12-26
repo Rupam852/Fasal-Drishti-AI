@@ -55,6 +55,8 @@ class TFLiteDiseaseClassifier(private val context: Context) {
         )
     )
 
+    private val rlRouterPolicy = RlModelRouterPolicy(context)
+
     init {
         engines.forEach { engine ->
             loadEngine(engine)
@@ -89,7 +91,13 @@ class TFLiteDiseaseClassifier(private val context: Context) {
      * vehicles, animals, roads, furniture, electronics, walls, ceilings, floors, sky, soil)
      * as well as completely blank, covered, or uniform out-of-focus surfaces before neural inference.
      */
-    private fun checkFoliageQuality(bitmap: Bitmap): Boolean {
+    private data class FoliageSignals(
+        val isAuthentic: Boolean,
+        val overallChromaRatio: Float,
+        val centerChromaRatio: Float
+    )
+
+    private fun checkFoliageQuality(bitmap: Bitmap): FoliageSignals {
         return try {
             val scaled = Bitmap.createScaledBitmap(bitmap, 120, 120, false)
             val width = scaled.width
@@ -160,13 +168,13 @@ class TFLiteDiseaseClassifier(private val context: Context) {
                 Log.w(TAG, "CV Foliage Guard: Non-plant surface rejected (StdDev=%.1f, OverallChroma=%.1f%%, CenterChroma=%.1f%%)".format(
                     stdDev, overallChromaRatio * 100, centerChromaRatio * 100
                 ))
-                false
+                FoliageSignals(false, overallChromaRatio.toFloat(), centerChromaRatio.toFloat())
             } else {
-                true
+                FoliageSignals(true, overallChromaRatio.toFloat(), centerChromaRatio.toFloat())
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in checkFoliageQuality", e)
-            true // Allow inference if check fails
+            FoliageSignals(true, 0.42f, 0.50f) // Allow inference if check fails
         }
     }
 
@@ -221,8 +229,8 @@ class TFLiteDiseaseClassifier(private val context: Context) {
         }
 
         // 1. Run Pre-Inference Foliage Quality Guard
-        val isAuthenticFoliage = checkFoliageQuality(safeBitmap)
-        if (!isAuthenticFoliage) {
+        val foliageSignals = checkFoliageQuality(safeBitmap)
+        if (!foliageSignals.isAuthentic) {
             return OnDevicePrediction(
                 predictedClass = "Invalid_Crop",
                 confidence = 0.08f,
@@ -285,29 +293,90 @@ class TFLiteDiseaseClassifier(private val context: Context) {
 
         val allCandidates = mutableListOf<Pair<String, Float>>()
 
-        // Run Base Foliar Engine
-        val baseResult = runEngine(baseEngine)
-        if (baseResult != null) {
-            allCandidates.addAll(baseResult.topList)
-        }
-
-        // Run Specialist Engines
         val isRicePreferred = preferredCrop?.contains("rice", ignoreCase = true) == true ||
                               preferredCrop?.contains("paddy", ignoreCase = true) == true ||
                               preferredCrop?.contains("dhan", ignoreCase = true) == true
         val isWheatPreferred = preferredCrop?.contains("wheat", ignoreCase = true) == true ||
                                preferredCrop?.contains("gehun", ignoreCase = true) == true
 
-        val riceResult = if (isRicePreferred || (baseResult == null || baseResult.bestConfidence < 0.60f)) {
-            runEngine(riceEngine)
-        } else null
+        var baseResult: ModelRunResult? = null
+        var riceResult: ModelRunResult? = null
+        var wheatResult: ModelRunResult? = null
+        var rlRecommendedCloud = false
 
-        val wheatResult = if (isWheatPreferred || (baseResult == null || baseResult.bestConfidence < 0.60f)) {
-            runEngine(wheatEngine)
-        } else null
+        if (rlRouterPolicy.isLoaded) {
+            // Sequential PPO Reinforcement Learning Routing Loop
+            for (step in 0 until 4) {
+                val baseMargin = if (baseResult != null && baseResult.topList.size >= 2) {
+                    (baseResult.topList[0].second - baseResult.topList[1].second).coerceIn(0f, 1f)
+                } else {
+                    baseResult?.bestConfidence ?: 0f
+                }
+                val basePredGrain = if (baseResult != null &&
+                    (baseResult.bestClass.contains("Rice", ignoreCase = true) ||
+                        baseResult.bestClass.contains("Wheat", ignoreCase = true) ||
+                        baseResult.bestClass.contains("Corn", ignoreCase = true))
+                ) 1f else 0f
 
-        if (riceResult != null) allCandidates.addAll(riceResult.topList)
-        if (wheatResult != null) allCandidates.addAll(wheatResult.topList)
+                val obs = floatArrayOf(
+                    foliageSignals.overallChromaRatio,
+                    foliageSignals.centerChromaRatio,
+                    if (isRicePreferred) 1f else 0f,
+                    if (isWheatPreferred) 1f else 0f,
+                    if (baseResult != null) 1f else 0f,
+                    baseResult?.bestConfidence ?: 0f,
+                    baseMargin,
+                    basePredGrain,
+                    if (riceResult != null) 1f else 0f,
+                    riceResult?.bestConfidence ?: 0f,
+                    if (wheatResult != null) 1f else 0f,
+                    wheatResult?.bestConfidence ?: 0f
+                )
+
+                val action = rlRouterPolicy.selectNextAction(
+                    obs = obs,
+                    ranBase = baseResult != null,
+                    ranRice = riceResult != null,
+                    ranWheat = wheatResult != null
+                )
+                when (action) {
+                    RlModelRouterPolicy.ACTION_RUN_BASE -> {
+                        baseResult = runEngine(baseEngine)
+                        if (baseResult != null) allCandidates.addAll(baseResult.topList)
+                    }
+                    RlModelRouterPolicy.ACTION_RUN_RICE -> {
+                        riceResult = runEngine(riceEngine)
+                        if (riceResult != null) allCandidates.addAll(riceResult.topList)
+                    }
+                    RlModelRouterPolicy.ACTION_RUN_WHEAT -> {
+                        wheatResult = runEngine(wheatEngine)
+                        if (wheatResult != null) allCandidates.addAll(wheatResult.topList)
+                    }
+                    RlModelRouterPolicy.ACTION_ESCALATE_CLOUD -> {
+                        rlRecommendedCloud = true
+                        break
+                    }
+                    else -> break
+                }
+            }
+            // Ensure at least one offline model ran before returning
+            if (baseResult == null && riceResult == null && wheatResult == null) {
+                baseResult = runEngine(baseEngine)
+                if (baseResult != null) allCandidates.addAll(baseResult.topList)
+            }
+        } else {
+            // Heuristic Fallback if RL policy asset is unavailable
+            baseResult = runEngine(baseEngine)
+            if (baseResult != null) allCandidates.addAll(baseResult.topList)
+            if (isRicePreferred || (baseResult == null || baseResult.bestConfidence < 0.60f)) {
+                riceResult = runEngine(riceEngine)
+                if (riceResult != null) allCandidates.addAll(riceResult.topList)
+            }
+            if (isWheatPreferred || (baseResult == null || baseResult.bestConfidence < 0.60f)) {
+                wheatResult = runEngine(wheatEngine)
+                if (wheatResult != null) allCandidates.addAll(wheatResult.topList)
+            }
+        }
 
         // Winner Selection Logic (Arbiter)
         val winner: ModelRunResult? = when {
@@ -318,17 +387,18 @@ class TFLiteDiseaseClassifier(private val context: Context) {
             // If base model is low confidence, check if Rice or Wheat is confident
             riceResult != null && riceResult.bestConfidence >= 0.55f && (wheatResult == null || riceResult.bestConfidence >= wheatResult.bestConfidence) -> riceResult
             wheatResult != null && wheatResult.bestConfidence >= 0.55f -> wheatResult
-            else -> baseResult ?: riceResult ?: wheatResult
+            else -> listOfNotNull(baseResult, riceResult, wheatResult).maxByOrNull { it.bestConfidence }
         }
 
         val sortedTop3 = allCandidates.distinctBy { it.first }.sortedByDescending { it.second }.take(3)
 
         if (winner != null) {
+            val finalOrigin = if (rlRecommendedCloud) "${winner.engineName} • RL Cloud Escalation Advised" else winner.engineName
             return OnDevicePrediction(
                 predictedClass = winner.bestClass,
                 confidence = winner.bestConfidence,
                 top3 = sortedTop3,
-                modelOrigin = winner.engineName
+                modelOrigin = finalOrigin
             )
         }
 

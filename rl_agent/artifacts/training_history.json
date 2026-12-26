@@ -1,0 +1,58 @@
+[
+  {
+    "update": 15,
+    "mean_reward": 0.4500000000000001,
+    "accuracy": 1.0,
+    "avg_models_run": 0.0,
+    "escalation_rate": 1.0
+  },
+  {
+    "update": 30,
+    "mean_reward": 0.65035,
+    "accuracy": 0.9575,
+    "avg_models_run": 0.7775,
+    "escalation_rate": 0.51
+  },
+  {
+    "update": 45,
+    "mean_reward": 0.65335,
+    "accuracy": 0.9525,
+    "avg_models_run": 0.7975,
+    "escalation_rate": 0.495
+  },
+  {
+    "update": 60,
+    "mean_reward": 0.699125,
+    "accuracy": 0.935,
+    "avg_models_run": 0.9875,
+    "escalation_rate": 0.3675
+  },
+  {
+    "update": 75,
+    "mean_reward": 0.741425,
+    "accuracy": 0.945,
+    "avg_models_run": 0.995,
+    "escalation_rate": 0.3425
+  },
+  {
+    "update": 90,
+    "mean_reward": 0.74945,
+    "accuracy": 0.95,
+    "avg_models_run": 1.0325,
+    "escalation_rate": 0.345
+  },
+  {
+    "update": 105,
+    "mean_reward": 0.743375,
+    "accuracy": 0.945,
+    "avg_models_run": 1.015,
+    "escalation_rate": 0.3375
+  },
+  {
+    "update": 120,
+    "mean_reward": 0.8131999999999999,
+    "accuracy": 0.9325,
+    "avg_models_run": 1.225,
+    "escalation_rate": 0.185
+  }
+]
